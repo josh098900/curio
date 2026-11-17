@@ -61,6 +61,10 @@ jobs:
           node-version-file: .nvmrc
           package-manager-cache: false
       - run: pnpm install --frozen-lockfile
+      # Auth signs with an ES256 key, as the hosted projects do (supabase/config.toml). The key is
+      # made fresh for each run and never committed.
+      - name: A signing key for the local stack
+        run: echo '[]' > supabase/signing_keys.json && pnpm supabase gen signing-key --algorithm ES256 --append
       # Only what the tests and the type generation need. Kong stays, because the CLI checks
       # the other services' health through it.
       - name: Start a local Supabase stack
@@ -105,14 +109,30 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Journeys on a local Supabase stack
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - run: pnpm install --frozen-lockfile
+      - name: A signing key for the local stack
+        run: echo '[]' > supabase/signing_keys.json && pnpm supabase gen signing-key --algorithm ES256 --append
+      # Auth, the Data API and the inbox (Mailpit), where the journeys read sign-in emails.
+      - name: Start a local Supabase stack
+        run: pnpm supabase start --exclude studio,imgproxy,postgres-meta,edge-runtime,logflare,vector,supavisor
+      # The app, built against the local stack, with Turnstile's public test site key, which
+      # passes every check, as the stack's test secret does (supabase/config.toml).
+      - name: Build the web app against the local stack
+        env:
+          NEXT_PUBLIC_TURNSTILE_SITE_KEY: 1x00000000000000000000AA
         run: |
-          if [ -z "$(find apps/web/e2e -name '*.spec.ts' -print -quit)" ]; then
-            echo "::notice::No end-to-end journeys yet. The first arrives in T17, which sets up Playwright here."
-            exit 0
-          fi
-          echo "::error::There are journeys in apps/web/e2e, but this job doesn't run them yet (T17 sets it up)."
-          exit 1
+          eval "$(pnpm --silent supabase status -o env | grep -E '^(API_URL|PUBLISHABLE_KEY)=')"
+          echo "NEXT_PUBLIC_SUPABASE_URL=$API_URL" >> "$GITHUB_ENV"
+          echo "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$PUBLISHABLE_KEY" >> "$GITHUB_ENV"
+          NEXT_PUBLIC_SUPABASE_URL="$API_URL" NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY="$PUBLISHABLE_KEY" pnpm --filter web build
+      - run: pnpm --filter web exec playwright install --with-deps --no-shell chromium
+      - name: Journeys on the local stack
+        run: pnpm --filter web e2e
 
   secrets:
     name: Secret scan (gitleaks)

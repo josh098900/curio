@@ -2,7 +2,9 @@
 // WEB-ACT-01, 02 and 04, for every server action. The actions are found, not listed: each
 // src/features/<feature>/actions.ts is imported, every export must be made by action(), and each
 // one is checked, so a new action is covered with no new test code (T13's Done when). Lint keeps
-// "use server" to those files, so no action can sit anywhere else.
+// "use server" to those files, so no action can sit anywhere else. The sign-in actions are for
+// people signed out, WEB-ACT-01's one exception (T17), so they're named here, and WEB-ACT-04 still
+// holds for them.
 import { existsSync, globSync } from "node:fs";
 import path from "node:path";
 import { cookies } from "next/headers";
@@ -16,7 +18,6 @@ import {
   pinTheClock,
   redirectTarget,
   refreshRefused,
-  refused,
   sessionCookie,
   signedIn,
   signingKey,
@@ -25,7 +26,13 @@ import {
   unsignedToken,
   useSupabaseSettings,
 } from "../../test/fake-supabase";
-import { action, isServerAction, noInput, type ServerAction } from "./action";
+import {
+  action,
+  isServerAction,
+  isSignInAction,
+  noInput,
+  type ServerAction,
+} from "./action";
 import { SIGN_IN_PATH } from "@/shared/navigation";
 
 vi.mock("next/headers", () => ({
@@ -108,7 +115,7 @@ async function problemsWith(serverAction: ServerAction<unknown>) {
     [
       "an HS256 token Auth doesn't recognise",
       sessionCookie(await hs256Token(claims())),
-      { keys: session.keys, user: refused },
+      { keys: session.keys },
     ],
     [
       "a token whose payload isn't JSON",
@@ -228,6 +235,19 @@ describe("every server action", () => {
     ]);
   });
 
+  it("WEB-ACT-01 makes its exception only of the sign-in actions, which only the auth feature has", async () => {
+    const found = await findServerActions(webRoot);
+    expect(
+      found
+        .filter(({ value }) => isSignInAction(value))
+        .map(({ name }) => name),
+    ).toEqual([
+      "src/features/auth/actions.ts confirmSignIn",
+      "src/features/auth/actions.ts requestCode",
+      "src/features/auth/actions.ts signInWithCode",
+    ]);
+  });
+
   it("every export of every actions file is made by action()", async () => {
     // The app's own features folder, so the search can't pass by looking in the wrong place.
     expect(existsSync(path.join(webRoot, "src/features"))).toBe(true);
@@ -260,6 +280,7 @@ describe("every server action", () => {
       const problems: Record<string, string[]> = {};
       for (const { name, value } of await findServerActions(webRoot)) {
         if (!isServerAction(value)) continue;
+        if (id !== "WEB-ACT-04" && isSignInAction(value)) continue;
         const found = lines(await problemsWith(value));
         if (found.length) problems[name] = found;
       }

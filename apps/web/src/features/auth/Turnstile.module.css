@@ -1,0 +1,4 @@
+/* The widget's own height, held while it loads so the button below doesn't jump. */
+.widget {
+  min-height: 65px;
+}

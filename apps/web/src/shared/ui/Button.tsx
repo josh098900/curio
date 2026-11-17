@@ -36,18 +36,24 @@ export function Button({
   );
 }
 
-/** A link that looks like a button, for actions that go somewhere. */
+/**
+ * A link that looks like a button, for actions that go somewhere. `reload` makes it a plain link,
+ * which the browser loads as a new page, for a route that sends it on to another site, such as
+ * Google's sign-in: Next's own navigation would fetch the route in the background instead.
+ */
 export function ButtonLink({
   variant = "primary",
   icon,
   wide,
   children,
   href,
-}: Look & { href: string }) {
+  reload,
+}: Look & { href: string; reload?: boolean }) {
+  const Anchor = reload ? "a" : Link;
   return (
-    <Link href={href} className={classes(variant, wide)}>
+    <Anchor href={href} className={classes(variant, wide)}>
       {icon}
       {children}
-    </Link>
+    </Anchor>
   );
 }

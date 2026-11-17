@@ -12,7 +12,8 @@
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run --coverage",
-    "test:preview": "playwright test --config preview"
+    "test:preview": "playwright test --config preview",
+    "e2e": "playwright test --config e2e"
   },
   "dependencies": {
     "@curio/contracts": "workspace:*",

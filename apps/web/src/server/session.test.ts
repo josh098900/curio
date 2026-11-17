@@ -6,12 +6,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   claims,
   cookieJar,
+  craftedSessionCookies,
   es256Token,
   fakeNetwork,
+  hs256Token,
   pinTheClock,
   redirectTarget,
   sessionCookie,
   signedIn,
+  unsignedToken,
   USER_ID,
   useSupabaseSettings,
 } from "../../test/fake-supabase";
@@ -57,6 +60,57 @@ describe("currentUser()", () => {
       fakeNetwork({ keys: session.keys });
       expect(await currentUser()).toBeNull();
     }
+  });
+
+  it("WEB-ACT-02 a token only Auth could check counts as signed out, without asking Auth", async () => {
+    const hs256 = sessionCookie(await hs256Token(claims()));
+    const noKeyId = sessionCookie(
+      unsignedToken({ alg: "ES256", typ: "JWT" }, JSON.stringify(claims())),
+    );
+    // A long session is split into chunks, which @supabase/ssr reads in order, up to the first one
+    // missing: a stray chunk past a gap is never part of the session.
+    const chunked = [
+      { name: `${hs256.name}.1`, value: hs256.value.slice(40) },
+      { name: `${hs256.name}.3`, value: "eyJzdHJheSI6dHJ1ZX0" },
+      { name: `${hs256.name}.0`, value: hs256.value.slice(0, 40) },
+    ];
+    // Crafted so that a decoder looser than supabase-js's would read something else.
+    const crafted = (await craftedSessionCookies(claims())).map((cookie) => [
+      cookie,
+    ]);
+    for (const jar of [[hs256], [noKeyId], chunked, ...crafted]) {
+      vi.mocked(cookies).mockResolvedValue(cookieJar(jar) as never);
+      // Asked, this Auth would vouch for the token, which getClaims() would then trust.
+      const network = fakeNetwork({
+        user: () => Response.json({ id: USER_ID }),
+      });
+      expect(await currentUser()).toBeNull();
+      expect(network.calls).toEqual([]);
+    }
+  });
+
+  it("WEB-ACT-02 another project's session cookie, beside a valid one, doesn't sign the person out", async () => {
+    const session = await signedIn();
+    const elsewhere = {
+      name: "sb-zyxwvutsrqponmlkjihg-auth-token",
+      value: sessionCookie(await hs256Token(claims())).value,
+    };
+    vi.mocked(cookies).mockResolvedValue(
+      cookieJar([elsewhere, session.cookie]) as never,
+    );
+    fakeNetwork({ keys: session.keys });
+    expect(await currentUser()).toEqual({ id: USER_ID });
+  });
+
+  it("WEB-ACT-02 on the local stack, the session cookie read is the one supabase-js names, sb-127-auth-token", async () => {
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "http://127.0.0.1:54321");
+    const forged = sessionCookie(await hs256Token(claims()));
+    vi.mocked(cookies).mockResolvedValue(
+      cookieJar([{ name: "sb-127-auth-token", value: forged.value }]) as never,
+    );
+    const network = fakeNetwork();
+    expect(await currentUser()).toBeNull();
+    expect(network.calls).toEqual([]);
   });
 
   it("throws UNAVAILABLE when Auth can't be reached, rather than counting as signed out", async () => {

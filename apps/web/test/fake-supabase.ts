@@ -97,6 +97,51 @@ export async function hs256Token(
   return `${signed}.${base64url(signature)}`;
 }
 
+/**
+ * Session cookies whose HS256 token Node's lenient decoding reads differently from supabase-js's,
+ * which reads overlong UTF-8: C1 BB as "{" and C0 A2 as a quote, where Node reads neither. One has
+ * the overlong brace in the token's header, one in the session's JSON, and one a header that reads
+ * to Node as {"alg":"ES256","kid":"k","p":"…"} and to supabase-js with a second alg, HS256.
+ */
+export async function craftedSessionCookies(
+  payload: Record<string, unknown>,
+): Promise<{ name: string; value: string }[]> {
+  const brace = Buffer.from([0xc1, 0xbb]);
+  const quote = Buffer.from([0xc0, 0xa2]);
+  const [, body, signature] = (await hs256Token(payload)).split(".");
+  const withHeader = (bytes: Buffer) =>
+    sessionCookie(`${bytes.toString("base64url")}.${body}.${signature}`);
+  const session = sessionCookie(await hs256Token(payload)).value;
+  const json = Buffer.from(session.slice("base64-".length), "base64url");
+  const smuggled = [
+    '{"alg":"ES256","kid":"k","p":"x',
+    ",",
+    "alg",
+    ":",
+    "HS256",
+    ",",
+    "q",
+    ":",
+    'y"}',
+  ];
+  return [
+    withHeader(
+      Buffer.concat([brace, Buffer.from('"alg":"HS256","typ":"JWT"}')]),
+    ),
+    {
+      name: COOKIE_NAME,
+      value: `base64-${Buffer.concat([brace, json.subarray(1)]).toString("base64url")}`,
+    },
+    withHeader(
+      Buffer.concat(
+        smuggled.flatMap((text, i) =>
+          i ? [quote, Buffer.from(text)] : [Buffer.from(text)],
+        ),
+      ),
+    ),
+  ];
+}
+
 /** A token with any header and payload text and a meaningless signature. */
 export function unsignedToken(
   header: Record<string, unknown>,
@@ -181,19 +226,28 @@ export const hangs: Responder = (_call, request, signal = request.signal) =>
 
 export type FakeNetwork = {
   calls: FakeCall[];
-  /** Calls to the Data API or an Edge Function: the backend calls a server action makes. */
+  /**
+   * The calls a server action makes: to the Data API or an Edge Function, or, for a sign-in
+   * action, to Auth's code and verify endpoints.
+   */
   backendCalls(): FakeCall[];
 };
 
+/** The paths backendCalls() counts. */
+const BACKEND = /^\/(rest\/v1|functions\/v1)\/|^\/auth\/v1\/(otp|verify)\b/;
+
 /**
- * Replaces fetch for the test. Auth's key set, token endpoint and user endpoint answer as given;
- * the Data API and Edge Functions answer through `rpc` and `edgeFunction`, by default 200.
+ * Replaces fetch for the test. Auth's key set, token, user, code (`otp`) and verify endpoints
+ * answer as given; the Data API and Edge Functions answer through `rpc` and `edgeFunction`, by
+ * default 200, as Auth's code endpoint does.
  */
 export function fakeNetwork(
   routes: {
     keys?: JsonWebKey[];
     token?: Responder;
     user?: Responder;
+    otp?: Responder;
+    verify?: Responder;
     rpc?: Responder;
     edgeFunction?: Responder;
   } = {},
@@ -215,38 +269,27 @@ export function fakeNetwork(
       calls.push(call);
       if (url.origin !== SUPABASE_URL)
         throw new Error(`Unexpected request to ${url.origin}`);
+      const answer = (responder: Responder) =>
+        responder(call, request, init?.signal ?? undefined);
       if (url.pathname === "/auth/v1/.well-known/jwks.json")
         return Response.json({ keys: routes.keys ?? [] });
       if (url.pathname === "/auth/v1/token")
-        return (routes.token ?? refused)(
-          call,
-          request,
-          init?.signal ?? undefined,
-        );
+        return answer(routes.token ?? refused);
       if (url.pathname === "/auth/v1/user")
-        return (routes.user ?? refused)(
-          call,
-          request,
-          init?.signal ?? undefined,
-        );
-      if (url.pathname.startsWith("/rest/v1/"))
-        return (routes.rpc ?? ok)(call, request, init?.signal ?? undefined);
+        return answer(routes.user ?? refused);
+      if (url.pathname === "/auth/v1/otp")
+        return answer(routes.otp ?? (() => Response.json({})));
+      if (url.pathname === "/auth/v1/verify")
+        return answer(routes.verify ?? refused);
+      if (url.pathname.startsWith("/rest/v1/")) return answer(routes.rpc ?? ok);
       if (url.pathname.startsWith("/functions/v1/"))
-        return (routes.edgeFunction ?? ok)(
-          call,
-          request,
-          init?.signal ?? undefined,
-        );
+        return answer(routes.edgeFunction ?? ok);
       throw new Error(`Unexpected request to ${url.pathname}`);
     }),
   );
   return {
     calls,
-    backendCalls: () =>
-      calls.filter(
-        ({ path }) =>
-          path.startsWith("/rest/v1/") || path.startsWith("/functions/v1/"),
-      ),
+    backendCalls: () => calls.filter(({ path }) => BACKEND.test(path)),
   };
 }
 
@@ -263,12 +306,26 @@ export function refused(): Response {
 }
 
 export function refreshRefused(errorCode: string): Responder {
+  return authRefuses(400, errorCode);
+}
+
+/** Auth refusing with this status and error code, in its own words, which must go no further. */
+export function authRefuses(status: number, errorCode: string): Responder {
   return () =>
     Response.json(
-      { code: 400, error_code: errorCode, msg: "Invalid Refresh Token" },
-      { status: 400 },
+      { code: status, error_code: errorCode, msg: "Auth's own words" },
+      { status },
     );
 }
+
+/** Auth's verify or token endpoint signing someone in. */
+export async function givesASession(): Promise<Responder> {
+  const { accessToken } = await signedIn();
+  return () => Response.json(refreshedSession(accessToken));
+}
+
+/** A sign-in link's token, as Auth makes one for the web's sign-in emails. */
+export const LINK_TOKEN = `pkce_${"a1".repeat(28)}`;
 
 export type CookieJar = {
   getAll(): { name: string; value: string }[];

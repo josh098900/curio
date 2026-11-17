@@ -105,7 +105,12 @@ test("previews have no Vercel toolbar", async ({ page }) => {
 // The accessibility budget (spec §14.2, NFR-ACS-01): no critical or serious issue, on each key
 // page in both themes, on a phone (the tab bar) and on desktop (the top bar), signed in and, for
 // the pages people reach signed out, signed out too.
-const signedOutPages = ["/a-page-that-does-not-exist", "/signed-out"];
+const signedOutPages = [
+  "/a-page-that-does-not-exist",
+  "/signed-out",
+  "/sign-in",
+  "/auth/confirm",
+];
 for (const [path, signedIn] of [
   ...keyPages.map((path) => [path, true] as const),
   ...signedOutPages.map((path) => [path, false] as const),

@@ -7,6 +7,7 @@ import {
   newNonce,
 } from "@/shared/security-headers";
 import {
+  holdsForeignToken,
   sessionCookieOptions,
   supabaseFetch,
   supabaseSettings,
@@ -56,7 +57,10 @@ type Refreshed = {
 /**
  * Refreshes an expiring session, writing the new cookies into the request for the page. The answer
  * isn't used, and a failure, even settings that won't make a client, changes nothing: who's signed
- * in is decided by the page or action that runs next.
+ * in is decided by the page or action that runs next. Only a token claiming an HS* algorithm or
+ * carrying no key id is left alone without asking Auth (holdsForeignToken). A forged cookie naming
+ * a key id Auth doesn't publish still sends getClaims() to Auth, for the key set and then getUser,
+ * and one shaped like an expiring ES256 session costs a refresh call (spec §13.8).
  */
 async function refreshSession(
   request: NextRequest,
@@ -64,7 +68,8 @@ async function refreshSession(
 ): Promise<Refreshed> {
   const refreshed: Refreshed = { cookies: [], headers: {} };
   const settings = supabaseSettings();
-  if (!settings) return refreshed;
+  if (!settings || holdsForeignToken(request.cookies.getAll()))
+    return refreshed;
   try {
     const supabase = createServerClient(settings.url, settings.publishableKey, {
       cookieOptions: sessionCookieOptions(settings.url),

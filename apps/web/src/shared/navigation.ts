@@ -1,4 +1,4 @@
-/** Where someone who isn't signed in is sent. T17 builds the page (S02). */
+/** Where someone who isn't signed in is sent: S02. */
 export const SIGN_IN_PATH = "/sign-in";
 
 const ORIGIN = "https://curio.invalid";
@@ -17,4 +17,12 @@ export function safeNextPath(value: unknown): string | null {
   if (url?.origin !== ORIGIN) return null;
   const path = url.pathname + url.search + url.hash;
   return path.startsWith("//") ? null : path;
+}
+
+/** Each page's name, as S56's "You'll go back to …" says it. Add a page here as it's built. */
+const PAGE_NAMES: Record<string, string> = { "/": "Discover" };
+
+/** The name of the page at a path checked by safeNextPath(), or null for one without a name. */
+export function pageName(path: string): string | null {
+  return PAGE_NAMES[new URL(path, ORIGIN).pathname] ?? null;
 }
