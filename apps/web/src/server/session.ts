@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { cache } from "react";
 import { safeNextPath, SIGN_IN_PATH } from "@/shared/navigation";
 import {
+  holdsForeignToken,
   SESSION_COOKIE,
   TIMED_OUT,
   withinSupabaseTimeout,
@@ -28,10 +29,14 @@ export type SessionCheck =
  * A token stays valid until it expires, so a session signed out on another device keeps working
  * until then (spec §13.8). Suspension and deletion don't rely on ending sessions: the functions
  * that act, and the access rules, check the account's status in the database.
+ *
+ * A token claiming an HS* algorithm or carrying no key id, which no real session holds, is refused
+ * first, without asking Auth (holdsForeignToken).
  */
 export async function checkSession(
   supabase: ServerSupabase,
 ): Promise<SessionCheck> {
+  if (holdsForeignToken((await cookies()).getAll())) return { signedOut: true };
   try {
     // A refresh and its retries get 15 seconds in all (spec §14.4).
     const answer = await withinSupabaseTimeout(supabase.auth.getClaims());

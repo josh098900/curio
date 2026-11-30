@@ -7,9 +7,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   claims,
   COOKIE_NAME,
+  craftedSessionCookies,
   es256Token,
   fakeNetwork,
   hangs,
+  hs256Token,
   pinTheClock,
   refreshedSession,
   refreshRefused,
@@ -21,9 +23,11 @@ import {
 import { proxy } from "./proxy";
 import { SUPABASE_TIMEOUT_MS } from "./shared/supabase-settings";
 
-function requestWith(cookie?: { name: string; value: string }) {
+function requestWith(...cookies: { name: string; value: string }[]) {
   return new NextRequest("https://curio.example/plans", {
-    headers: cookie ? { cookie: `${cookie.name}=${cookie.value}` } : {},
+    headers: {
+      cookie: cookies.map(({ name, value }) => `${name}=${value}`).join("; "),
+    },
   });
 }
 
@@ -87,6 +91,54 @@ describe("WEB-ACT-11 proxy.ts", () => {
     expect(response.headers.get("cache-control")).toContain("no-store");
   });
 
+  it("WEB-ACT-11 never sends a token only Auth could check to Auth, even an expiring one", async () => {
+    const past = Math.floor(Date.now() / 1000) - 60;
+    const forged = sessionCookie(await hs256Token(claims({ exp: past })), {
+      expiresAt: past,
+    });
+    // A long session is split into chunks, which @supabase/ssr reads in order, up to the first one
+    // missing: a stray chunk past a gap is never part of the session.
+    const chunked = [
+      { name: `${forged.name}.1`, value: forged.value.slice(40) },
+      { name: `${forged.name}.3`, value: "eyJzdHJheSI6dHJ1ZX0" },
+      { name: `${forged.name}.0`, value: forged.value.slice(0, 40) },
+    ];
+    // Crafted so that a decoder looser than supabase-js's would read something else.
+    const crafted = (await craftedSessionCookies(claims())).map((cookie) => [
+      cookie,
+    ]);
+    for (const jar of [[forged], chunked, ...crafted]) {
+      const network = fakeNetwork({
+        token: () => Response.json(refreshedSession("new-token")),
+        user: () => Response.json({}),
+      });
+      expectPassedOn(await proxy(requestWith(...jar)));
+      expect(network.calls).toEqual([]);
+    }
+  });
+
+  it("WEB-ACT-11 another project's session cookie doesn't stop this project's session refreshing", async () => {
+    const key = await signingKey();
+    const past = Math.floor(Date.now() / 1000) - 60;
+    const old = sessionCookie(await es256Token(key, claims({ exp: past })), {
+      expiresAt: past,
+    });
+    const elsewhere = {
+      name: "sb-zyxwvutsrqponmlkjihg-auth-token",
+      value: sessionCookie(await hs256Token(claims())).value,
+    };
+    const fresh = await es256Token(key, claims());
+    fakeNetwork({
+      keys: [key.jwk],
+      token: () => Response.json(refreshedSession(fresh)),
+    });
+    const response = await proxy(requestWith(elsewhere, old));
+    expectPassedOn(response);
+    expect(
+      decodeSession(response.cookies.get(COOKIE_NAME)!.value).access_token,
+    ).toBe(fresh);
+  });
+
   it("WEB-ACT-11 never allows or blocks a page by itself", async () => {
     const session = await signedIn();
     const past = Math.floor(Date.now() / 1000) - 60;
@@ -117,7 +169,7 @@ describe("WEB-ACT-11 proxy.ts", () => {
     ];
     for (const [, cookie, routes] of cases) {
       fakeNetwork(routes);
-      expectPassedOn(await proxy(requestWith(cookie)));
+      expectPassedOn(await proxy(cookie ? requestWith(cookie) : requestWith()));
     }
 
     // Nor when Auth can't be reached at all.

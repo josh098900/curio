@@ -1,0 +1,18 @@
+.steps {
+  display: grid;
+  gap: var(--space-16);
+}
+
+.title {
+  font-size: var(--text-22);
+  line-height: var(--leading-28);
+  font-weight: var(--weight-semibold);
+}
+
+.title:focus {
+  outline: none;
+}
+
+.hint {
+  composes: hint from "../../shared/ui/fields.module.css";
+}

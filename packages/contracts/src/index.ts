@@ -18,6 +18,7 @@ export {
   parseApiError,
 } from "./errors";
 export type { ApiError, ErrorCode, FieldRule } from "./errors";
+export { checkCode, checkEmail, SIGN_IN_MESSAGES } from "./sign-in";
 export {
   checkText,
   countCharacters,

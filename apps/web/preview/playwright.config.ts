@@ -2,8 +2,8 @@ import { defineConfig, devices } from "@playwright/test";
 import { stateFile } from "./support";
 
 // The preview checks (spec §14.2), which .github/workflows/preview.yml runs against each pull
-// request's Vercel preview, built against staging. The end-to-end journeys in e2e/ get their
-// own config with the first one (T17).
+// request's Vercel preview, built against staging. The end-to-end journeys have their own config,
+// in e2e/.
 export default defineConfig({
   testDir: ".",
   forbidOnly: true,

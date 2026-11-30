@@ -7,6 +7,7 @@ import {
 } from "@curio/contracts";
 import { redirect, unstable_rethrow } from "next/navigation";
 import { SIGN_IN_PATH } from "@/shared/navigation";
+import { oneCallSignIn, type SignIn } from "./auth";
 import { BackendFailure, oneCallBackend, type Backend } from "./backend";
 import { reportFailure, unexplained } from "./report";
 import { checkSession, type SessionUser } from "./session";
@@ -41,6 +42,8 @@ export type ActionCall<Input> = {
 };
 
 const MARK = Symbol.for("curio.server-action");
+/** Marks a sign-in action, which the tests check apart from the rest (WEB-ACT-01's exception). */
+const SIGN_IN = Symbol.for("curio.sign-in-action");
 
 export type ServerAction<Output> = ((
   input?: unknown,
@@ -80,35 +83,73 @@ export function action<Input, Output>(definition: {
       return failure("UNAVAILABLE");
     }
 
-    try {
-      const parsed = definition.input(raw);
-      if ("fields" in parsed) {
-        const fields: Record<string, string> = {};
-        for (const [field, rule] of Object.entries(parsed.fields))
-          fields[field] = FIELD_RULE_MESSAGES[rule];
-        return { ...failure("INVALID_INPUT"), fields };
-      }
-      const data = await definition.run({
+    return settle(definition.input, raw, (input) =>
+      definition.run({
         user: session.user,
-        input: parsed.value,
+        input,
         backend: oneCallBackend(supabase),
-      });
-      return { ok: true, data };
+      }),
+    );
+  }
+  return Object.assign(serverAction, { [MARK]: true as const });
+}
+
+/**
+ * Makes a sign-in action, for src/features/auth/actions.ts alone: the one exception to WEB-ACT-01,
+ * since signing in is for people signed out (T17). It checks no session, and makes one call to
+ * Auth instead of the backend, through `signIn`; otherwise it works as action() does, from step 2.
+ * Next refuses any server action posted from another site, so these can't be either (WEB-ACT-14).
+ */
+export function signInAction<Input, Output>(definition: {
+  input: InputParser<Input>;
+  run: (call: { input: Input; signIn: SignIn }) => Promise<Output>;
+}): ServerAction<Output> {
+  async function serverAction(raw?: unknown): Promise<ActionResult<Output>> {
+    let supabase;
+    try {
+      supabase = await createSupabase();
     } catch (error) {
-      // Next's own redirects and not-found pass straight through.
-      unstable_rethrow(error);
-      // The backend has already reported anything that wasn't an answer.
-      if (error instanceof BackendFailure) {
-        if ("signedOut" in error.outcome) redirect(SIGN_IN_PATH);
-        const { code, message, fields } = error.outcome.error;
-        return { ok: false, code: code ?? "UNAVAILABLE", message, fields };
-      }
-      // A bug in the action.
       await reportFailure(error);
       return failure("UNAVAILABLE");
     }
+    return settle(definition.input, raw, (input) =>
+      definition.run({ input, signIn: oneCallSignIn(supabase) }),
+    );
   }
-  return Object.assign(serverAction, { [MARK]: true as const });
+  return Object.assign(serverAction, {
+    [MARK]: true as const,
+    [SIGN_IN]: true as const,
+  });
+}
+
+/** Steps 2 to 4 of every action: validate, run, and turn a failure into its code and message. */
+async function settle<Input, Output>(
+  parse: InputParser<Input>,
+  raw: unknown,
+  run: (input: Input) => Promise<Output>,
+): Promise<ActionResult<Output>> {
+  try {
+    const parsed = parse(raw);
+    if ("fields" in parsed) {
+      const fields: Record<string, string> = {};
+      for (const [field, rule] of Object.entries(parsed.fields))
+        fields[field] = FIELD_RULE_MESSAGES[rule];
+      return { ...failure("INVALID_INPUT"), fields };
+    }
+    return { ok: true, data: await run(parsed.value) };
+  } catch (error) {
+    // Next's own redirects and not-found pass straight through.
+    unstable_rethrow(error);
+    // The backend has already reported anything that wasn't an answer.
+    if (error instanceof BackendFailure) {
+      if ("signedOut" in error.outcome) redirect(SIGN_IN_PATH);
+      const { code, message, fields } = error.outcome.error;
+      return { ok: false, code: code ?? "UNAVAILABLE", message, fields };
+    }
+    // A bug in the action.
+    await reportFailure(error);
+    return failure("UNAVAILABLE");
+  }
 }
 
 /** Whether a value was made by action(), which the tests use to check every export. */
@@ -116,5 +157,13 @@ export function isServerAction(value: unknown): value is ServerAction<unknown> {
   return (
     typeof value === "function" &&
     (value as unknown as Record<symbol, unknown>)[MARK] === true
+  );
+}
+
+/** Whether a server action was made by signInAction(). */
+export function isSignInAction(value: unknown): boolean {
+  return (
+    isServerAction(value) &&
+    (value as unknown as Record<symbol, unknown>)[SIGN_IN] === true
   );
 }

@@ -50,15 +50,19 @@ for (const path of pages) {
       await context.addCookies(cookies);
       // The median of three runs, as Lighthouse CI does, so one slow run doesn't fail the check.
       const reports: Report[] = [];
+      const measure = () =>
+        lighthouse(new URL(path, env("PREVIEW_URL")).href, {
+          port,
+          logLevel: "error",
+          onlyCategories: ["performance"],
+        });
       for (let run = 0; run < runs; run++) {
-        const result = await lighthouse(
-          new URL(path, env("PREVIEW_URL")).href,
-          {
-            port,
-            logLevel: "error",
-            onlyCategories: ["performance"],
-          },
-        );
+        // Now and then Lighthouse fails to record the page load at all (NO_NAVSTART, 2 of about 17
+        // preview runs by 17 November), and says to run it again: such a run gets one more try
+        // (T17). Any other failure, or a page over budget, still fails the check.
+        let result = await measure();
+        if (result?.lhr.runtimeError?.code === "NO_NAVSTART")
+          result = await measure();
         expect(
           result?.lhr.runtimeError,
           "Lighthouse couldn't load the page.",

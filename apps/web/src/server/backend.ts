@@ -56,7 +56,7 @@ type UntypedRpc = (
   status: number;
 }>;
 
-const unavailable: BackendFailureOutcome = {
+export const unavailable: BackendFailureOutcome = {
   error: { code: null, message: ERROR_MESSAGES.UNAVAILABLE, fields: {} },
 };
 
@@ -77,9 +77,10 @@ export function failureOutcome(
 
 /**
  * Throws a failed call's outcome, reporting it first when it isn't a Curio code or a 401: those
- * are answers, and anything else is a fault someone should look at (UT-ERR-02).
+ * are answers, and anything else is a fault someone should look at (UT-ERR-02). Sign-in's calls to
+ * Auth (./auth.ts) end the same way.
  */
-async function fail(
+export async function fail(
   outcome: BackendFailureOutcome,
   error: unknown,
   tags: FailureTags,

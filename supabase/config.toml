@@ -163,13 +163,19 @@ site_url = "http://127.0.0.1:3000"
 # The public URL that Auth serves on. Defaults to the API external URL with `/auth/v1` appended.
 # external_url = ""
 # A list of *exact* URLs that auth providers are permitted to redirect to post authentication.
-additional_redirect_urls = ["https://127.0.0.1:3000"]
+# Google sends people back to /auth/callback (T17), on either local address.
+additional_redirect_urls = ["http://127.0.0.1:3000/auth/callback", "http://localhost:3000/auth/callback"]
 # How long tokens are valid for, in seconds. Defaults to 3600 (1 hour), maximum 604,800 (1 week).
-jwt_expiry = 3600
+# Curio: 15 minutes, so a removed person's Realtime access and a session signed out elsewhere
+# lapse soon (spec §13.8).
+jwt_expiry = 900
 # JWT issuer URL. If not set, defaults to auth.external_url.
 # jwt_issuer = ""
 # Path to JWT signing key. DO NOT commit your signing keys file to git.
-# signing_keys_path = "./signing_keys.json"
+# Curio: an ES256 key, as the hosted projects use, so the web app can refuse any other algorithm
+# without asking Auth (T17). Git-ignored; make one, as CI does, with
+# `echo '[]' > supabase/signing_keys.json && pnpm supabase gen signing-key --algorithm ES256 --append`.
+signing_keys_path = "./signing_keys.json"
 # If disabled, the refresh token will never expire.
 enable_refresh_token_rotation = true
 # Allows refresh tokens to be reused after expiry, up to the specified interval in seconds.
@@ -205,19 +211,25 @@ sms_sent = 30
 # Number of anonymous sign-ins that can be made per hour per IP address. Requires enable_anonymous_sign_ins = true.
 anonymous_users = 30
 # Number of sessions that can be refreshed in a 5 minute interval per IP address.
-token_refresh = 150
+# Curio: the web server refreshes everyone's session from its own address, so this is shared by all
+# its users (spec §13.8).
+token_refresh = 1800
 # Number of sign up and sign-in requests that can be made in a 5 minute interval per IP address (excludes anonymous users).
-sign_in_sign_ups = 30
+# Curio: these two are shared by everyone too, as the web server asks for every code and checks it,
+# so they're raised; 10-minute codes keep guessing one hopeless (spec §13.8, T17's reviews).
+sign_in_sign_ups = 150
 # Number of OTP / Magic link verifications that can be made in a 5 minute interval per IP address.
-token_verifications = 30
+token_verifications = 150
 # Number of Web3 logins that can be made in a 5 minute interval per IP address.
 web3 = 30
 
 # Configure one of the supported captcha providers: `hcaptcha`, `turnstile`.
-# [auth.captcha]
-# enabled = true
-# provider = "hcaptcha"
-# secret = ""
+# Curio: Turnstile, with Cloudflare's public test secret, which passes every challenge. It's not a
+# secret; the hosted projects hold their real one in Auth's settings (spec §13.3, T17).
+[auth.captcha]
+enabled = true
+provider = "turnstile"
+secret = "1x0000000000000000000000000000000AA"
 
 [auth.email]
 # Allow/disallow the email provider. When false, users can't sign up or sign in with email.
@@ -227,15 +239,18 @@ enabled = true
 # addresses. If disabled, only the new email is required to confirm.
 double_confirm_changes = true
 # If enabled, users need to confirm their email address before signing in.
-enable_confirmations = false
+# Curio: on (FR-ACC-02). A code or link from the email confirms it.
+enable_confirmations = true
 # If enabled, users will need to reauthenticate or have logged in recently to change their password.
 secure_password_change = false
 # Controls the minimum amount of time that must pass before sending another signup confirmation or password reset email.
-max_frequency = "1s"
+# Curio: one code per address every 60 seconds (spec §14.5).
+max_frequency = "60s"
 # Number of characters used in the email OTP.
 otp_length = 6
 # Number of seconds before the email OTP expires (defaults to 1 hour).
-otp_expiry = 3600
+# Curio: 10 minutes, as OWASP ASVS Level 2 advises for emailed codes (T17's reviews).
+otp_expiry = 600
 
 # Use a production-ready SMTP server
 # [auth.email.smtp]
@@ -246,6 +261,22 @@ otp_expiry = 3600
 # pass = "env(SENDGRID_API_KEY)"
 # admin_email = "admin@email.com"
 # sender_name = "Admin"
+
+# Curio: one sign-in email, with the code and a link to the confirmation page, whether the address
+# is new (confirmation) or known (magic_link). The hosted projects get the same text (T17).
+[auth.email.template.confirmation]
+subject = "Your Curio sign-in code"
+content_path = "./supabase/templates/sign-in.html"
+
+[auth.email.template.magic_link]
+subject = "Your Curio sign-in code"
+content_path = "./supabase/templates/sign-in.html"
+
+# Curio has no passwords, but anyone can ask Auth to email a reset, so that email says so, with no
+# link or code (T17's reviews).
+[auth.email.template.recovery]
+subject = "Curio doesn't use passwords"
+content_path = "./supabase/templates/no-passwords.html"
 
 # Uncomment to customize email template
 # [auth.email.template.invite]

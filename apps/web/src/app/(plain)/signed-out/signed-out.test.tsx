@@ -21,6 +21,13 @@ describe("S56 Signed out", () => {
     );
   });
 
+  it("names the page they'll go back to, when it has a name", async () => {
+    await signInLink("/?from=email");
+    expect(
+      screen.getByText("Sign in again, and you'll go back to Discover."),
+    ).toBeInTheDocument();
+  });
+
   it.each([
     ["no next", undefined],
     ["another site", "//evil.example"],
