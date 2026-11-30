@@ -62,6 +62,11 @@ jobs:
           package-manager-cache: false
       # The root package only: the Supabase CLI and Prettier, not the whole workspace.
       - run: pnpm install --frozen-lockfile --filter curio
+      # config.toml names the local stack's signing-key file, which is git-ignored, and the CLI
+      # reads it whenever it loads the config. db push never uses it (each hosted project has its
+      # own keys), so an empty list is enough.
+      - name: Make the config's signing-key file
+        run: echo '[]' > supabase/signing_keys.json
       - name: Apply the migrations
         env:
           DATABASE_URL: ${{ secrets.STAGING_DATABASE_URL }}
@@ -108,6 +113,9 @@ jobs:
           node-version-file: .nvmrc
           package-manager-cache: false
       - run: pnpm install --frozen-lockfile --filter curio
+      # As for staging: the CLI reads the config's signing-key file, and db push never uses it.
+      - name: Make the config's signing-key file
+        run: echo '[]' > supabase/signing_keys.json
       - name: Apply the migrations
         env:
           DATABASE_URL: ${{ secrets.PRODUCTION_DATABASE_URL }}
