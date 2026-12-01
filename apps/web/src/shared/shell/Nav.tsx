@@ -9,6 +9,7 @@ import {
 } from "@tabler/icons-react";
 import { Link } from "../ui/Link";
 import { usePathname } from "next/navigation";
+import type { ReactNode } from "react";
 import styles from "./Nav.module.css";
 import { Wordmark } from "./Wordmark";
 
@@ -47,8 +48,8 @@ function Destinations({ className }: { className: string }) {
   );
 }
 
-/** Desktop: the wordmark, the four destinations and the notifications bell (brief §4). */
-export function TopNav() {
+/** Desktop: the wordmark, the four destinations, the notifications bell and the profile menu (brief §4). */
+export function TopNav({ profileMenu }: { profileMenu?: ReactNode }) {
   return (
     <header className={styles.top}>
       <Wordmark />
@@ -59,6 +60,7 @@ export function TopNav() {
         <IconBell aria-hidden="true" />
         <span className="visually-hidden">Notifications</span>
       </Link>
+      {profileMenu}
     </header>
   );
 }

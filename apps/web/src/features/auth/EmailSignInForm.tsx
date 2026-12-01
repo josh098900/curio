@@ -20,7 +20,7 @@ import styles from "./EmailSignInForm.module.css";
 const RESEND_AFTER_MS = 60_000;
 
 /** Seconds until another code can be asked for, counting from when the last one was sent. */
-export function secondsUntilResend(sentAt: number, now: number): number {
+function secondsUntilResend(sentAt: number, now: number): number {
   return Math.max(0, Math.ceil((sentAt + RESEND_AFTER_MS - now) / 1000));
 }
 

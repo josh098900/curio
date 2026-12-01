@@ -1,12 +1,12 @@
 // Signing in by email on the local stack (ADR-010): the real Auth, Turnstile's test keys, and the
 // sign-in emails read from the local inbox.
-import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import {
   askForCode,
   emailsTo,
   expectSignedIn,
   newAddress,
+  seriousIssues,
   signInEmail,
   supabase,
 } from "./support";
@@ -62,7 +62,8 @@ test("WEB-ACT-09 signing in with the emailed code goes back to the path on Curio
   const { code } = await signInEmail(address);
   await page.getByLabel("Code").fill(code);
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page).toHaveURL("/?from=email");
+  // Back on Discover, someone new onboards first, then comes back to the same path.
+  await expect(page).toHaveURL("/onboarding?next=%2F%3Ffrom%3Demail");
 });
 
 test("WEB-ACT-13 a code request whose CAPTCHA fails is refused, and no email is sent", async ({
@@ -161,16 +162,6 @@ test("DB-SCH-10 a password given through Auth's signup never signs anyone in", a
 });
 
 // The accessibility budget (spec §14.2, NFR-ACS-01) on S02, S03 and S04, in both themes.
-async function seriousIssues(page: Page) {
-  const { violations } = await new AxeBuilder({ page }).analyze();
-  return violations
-    .filter(({ impact }) => impact === "critical" || impact === "serious")
-    .map(
-      ({ id, nodes }) =>
-        `${id}: ${nodes.map(({ target }) => target).join(", ")}`,
-    );
-}
-
 for (const colorScheme of ["light", "dark"] as const) {
   test(`axe finds no critical or serious issues on S02, S03 and S04 (${colorScheme})`, async ({
     page,

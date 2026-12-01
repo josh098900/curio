@@ -5,12 +5,17 @@ import {
   type ErrorCode,
   type FieldRule,
 } from "@curio/contracts";
-import { redirect, unstable_rethrow } from "next/navigation";
-import { SIGN_IN_PATH } from "@/shared/navigation";
+import { headers } from "next/headers";
+import { unstable_rethrow } from "next/navigation";
 import { oneCallSignIn, type SignIn } from "./auth";
 import { BackendFailure, oneCallBackend, type Backend } from "./backend";
 import { reportFailure, unexplained } from "./report";
-import { checkSession, type SessionUser } from "./session";
+import {
+  cameWithSession,
+  checkSession,
+  sendToSignIn,
+  type SessionUser,
+} from "./session";
 import { createSupabase } from "./supabase";
 
 export type ActionFailure = {
@@ -23,13 +28,23 @@ export type ActionFailure = {
 
 export type ActionResult<Output> = { ok: true; data: Output } | ActionFailure;
 
+type Parsed<Input> = { value: Input } | { fields: Record<string, FieldRule> };
+
 /**
- * Checks an action's input. T18 chooses the schema library, so any parser fits: it returns the
- * value, or each failing field with one of the rule ids in spec §14.4.
+ * Checks an action's input with the check functions in packages/contracts (no schema library;
+ * T18): it returns the value, or each failing field with one of the rule ids in spec §14.4. It
+ * may be async, to read a file's first bytes.
  */
 export type InputParser<Input> = (
   raw: unknown,
-) => { value: Input } | { fields: Record<string, FieldRule> };
+) => Parsed<Input> | Promise<Parsed<Input>>;
+
+/** An action's fields, from the object its caller sends. */
+export function fieldsOf(raw: unknown): Record<string, unknown> {
+  return typeof raw === "object" && raw !== null
+    ? (raw as Record<string, unknown>)
+    : {};
+}
 
 /** For an action that takes nothing: anything given is refused. */
 export const noInput: InputParser<undefined> = (raw) =>
@@ -57,7 +72,8 @@ function failure(code: ErrorCode): ActionFailure {
  * Makes a server action. Every one is made this way (.claude/rules/web.md), and the tests find
  * each one in src/features/<feature>/actions.ts and check it (WEB-ACT-01, 02 and 04). A server
  * action is a public endpoint, so in order it:
- * 1. checks the session with getClaims(), sending anyone signed out to sign in;
+ * 1. checks the session with getClaims(), sending anyone signed out to sign in, or to S56 if their
+ *    session stopped working, and back to the page they posted from afterwards (E2E-20);
  * 2. validates the input, refusing it with field messages before anything reaches the backend;
  * 3. runs `run`, which makes exactly one backend call and turns what it returns into a DTO;
  * 4. maps a failure to its code and message from packages/contracts (WEB-ACT-05), reporting
@@ -76,8 +92,10 @@ export function action<Input, Output>(definition: {
       return failure("UNAVAILABLE");
     }
 
+    const hadSession = await cameWithSession();
     const session = await checkSession(supabase);
-    if ("signedOut" in session) redirect(SIGN_IN_PATH);
+    if ("signedOut" in session)
+      return sendToSignIn(await postedFrom(), hadSession);
     if ("unavailable" in session) {
       await reportFailure(unexplained("SessionCheckUnavailable"));
       return failure("UNAVAILABLE");
@@ -104,18 +122,13 @@ export function signInAction<Input, Output>(definition: {
   input: InputParser<Input>;
   run: (call: { input: Input; signIn: SignIn }) => Promise<Output>;
 }): ServerAction<Output> {
-  async function serverAction(raw?: unknown): Promise<ActionResult<Output>> {
-    let supabase;
-    try {
-      supabase = await createSupabase();
-    } catch (error) {
-      await reportFailure(error);
-      return failure("UNAVAILABLE");
-    }
-    return settle(definition.input, raw, (input) =>
-      definition.run({ input, signIn: oneCallSignIn(supabase) }),
+  const serverAction = (raw?: unknown): Promise<ActionResult<Output>> =>
+    settle(definition.input, raw, async (input) =>
+      definition.run({
+        input,
+        signIn: oneCallSignIn(await createSupabase()),
+      }),
     );
-  }
   return Object.assign(serverAction, {
     [MARK]: true as const,
     [SIGN_IN]: true as const,
@@ -129,7 +142,7 @@ async function settle<Input, Output>(
   run: (input: Input) => Promise<Output>,
 ): Promise<ActionResult<Output>> {
   try {
-    const parsed = parse(raw);
+    const parsed = await parse(raw);
     if ("fields" in parsed) {
       const fields: Record<string, string> = {};
       for (const [field, rule] of Object.entries(parsed.fields))
@@ -142,7 +155,9 @@ async function settle<Input, Output>(
     unstable_rethrow(error);
     // The backend has already reported anything that wasn't an answer.
     if (error instanceof BackendFailure) {
-      if ("signedOut" in error.outcome) redirect(SIGN_IN_PATH);
+      // The backend refused the token, so the caller came with a session.
+      if ("signedOut" in error.outcome)
+        return sendToSignIn(await postedFrom(), true);
       const { code, message, fields } = error.outcome.error;
       return { ok: false, code: code ?? "UNAVAILABLE", message, fields };
     }
@@ -150,6 +165,16 @@ async function settle<Input, Output>(
     await reportFailure(error);
     return failure("UNAVAILABLE");
   }
+}
+
+/**
+ * The page a server action was posted from, which the browser names in the Referer header. Next
+ * refuses actions posted from other sites (WEB-ACT-14), and sendToSignIn() keeps only a path on
+ * Curio, so this can only name one of Curio's own pages.
+ */
+async function postedFrom(): Promise<string | null> {
+  const referer = URL.parse((await headers()).get("referer") ?? "");
+  return referer && referer.pathname + referer.search;
 }
 
 /** Whether a value was made by action(), which the tests use to check every export. */

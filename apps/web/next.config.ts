@@ -8,6 +8,9 @@ const nextConfig: NextConfig = {
   agentRules: false,
   // No "X-Powered-By: Next.js" (ZAP's low alert 10037, T14).
   poweredByHeader: false,
+  // A profile photo may be up to the avatars bucket's 2 MB, sent as form data (T18); Next's
+  // default for a server action's body is 1 MB.
+  experimental: { serverActions: { bodySizeLimit: "3mb" } },
   // The fixed security headers on every path, static files included; src/proxy.ts adds the CSP to
   // pages (src/shared/security-headers.ts, WEB-ACT-12).
   async headers() {

@@ -4,6 +4,7 @@ import {
   parseApiError,
   type ApiError,
   type Database,
+  type PhotoType,
 } from "@curio/contracts";
 import { FunctionsHttpError, type PostgrestError } from "@supabase/supabase-js";
 import { reportFailure, unexplained, type FailureTags } from "./report";
@@ -37,13 +38,27 @@ export class BackendFailure extends Error {
 export type Backend = {
   rpc<Name extends RpcName>(
     name: Name,
-    args: Functions[Name]["Args"],
+    args: NullableArgs<Functions[Name]["Args"]>,
   ): Promise<Functions[Name]["Returns"]>;
   edgeFunction(
     name: EdgeFunctionName,
     body?: Record<string, unknown>,
   ): Promise<unknown>;
+  /** Writes the caller's profile photo, <their id>/avatar, replacing the last one (T18). */
+  uploadPhoto(
+    userId: string,
+    photo: Blob,
+    type: PhotoType,
+  ): Promise<{ path: string }>;
+  /** Someone's profile photo, or null when there's none the caller may see (spec §9). */
+  readPhoto(userId: string): Promise<Blob | null>;
 };
+
+/** Where a person's profile photo lives in the avatars bucket: one each, replaced by the next. */
+const photoPath = (userId: string) => `${userId}/avatar`;
+
+/** Any argument of a Postgres function can be null, which the generated types leave out. */
+type NullableArgs<Args> = { [Key in keyof Args]: Args[Key] | null };
 
 // supabase-js can't infer the arguments of a function picked by a generic name, so the call is
 // made untyped here. Backend's own signature keeps the names, arguments and results typed.
@@ -141,5 +156,42 @@ export function oneCallBackend(supabase: ServerSupabase): Backend {
         { backend_call: name, http_status: response.status },
       );
     },
+
+    // storage-js returns every failure, network ones included, rather than throwing.
+    async uploadPhoto(userId, photo, type) {
+      claimTheCall();
+      const path = photoPath(userId);
+      const { error } = await supabase.storage
+        .from("avatars")
+        .upload(path, photo, { contentType: type, upsert: true });
+      return error ? storageFailure("storage/upload", error) : { path };
+    },
+
+    async readPhoto(userId) {
+      claimTheCall();
+      const { data, error } = await supabase.storage
+        .from("avatars")
+        .download(photoPath(userId));
+      if (!error) return data;
+      const status = storageStatus(error);
+      // No photo, or one the access rules hide: the same answer either way.
+      if (status === 400 || status === 404) return null;
+      return storageFailure("storage/download", error);
+    },
   };
+}
+
+/** Storage's refusals aren't Curio's codes: past an action's own checks, each is a fault. */
+function storageFailure(call: string, error: unknown): Promise<never> {
+  const status = storageStatus(error);
+  return fail(failureOutcome(status, null), unexplained("StorageError"), {
+    backend_call: call,
+    http_status: status,
+  });
+}
+
+/** A Storage error's HTTP status, or 0 for one that never reached Storage. */
+function storageStatus(error: unknown): number {
+  const status = (error as { status?: unknown }).status;
+  return typeof status === "number" ? status : 0;
 }

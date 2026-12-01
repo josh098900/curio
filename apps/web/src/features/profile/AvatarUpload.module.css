@@ -1,0 +1,56 @@
+.field {
+  display: grid;
+  gap: var(--space-8);
+}
+
+.photo {
+  display: flex;
+  gap: var(--space-16);
+  align-items: center;
+}
+
+.circle {
+  width: 96px;
+  height: 96px;
+  flex: none;
+  border-radius: var(--radius-pill);
+  object-fit: cover;
+}
+
+.empty {
+  display: grid;
+  place-items: center;
+  border: 2px dashed var(--div);
+  color: var(--text2);
+}
+
+.refused {
+  border: 2px solid var(--err);
+  color: var(--err);
+}
+
+.controls {
+  display: grid;
+  gap: var(--space-8);
+  justify-items: start;
+}
+
+.label {
+  composes: label from "../../shared/ui/fields.module.css";
+}
+
+.choose {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-height-sm);
+  padding: 0 var(--space-12);
+  border: 1px solid var(--text2);
+  border-radius: var(--radius-control-sm);
+  font-size: var(--text-14);
+  cursor: pointer;
+}
+
+.input:focus-visible + .choose {
+  outline: var(--focus-ring-width) solid var(--accent);
+  outline-offset: var(--focus-ring-offset);
+}

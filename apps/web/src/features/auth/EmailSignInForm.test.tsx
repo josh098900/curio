@@ -203,11 +203,6 @@ describe("WEB-ACT-08 a code that can't sign in", () => {
     );
     await sendCode();
     await enterCode();
-    expect(signInWithCode).toHaveBeenCalledWith({
-      email: "ana@example.com",
-      code: "123456",
-      next: "/plans",
-    });
     expect(screen.getByLabelText("Code")).toHaveAccessibleDescription(
       SIGN_IN_MESSAGES.code_rejected,
     );

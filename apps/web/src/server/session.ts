@@ -4,7 +4,11 @@ import { isAuthRetryableFetchError } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
-import { safeNextPath, SIGN_IN_PATH } from "@/shared/navigation";
+import {
+  safeNextPath,
+  SIGN_IN_PATH,
+  SIGNED_OUT_PATH,
+} from "@/shared/navigation";
 import {
   holdsForeignToken,
   SESSION_COOKIE,
@@ -17,7 +21,9 @@ import { createSupabase, type ServerSupabase } from "./supabase";
 export type SessionUser = { id: string };
 
 export type SessionCheck =
-  { user: SessionUser } | { signedOut: true } | { unavailable: true };
+  | { user: SessionUser; email: string | null }
+  | { signedOut: true }
+  | { unavailable: true };
 
 /**
  * Who the session cookie belongs to, verified (spec §13.2). getClaims() checks the access token's
@@ -29,9 +35,6 @@ export type SessionCheck =
  * A token stays valid until it expires, so a session signed out on another device keeps working
  * until then (spec §13.8). Suspension and deletion don't rely on ending sessions: the functions
  * that act, and the access rules, check the account's status in the database.
- *
- * A token claiming an HS* algorithm or carrying no key id, which no real session holds, is refused
- * first, without asking Auth (holdsForeignToken).
  */
 export async function checkSession(
   supabase: ServerSupabase,
@@ -56,7 +59,10 @@ export async function checkSession(
       claims.is_anonymous === true
     )
       return { signedOut: true };
-    return { user: { id: claims.sub } };
+    return {
+      user: { id: claims.sub },
+      email: typeof claims.email === "string" ? claims.email : null,
+    };
   } catch {
     // getClaims() throws, rather than returning an error, only for a token it can't read at all:
     // a payload that isn't JSON, or an algorithm that doesn't fit its key. Network failures come
@@ -70,12 +76,24 @@ export async function checkSession(
  * function asks again, since src/proxy.ts never decides who's signed in (WEB-ACT-11). Asked once
  * per request: the layout and the page share the answer.
  */
-export const currentUser = cache(async (): Promise<SessionUser | null> => {
-  const session = await checkSession(await createSupabase());
+export async function currentUser(): Promise<SessionUser | null> {
+  const session = await checkedSession();
   if ("unavailable" in session)
     throw new Error("UNAVAILABLE" satisfies ErrorCode);
   return "user" in session ? session.user : null;
-});
+}
+
+/** The request's session, checked once: currentUser() and signedInAddress() share it. */
+const checkedSession = cache(async () => checkSession(await createSupabase()));
+
+/**
+ * The address the signed-in person's session belongs to, from its verified claims, never a URL:
+ * S07 names it, since a forwarded sign-in link could have signed in someone else (T17's reviews).
+ */
+export async function signedInAddress(): Promise<string | null> {
+  const session = await checkedSession();
+  return "user" in session ? session.email : null;
+}
 
 /**
  * AuthGuard (spec §11, shared foundation; open question 9): a page only signed-in people may see
@@ -87,10 +105,26 @@ export const currentUser = cache(async (): Promise<SessionUser | null> => {
 export async function requireUser(path: string): Promise<SessionUser> {
   const user = await currentUser();
   if (user) return user;
-  const next = safeNextPath(path);
-  const query = next ? `?next=${encodeURIComponent(next)}` : "";
-  const hadSession = (await cookies())
+  return sendToSignIn(path, await cameWithSession());
+}
+
+/**
+ * Whether the request came with a session cookie, working or not. An action asks before checking
+ * the session, since a refresh that fails deletes the cookie.
+ */
+export async function cameWithSession(): Promise<boolean> {
+  return (await cookies())
     .getAll()
     .some(({ name }) => SESSION_COOKIE.test(name));
-  redirect(`${hadSession ? "/signed-out" : SIGN_IN_PATH}${query}`);
+}
+
+/**
+ * Sends someone who isn't signed in to S56 if they came with a session that no longer works, and
+ * straight to sign-in if they came with none, never returning. `next` brings them back to `path`,
+ * if it's a path on Curio itself. Pages use it through requireUser(), and actions directly.
+ */
+export function sendToSignIn(path: string | null, hadSession: boolean): never {
+  const next = safeNextPath(path);
+  const query = next ? `?next=${encodeURIComponent(next)}` : "";
+  redirect(`${hadSession ? SIGNED_OUT_PATH : SIGN_IN_PATH}${query}`);
 }

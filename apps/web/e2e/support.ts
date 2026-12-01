@@ -1,5 +1,6 @@
 // What the journeys share: new addresses, and the local stack's inbox, where Auth's sign-in emails
 // arrive (email in log mode, spec §14.6).
+import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page } from "@playwright/test";
 
 const INBOX = "http://127.0.0.1:54324/api/v1";
@@ -33,14 +34,17 @@ export async function emailsTo(address: string) {
   return (await messagesTo(address)).length;
 }
 
-/** The code and link in the latest sign-in email to an address, waiting for it to arrive. */
-export async function signInEmail(address: string) {
+/**
+ * The code and link in the latest sign-in email to an address, waiting until it has had `count`,
+ * so an earlier one isn't read in place of one still on its way.
+ */
+export async function signInEmail(address: string, count = 1) {
   let messages: Message[] = [];
   await expect
     .poll(async () => (messages = await messagesTo(address)).length, {
       timeout: 15_000,
     })
-    .toBeGreaterThan(0);
+    .toBeGreaterThanOrEqual(count);
   const response = await fetch(`${INBOX}/message/${messages[0].ID}`);
   const { Text, HTML } = await response.json();
   return {
@@ -57,16 +61,23 @@ export async function askForCode(
 ) {
   await page.goto(start);
   await page.getByLabel("Email address").fill(address);
-  await expect(
-    page.locator('input[name="cf-turnstile-response"]'),
-  ).not.toHaveValue("", { timeout: 15_000 });
+  // Send code is disabled until the check gives a token, and click() waits for it.
   await page.getByRole("button", { name: "Send code" }).click();
 }
 
-/** Signed in: the shell's navigation shows around Discover's empty state. */
+/** Signed in as someone new: onboarding's first step, S07, which names the account. */
 export async function expectSignedIn(page: Page) {
-  await expect(page).toHaveURL("/");
-  await expect(
-    page.getByRole("heading", { name: "Nothing on near you yet" }),
-  ).toBeVisible();
+  await expect(page).toHaveURL("/onboarding");
+  await expect(page.getByRole("heading", { name: "About you" })).toBeVisible();
+}
+
+/** axe's critical and serious issues on the page: the accessibility budget (spec §14.2, NFR-ACS-01). */
+export async function seriousIssues(page: Page) {
+  const { violations } = await new AxeBuilder({ page }).analyze();
+  return violations
+    .filter(({ impact }) => impact === "critical" || impact === "serious")
+    .map(
+      ({ id, nodes }) =>
+        `${id}: ${nodes.map(({ target }) => target).join(", ")}`,
+    );
 }

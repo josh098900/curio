@@ -63,3 +63,8 @@
   margin: 0;
   accent-color: var(--accent);
 }
+
+.optional {
+  color: var(--text2);
+  font-weight: var(--weight-regular);
+}

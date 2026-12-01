@@ -1,0 +1,75 @@
+/* The form fills the page, with its button at the foot, as S07 and S08's frames place it. */
+.form {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-20);
+}
+
+.actions {
+  margin-top: auto;
+  padding-top: var(--space-16);
+}
+
+.field {
+  display: grid;
+  gap: var(--space-8);
+  justify-items: start;
+}
+
+.label {
+  composes: label from "../../shared/ui/fields.module.css";
+}
+
+.chosen {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-6);
+  min-height: var(--chip-height);
+  padding: 0 var(--space-12);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--tint);
+  color: var(--on-tint);
+  font: inherit;
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+}
+
+.chip svg {
+  width: 16px;
+  height: 16px;
+}
+
+.add {
+  min-height: var(--chip-height);
+  padding: 0 var(--space-12);
+  border: 1px solid var(--div);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+
+.note {
+  display: flex;
+  gap: var(--space-8);
+  padding: var(--space-12) var(--space-16);
+  border-radius: var(--radius-control);
+  background: var(--tint);
+  color: var(--text);
+}
+
+.note svg {
+  flex: none;
+  color: var(--on-tint);
+}

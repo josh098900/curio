@@ -21,6 +21,7 @@ import {
   es256Token,
   fakeNetwork,
   hangs,
+  hs256Token,
   pinTheClock,
   redirectTarget,
   sessionCookie,
@@ -178,6 +179,39 @@ describe("action()", () => {
     expect(outcome).toBe(SIGN_IN_PATH);
     expect(input).not.toHaveBeenCalled();
   });
+
+  it("E2E-20 a caller whose session stopped working goes to S56, then back to the page they posted from", async () => {
+    vi.mocked(headers).mockResolvedValue(
+      new Headers({ referer: "https://curio.example/profile/edit?tab=photo" }),
+    );
+    // A token only Auth could check, which counts as a session that no longer works.
+    const dead = sessionCookie(await hs256Token(claims()));
+    vi.mocked(cookies).mockResolvedValue(cookieJar([dead]) as never);
+    fakeNetwork();
+    const outcome = await action({
+      input: noInput,
+      run: async () => "done",
+    })().catch(redirectTarget);
+    expect(outcome).toBe("/signed-out?next=%2Fprofile%2Fedit%3Ftab%3Dphoto");
+  });
+
+  it.each([
+    ["https://curio.example/plans", "/sign-in?next=%2Fplans"],
+    ["https://curio.example//evil.example", "/sign-in"],
+    ["not an address", "/sign-in"],
+  ])(
+    "E2E-20 with no session, posted from %s, goes to %s",
+    async (referer, target) => {
+      vi.mocked(headers).mockResolvedValue(new Headers({ referer }));
+      vi.mocked(cookies).mockResolvedValue(cookieJar() as never);
+      fakeNetwork();
+      const outcome = await action({
+        input: noInput,
+        run: async () => "done",
+      })().catch(redirectTarget);
+      expect(outcome).toBe(target);
+    },
+  );
 
   it("is UNAVAILABLE, not signed out, when Auth can't be reached", async () => {
     const session = await signedIn();

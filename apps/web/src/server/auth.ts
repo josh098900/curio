@@ -28,6 +28,8 @@ export type SignIn = {
    * used as it does a wrong code, so that's INVALID_INPUT.
    */
   confirmLink(tokenHash: string): Promise<void>;
+  /** Ends this browser's session, revoking its refresh token (S07; T18). */
+  signOut(): Promise<void>;
 };
 
 function answer(
@@ -92,6 +94,8 @@ export function oneCallSignIn(supabase: ServerSupabase): SignIn {
       call("auth/verify", () =>
         supabase.auth.verifyOtp({ token_hash: tokenHash, type: "email" }),
       ),
+    signOut: () =>
+      call("auth/logout", () => supabase.auth.signOut({ scope: "local" })),
   };
 }
 
