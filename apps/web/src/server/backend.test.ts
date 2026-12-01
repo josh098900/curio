@@ -32,7 +32,7 @@ import {
   sentReports,
 } from "../../test/fake-sentry";
 import { action, noInput } from "./action";
-import { SIGN_IN_PATH } from "@/shared/navigation";
+import { SIGNED_OUT_PATH } from "@/shared/navigation";
 
 vi.mock("next/headers", () => ({
   cookies: vi.fn(),
@@ -173,7 +173,7 @@ describe("WEB-ACT-05 each backend error code", () => {
   );
 
   it.each(vias)(
-    "WEB-ACT-05 a 401 from %s sends the caller to sign in, whatever its body says",
+    "WEB-ACT-05 a 401 from %s sends the caller to S56, to sign in again, whatever its body says",
     async (via) => {
       for (const body of [
         { code: "PGRST303", message: "JWT expired" },
@@ -181,7 +181,7 @@ describe("WEB-ACT-05 each backend error code", () => {
       ])
         expect(
           await failWith(via, () => Response.json(body, { status: 401 })),
-        ).toEqual({ redirect: SIGN_IN_PATH });
+        ).toEqual({ redirect: SIGNED_OUT_PATH });
     },
   );
 

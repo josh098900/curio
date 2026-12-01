@@ -20,6 +20,21 @@ export {
 export type { ApiError, ErrorCode, FieldRule } from "./errors";
 export { checkCode, checkEmail, SIGN_IN_MESSAGES } from "./sign-in";
 export {
+  checkBio,
+  checkCountry,
+  checkDisplayName,
+  checkLanguages,
+  checkPhoto,
+  COUNTRY_CODES,
+  LANGUAGE_CODES,
+  MAX_LANGUAGES,
+  PROFILE_MESSAGES,
+  PHOTO_MAX_BYTES,
+  photoMessage,
+  TERMS_VERSION,
+} from "./profile";
+export type { PhotoType } from "./profile";
+export {
   checkText,
   countCharacters,
   hasNoHiddenCharacters,

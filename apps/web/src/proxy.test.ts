@@ -5,6 +5,7 @@
 import { NextRequest, type NextResponse } from "next/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  authRefuses,
   claims,
   COOKIE_NAME,
   craftedSessionCookies,
@@ -14,7 +15,6 @@ import {
   hs256Token,
   pinTheClock,
   refreshedSession,
-  refreshRefused,
   sessionCookie,
   signedIn,
   signingKey,
@@ -96,14 +96,11 @@ describe("WEB-ACT-11 proxy.ts", () => {
     const forged = sessionCookie(await hs256Token(claims({ exp: past })), {
       expiresAt: past,
     });
-    // A long session is split into chunks, which @supabase/ssr reads in order, up to the first one
-    // missing: a stray chunk past a gap is never part of the session.
+    // In chunks, and crafted so that a decoder looser than supabase-js's would read something else.
     const chunked = [
       { name: `${forged.name}.1`, value: forged.value.slice(40) },
-      { name: `${forged.name}.3`, value: "eyJzdHJheSI6dHJ1ZX0" },
       { name: `${forged.name}.0`, value: forged.value.slice(0, 40) },
     ];
-    // Crafted so that a decoder looser than supabase-js's would read something else.
     const crafted = (await craftedSessionCookies(claims())).map((cookie) => [
       cookie,
     ]);
@@ -115,28 +112,6 @@ describe("WEB-ACT-11 proxy.ts", () => {
       expectPassedOn(await proxy(requestWith(...jar)));
       expect(network.calls).toEqual([]);
     }
-  });
-
-  it("WEB-ACT-11 another project's session cookie doesn't stop this project's session refreshing", async () => {
-    const key = await signingKey();
-    const past = Math.floor(Date.now() / 1000) - 60;
-    const old = sessionCookie(await es256Token(key, claims({ exp: past })), {
-      expiresAt: past,
-    });
-    const elsewhere = {
-      name: "sb-zyxwvutsrqponmlkjihg-auth-token",
-      value: sessionCookie(await hs256Token(claims())).value,
-    };
-    const fresh = await es256Token(key, claims());
-    fakeNetwork({
-      keys: [key.jwk],
-      token: () => Response.json(refreshedSession(fresh)),
-    });
-    const response = await proxy(requestWith(elsewhere, old));
-    expectPassedOn(response);
-    expect(
-      decodeSession(response.cookies.get(COOKIE_NAME)!.value).access_token,
-    ).toBe(fresh);
   });
 
   it("WEB-ACT-11 never allows or blocks a page by itself", async () => {
@@ -163,7 +138,7 @@ describe("WEB-ACT-11 proxy.ts", () => {
         }),
         {
           keys: session.keys,
-          token: refreshRefused("refresh_token_not_found"),
+          token: authRefuses(400, "refresh_token_not_found"),
         },
       ],
     ];

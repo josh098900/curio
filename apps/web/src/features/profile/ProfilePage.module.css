@@ -1,0 +1,87 @@
+/* The page fills the screen inside the plain page's padding, so the form's button reaches the foot. */
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-16);
+  width: 100%;
+  max-width: 480px;
+  min-height: calc(100dvh - 2 * var(--space-16));
+  margin: 0 auto;
+}
+
+@media (min-width: 900px) {
+  .page {
+    min-height: calc(100dvh - 2 * var(--space-32));
+  }
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  min-height: var(--icon-button);
+}
+
+.back {
+  display: grid;
+  place-items: center;
+  width: var(--icon-button);
+  height: var(--icon-button);
+  margin-left: calc(-1 * var(--space-8));
+  border-radius: var(--radius-control);
+  color: var(--accent);
+}
+
+.step {
+  margin-left: auto;
+  color: var(--text2);
+  font-size: var(--text-14);
+}
+
+.progress {
+  display: flex;
+  gap: var(--space-6);
+}
+
+.progress span {
+  flex: 1;
+  height: 4px;
+  border-radius: var(--radius-pill);
+  background: var(--div);
+}
+
+.progress .done {
+  background: var(--accent);
+}
+
+.title {
+  font-size: var(--text-28);
+  line-height: var(--leading-36);
+  font-weight: var(--weight-semibold);
+}
+
+.subtitle {
+  margin-top: calc(-1 * var(--space-8));
+  color: var(--text2);
+}
+
+.signedIn {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+  align-items: center;
+  color: var(--text2);
+}
+
+.signOut {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-height: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}

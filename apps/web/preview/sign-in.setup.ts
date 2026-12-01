@@ -1,11 +1,13 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { TERMS_VERSION } from "@curio/contracts";
 import { expect, request, test as setup } from "@playwright/test";
 import {
   auth,
   env,
   sessionFile,
   stateFile,
+  supabaseUrl,
   testAccount,
   withoutCallLog,
 } from "./support";
@@ -91,6 +93,29 @@ setup("sign in as the staging test account", async () => {
   expect(user.status, "Auth didn't accept the session.").toBe(200);
   const { id } = await user.json();
   expect(id).toBe(session.user.id);
+
+  // An account that has finished onboarding (T18), so the checks see Discover rather than S07.
+  // Calling again is safe: complete_onboarding gives an onboarded profile back unchanged.
+  const onboarded = await fetch(
+    `${supabaseUrl()}/rest/v1/rpc/complete_onboarding`,
+    {
+      method: "POST",
+      headers: {
+        apikey: env("SUPABASE_PUBLISHABLE_KEY"),
+        Authorization: `Bearer ${session.access_token}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        display_name: "Preview checks",
+        over_18: true,
+        accepts_terms: true,
+        terms_version: TERMS_VERSION,
+      }),
+    },
+  );
+  expect(onboarded.status, "The test account didn't finish onboarding.").toBe(
+    200,
+  );
   console.log(
     `Signed in as the staging test account (user ${id}), with no email or password.`,
   );

@@ -3,7 +3,8 @@ import { useId, type ComponentProps, type ReactNode } from "react";
 import styles from "./fields.module.css";
 
 type Described = {
-  label: string;
+  /** Words, or words with markup such as <Optional /> or a link. */
+  label: ReactNode;
   /** A hint under the field, such as "1–40 characters". */
   hint?: string;
   /** The message next to the field, from packages/contracts' field-rule messages. */
@@ -13,9 +14,10 @@ type Described = {
 /**
  * The ids that tie a field to its hint and error: a screen reader reads both with the field, and
  * aria-invalid marks it wrong (WEB-UI-09). A form also shows "Check the highlighted fields" in an
- * error Banner, which is announced as it appears.
+ * error Banner, which is announced as it appears. A control the fields here don't cover, such as
+ * the photo picker, uses this too.
  */
-function useDescribed({ hint, error }: Omit<Described, "label">) {
+export function useDescribed({ hint, error }: Omit<Described, "label">) {
   const id = useId();
   const hintId = hint ? `${id}-hint` : undefined;
   const errorId = error ? `${id}-error` : undefined;
@@ -52,7 +54,7 @@ function Field({
   messages,
 }: {
   id: string;
-  label: string;
+  label: ReactNode;
   children: ReactNode;
   messages: ReactNode;
 }) {
@@ -133,4 +135,9 @@ export function Checkbox({
       {messages}
     </div>
   );
+}
+
+/** "(optional)" after a field's label, lighter than the label. */
+export function Optional() {
+  return <span className={styles.optional}> (optional)</span>;
 }

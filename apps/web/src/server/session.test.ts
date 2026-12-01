@@ -67,11 +67,9 @@ describe("currentUser()", () => {
     const noKeyId = sessionCookie(
       unsignedToken({ alg: "ES256", typ: "JWT" }, JSON.stringify(claims())),
     );
-    // A long session is split into chunks, which @supabase/ssr reads in order, up to the first one
-    // missing: a stray chunk past a gap is never part of the session.
+    // A long session is split into chunks, which are read too.
     const chunked = [
       { name: `${hs256.name}.1`, value: hs256.value.slice(40) },
-      { name: `${hs256.name}.3`, value: "eyJzdHJheSI6dHJ1ZX0" },
       { name: `${hs256.name}.0`, value: hs256.value.slice(0, 40) },
     ];
     // Crafted so that a decoder looser than supabase-js's would read something else.
@@ -87,6 +85,23 @@ describe("currentUser()", () => {
       expect(await currentUser()).toBeNull();
       expect(network.calls).toEqual([]);
     }
+  });
+
+  it("WEB-ACT-02 a valid session in chunks is read in order up to the first gap, as @supabase/ssr reads it", async () => {
+    // A wrong reading, in the order the browser sent them or past the gap, makes text that isn't a
+    // session, which counts as signed out: only reading it as the library does keeps the person in.
+    const session = await signedIn();
+    const { name, value } = session.cookie;
+    const half = Math.ceil(value.length / 2);
+    vi.mocked(cookies).mockResolvedValue(
+      cookieJar([
+        { name: `${name}.1`, value: value.slice(half) },
+        { name: `${name}.3`, value: "eyJzdHJheSI6dHJ1ZX0" },
+        { name: `${name}.0`, value: value.slice(0, half) },
+      ]) as never,
+    );
+    fakeNetwork({ keys: session.keys });
+    expect(await currentUser()).toEqual({ id: USER_ID });
   });
 
   it("WEB-ACT-02 another project's session cookie, beside a valid one, doesn't sign the person out", async () => {

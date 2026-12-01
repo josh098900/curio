@@ -10,6 +10,7 @@ import path from "node:path";
 import { cookies } from "next/headers";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  authRefuses,
   claims,
   cookieJar,
   es256Token,
@@ -17,7 +18,6 @@ import {
   hs256Token,
   pinTheClock,
   redirectTarget,
-  refreshRefused,
   sessionCookie,
   signedIn,
   signingKey,
@@ -33,7 +33,7 @@ import {
   noInput,
   type ServerAction,
 } from "./action";
-import { SIGN_IN_PATH } from "@/shared/navigation";
+import { SIGN_IN_PATH, SIGNED_OUT_PATH } from "@/shared/navigation";
 
 vi.mock("next/headers", () => ({
   cookies: vi.fn(),
@@ -150,17 +150,21 @@ async function problemsWith(serverAction: ServerAction<unknown>) {
     [
       "an expired token whose refresh token was revoked",
       expiredCookie,
-      { keys: session.keys, token: refreshRefused("refresh_token_not_found") },
+      {
+        keys: session.keys,
+        token: authRefuses(400, "refresh_token_not_found"),
+      },
     ],
     [
       "an expired token whose session has timed out",
       expiredCookie,
-      { keys: session.keys, token: refreshRefused("session_expired") },
+      { keys: session.keys, token: authRefuses(400, "session_expired") },
     ],
   ];
   for (const [description, cookie, routes] of deadSessions) {
     const dead = await attempt(serverAction, cookie, undefined, routes);
-    if (dead.redirect !== SIGN_IN_PATH)
+    // Refused to S56, to sign in again, as a page refuses one (E2E-20).
+    if (dead.redirect !== SIGNED_OUT_PATH)
       problems.push(`WEB-ACT-02 ${description}: not refused`);
     if (dead.backendCalls.length)
       problems.push(`WEB-ACT-02 ${description}: called the backend`);
@@ -245,6 +249,7 @@ describe("every server action", () => {
       "src/features/auth/actions.ts confirmSignIn",
       "src/features/auth/actions.ts requestCode",
       "src/features/auth/actions.ts signInWithCode",
+      "src/features/auth/actions.ts signOut",
     ]);
   });
 

@@ -227,19 +227,20 @@ export const hangs: Responder = (_call, request, signal = request.signal) =>
 export type FakeNetwork = {
   calls: FakeCall[];
   /**
-   * The calls a server action makes: to the Data API or an Edge Function, or, for a sign-in
-   * action, to Auth's code and verify endpoints.
+   * The calls a server action makes: to the Data API, an Edge Function or Storage, or, for a
+   * sign-in action, to Auth's code, verify and logout endpoints.
    */
   backendCalls(): FakeCall[];
 };
 
 /** The paths backendCalls() counts. */
-const BACKEND = /^\/(rest\/v1|functions\/v1)\/|^\/auth\/v1\/(otp|verify)\b/;
+const BACKEND =
+  /^\/(rest\/v1|functions\/v1|storage\/v1)\/|^\/auth\/v1\/(otp|verify|logout)\b/;
 
 /**
- * Replaces fetch for the test. Auth's key set, token, user, code (`otp`) and verify endpoints
- * answer as given; the Data API and Edge Functions answer through `rpc` and `edgeFunction`, by
- * default 200, as Auth's code endpoint does.
+ * Replaces fetch for the test. Auth's key set, token, user, code (`otp`), verify and logout
+ * endpoints answer as given; the Data API, Edge Functions and Storage answer through `rpc`,
+ * `edgeFunction` and `storage`, by default 200, as Auth's code and logout endpoints do.
  */
 export function fakeNetwork(
   routes: {
@@ -248,8 +249,10 @@ export function fakeNetwork(
     user?: Responder;
     otp?: Responder;
     verify?: Responder;
+    logout?: Responder;
     rpc?: Responder;
     edgeFunction?: Responder;
+    storage?: Responder;
   } = {},
 ): FakeNetwork {
   const calls: FakeCall[] = [];
@@ -281,9 +284,15 @@ export function fakeNetwork(
         return answer(routes.otp ?? (() => Response.json({})));
       if (url.pathname === "/auth/v1/verify")
         return answer(routes.verify ?? refused);
+      if (url.pathname === "/auth/v1/logout")
+        return answer(
+          routes.logout ?? (() => new Response(null, { status: 204 })),
+        );
       if (url.pathname.startsWith("/rest/v1/")) return answer(routes.rpc ?? ok);
       if (url.pathname.startsWith("/functions/v1/"))
         return answer(routes.edgeFunction ?? ok);
+      if (url.pathname.startsWith("/storage/v1/"))
+        return answer(routes.storage ?? ok);
       throw new Error(`Unexpected request to ${url.pathname}`);
     }),
   );
@@ -303,10 +312,6 @@ export function refused(): Response {
     },
     { status: 403 },
   );
-}
-
-export function refreshRefused(errorCode: string): Responder {
-  return authRefuses(400, errorCode);
 }
 
 /** Auth refusing with this status and error code, in its own words, which must go no further. */

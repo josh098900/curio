@@ -1,5 +1,7 @@
 /** Where someone who isn't signed in is sent: S02. */
 export const SIGN_IN_PATH = "/sign-in";
+/** S56 "You've been signed out", for someone whose session stopped working. */
+export const SIGNED_OUT_PATH = "/signed-out";
 
 const ORIGIN = "https://curio.invalid";
 
@@ -21,6 +23,25 @@ export function safeNextPath(value: unknown): string | null {
 
 /** Each page's name, as S56's "You'll go back to …" says it. Add a page here as it's built. */
 const PAGE_NAMES: Record<string, string> = { "/": "Discover" };
+
+/** A page's path with the query its searchParams hold, to come back to through `next`. */
+export function pathWithQuery(
+  path: string,
+  params: Record<string, string | string[] | undefined>,
+): string {
+  const query = new URLSearchParams();
+  for (const [key, value] of Object.entries(params))
+    for (const one of [value ?? []].flat()) query.append(key, one);
+  const text = query.toString();
+  return text ? `${path}?${text}` : path;
+}
+
+/** Onboarding's first step, with `next` to come back to afterwards when it's anywhere but Discover. */
+export function onboardingPath(next: string | null): string {
+  return next && next !== "/"
+    ? `/onboarding?next=${encodeURIComponent(next)}`
+    : "/onboarding";
+}
 
 /** The name of the page at a path checked by safeNextPath(), or null for one without a name. */
 export function pageName(path: string): string | null {

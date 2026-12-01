@@ -57,10 +57,9 @@ type Refreshed = {
 /**
  * Refreshes an expiring session, writing the new cookies into the request for the page. The answer
  * isn't used, and a failure, even settings that won't make a client, changes nothing: who's signed
- * in is decided by the page or action that runs next. Only a token claiming an HS* algorithm or
- * carrying no key id is left alone without asking Auth (holdsForeignToken). A forged cookie naming
- * a key id Auth doesn't publish still sends getClaims() to Auth, for the key set and then getUser,
- * and one shaped like an expiring ES256 session costs a refresh call (spec §13.8).
+ * in is decided by the page or action that runs next. A token holdsForeignToken() refuses is left
+ * alone without asking Auth; one shaped like an expiring ES256 session still costs a refresh call
+ * (spec §13.8).
  */
 async function refreshSession(
   request: NextRequest,

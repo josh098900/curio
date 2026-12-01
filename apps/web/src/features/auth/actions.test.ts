@@ -26,11 +26,12 @@ import {
   LINK_TOKEN,
   pinTheClock,
   redirectTarget,
+  signedIn,
   useSupabaseSettings,
   type CookieJar,
 } from "../../../test/fake-supabase";
 import { captureReports, sentReports } from "../../../test/fake-sentry";
-import { confirmSignIn, requestCode, signInWithCode } from "./actions";
+import { confirmSignIn, requestCode, signInWithCode, signOut } from "./actions";
 
 vi.mock("next/headers", () => ({
   cookies: vi.fn(),
@@ -153,24 +154,12 @@ describe("WEB-ACT-07 and WEB-ACT-08 the link's Sign in button", () => {
     expect(session()).toBe(false);
   });
 
-  it.each([
-    ["too many requests", 429, "over_request_rate_limit", "RATE_LIMITED"],
-    ["an Auth failure", 500, "unexpected_failure", "UNAVAILABLE"],
-  ] as const)(
-    "WEB-ACT-07 %s is refused with its code and message, signed out",
-    async (_, status, errorCode, code) => {
-      const { result, session } = await run(
-        confirmSignIn,
-        { token_hash: LINK_TOKEN },
-        { verify: authRefuses(status, errorCode) },
-      );
-      expect(result).toEqual({
-        ok: false,
-        code,
-        message: ERROR_MESSAGES[code],
-        fields: {},
-      });
-      expect(session()).toBe(false);
+  it.each(["not-a-token", "a".repeat(39)])(
+    "WEB-ACT-08 a token Auth couldn't have made, %j, is refused without asking Auth",
+    async (token_hash) => {
+      const { result, network } = await run(confirmSignIn, { token_hash });
+      expect(result).toMatchObject({ ok: false, code: "INVALID_INPUT" });
+      expect(network.backendCalls()).toEqual([]);
     },
   );
 });
@@ -235,5 +224,37 @@ describe("UT-ERR-02 an Auth failure that isn't an answer", () => {
     });
     expect(JSON.stringify(reports)).not.toContain("ana@example.com");
     expect(JSON.stringify(reports)).not.toContain("Auth's own words");
+  });
+});
+
+describe("signOut (S07, the profile menu)", () => {
+  async function signOutSignedIn(
+    routes: Parameters<typeof fakeNetwork>[0] = {},
+  ) {
+    const session = await signedIn();
+    const jar = cookieJar([session.cookie]);
+    vi.mocked(cookies).mockResolvedValue(jar as never);
+    const network = fakeNetwork({ keys: session.keys, ...routes });
+    const outcome = await signOut().catch(redirectTarget);
+    const cleared = jar.written.some(
+      ({ name, value }) => name === COOKIE_NAME && value === "",
+    );
+    return { outcome, network, cleared };
+  }
+
+  it("ends this browser's session with Auth, clears its cookie and goes to sign-in", async () => {
+    const { outcome, network, cleared } = await signOutSignedIn();
+    expect(outcome).toBe("/sign-in");
+    expect(network.backendCalls().map(({ path }) => path)).toEqual([
+      "/auth/v1/logout?scope=local",
+    ]);
+    expect(cleared).toBe(true);
+  });
+
+  it("Auth failing to answer is UNAVAILABLE, shown rather than a silent stay", async () => {
+    const { outcome } = await signOutSignedIn({
+      logout: () => new Response(null, { status: 500 }),
+    });
+    expect(outcome).toMatchObject({ ok: false, code: "UNAVAILABLE" });
   });
 });

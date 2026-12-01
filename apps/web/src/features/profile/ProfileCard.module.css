@@ -1,0 +1,47 @@
+.card {
+  display: grid;
+  gap: var(--space-12);
+  justify-items: start;
+  max-width: 560px;
+}
+
+.name {
+  font-size: var(--text-22);
+  line-height: var(--leading-28);
+  font-weight: var(--weight-semibold);
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+}
+
+.badge,
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-height: var(--chip-height);
+  padding: 0 var(--space-12);
+  border-radius: var(--radius-pill);
+  background: var(--tint);
+  color: var(--on-tint);
+  font-size: var(--text-14);
+  font-weight: var(--weight-medium);
+}
+
+.bio {
+  white-space: pre-line;
+}
+
+.verify {
+  display: grid;
+  gap: var(--space-8);
+  justify-items: start;
+  width: 100%;
+  padding: var(--space-16);
+  border: 1px solid var(--div);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+}

@@ -4,16 +4,14 @@
 // one exception to WEB-ACT-01, and each makes one call to Auth.
 import { checkCode, checkEmail, type FieldRule } from "@curio/contracts";
 import { redirect } from "next/navigation";
-import { signInAction, type InputParser } from "@/server/action";
-import { safeNextPath } from "@/shared/navigation";
+import {
+  fieldsOf,
+  noInput,
+  signInAction,
+  type InputParser,
+} from "@/server/action";
+import { safeNextPath, SIGN_IN_PATH } from "@/shared/navigation";
 import { isLinkToken } from "./link";
-
-/** An action's fields, from the object its caller sends. */
-function fieldsOf(raw: unknown): Record<string, unknown> {
-  return typeof raw === "object" && raw !== null
-    ? (raw as Record<string, unknown>)
-    : {};
-}
 
 const codeRequest: InputParser<{ email: string; captchaToken: string }> = (
   raw,
@@ -72,6 +70,18 @@ export const signInWithCode = signInAction({
   run: async ({ input, signIn }) => {
     await signIn.checkCode(input.email, input.code);
     redirect(input.next ?? "/");
+  },
+});
+
+/**
+ * Signs this browser out, then goes to sign-in (S07, for someone who isn't who the link said; T17's
+ * reviews). A sign-in action, since it needs no working session.
+ */
+export const signOut = signInAction({
+  input: noInput,
+  run: async ({ signIn }) => {
+    await signIn.signOut();
+    redirect(SIGN_IN_PATH);
   },
 });
 
