@@ -12,8 +12,13 @@ select plan(16);
 create temporary table allow_list (signature text primary key);
 
 insert into allow_list (signature) values
+  ('public.my_profile()'),
+  ('public.complete_onboarding(text, boolean, boolean, text)'),
+  ('public.update_profile(text, text, text, text[], text)'),
   ('private.is_participant(uuid)'),
   ('private.is_admin()'),
+  ('private.is_active()'),
+  ('private.has_onboarded()'),
   ('private.is_blocked(uuid)'),
   ('private.now()'),
   ('private.raise_error(text, jsonb)');
@@ -79,7 +84,7 @@ select is_empty(
     where signature like 'private.%'
       and signature not in (
         'private.is_participant(uuid)', 'private.is_admin()', 'private.is_blocked(uuid)',
-        'private.now()', 'private.raise_error(text, jsonb)'
+        'private.is_active()', 'private.has_onboarded()', 'private.now()', 'private.raise_error(text, jsonb)'
       )
   $$,
   'DB-SCH-02 in private, the allow-list holds only the policy helpers, now() and raise_error()'
