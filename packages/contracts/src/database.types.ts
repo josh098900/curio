@@ -359,9 +359,84 @@ isOneToOne: false
                 }
           }
           Functions: {
-            "health":
+            "complete_onboarding":
+{ Args: { "accepts_terms": boolean,"display_name": string,"over_18": boolean,"terms_version": string }; Returns: {
+              "account_status": string,
+"age_band": string | null,
+"avatar_path": string | null,
+"bio": string | null,
+"created_at": string,
+"display_name": string | null,
+"home_country": string | null,
+"id": string,
+"is_over_18": boolean,
+"languages": (string)[],
+"over_18_declared_at": string | null,
+"role": string,
+"terms_accepted_at": string | null,
+"terms_version": string | null,
+"verification_status": string,
+"verified_at": string | null
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "profiles"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"health":
 { Args: Record<PropertyKey, never>; Returns: boolean
-                           }
+                           },
+"my_profile":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "account_status": string,
+"age_band": string | null,
+"avatar_path": string | null,
+"bio": string | null,
+"created_at": string,
+"display_name": string | null,
+"home_country": string | null,
+"id": string,
+"is_over_18": boolean,
+"languages": (string)[],
+"over_18_declared_at": string | null,
+"role": string,
+"terms_accepted_at": string | null,
+"terms_version": string | null,
+"verification_status": string,
+"verified_at": string | null
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "profiles"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"update_profile":
+{ Args: { "avatar_path": string,"bio": string,"display_name": string,"home_country": string,"languages": (string)[] }; Returns: {
+              "account_status": string,
+"age_band": string | null,
+"avatar_path": string | null,
+"bio": string | null,
+"created_at": string,
+"display_name": string | null,
+"home_country": string | null,
+"id": string,
+"is_over_18": boolean,
+"languages": (string)[],
+"over_18_declared_at": string | null,
+"role": string,
+"terms_accepted_at": string | null,
+"terms_version": string | null,
+"verification_status": string,
+"verified_at": string | null
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "profiles"
+        isOneToOne: true
+        isSetofReturn: false
+      } }
           }
           Enums: {
             "activity_category": "going_out"|"food"|"day_trips"|"outdoors"|"chilled"
