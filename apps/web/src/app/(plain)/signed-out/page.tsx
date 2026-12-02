@@ -1,6 +1,5 @@
 import { IconLogout } from "@tabler/icons-react";
 import type { Metadata } from "next";
-import { Link } from "@/shared/ui/Link";
 import {
   pageName,
   safeNextPath,
@@ -8,6 +7,7 @@ import {
   withNext,
 } from "@/shared/navigation";
 import { SystemPage } from "@/shared/shell/SystemPage";
+import { LegalLinks } from "@/shared/ui/LegalLinks";
 import { ButtonLink } from "@/shared/ui/Button";
 import { EmptyState } from "@/shared/ui/StateMessage";
 
@@ -24,14 +24,7 @@ export default async function SignedOut({
   const next = safeNextPath((await searchParams).next);
   const page = next && pageName(next);
   return (
-    <SystemPage
-      footer={
-        <>
-          <Link href="/terms">Terms of use</Link>
-          <Link href="/privacy">Privacy notice</Link>
-        </>
-      }
-    >
+    <SystemPage footer={<LegalLinks />}>
       <EmptyState
         icon={<IconLogout aria-hidden="true" />}
         title="You've been signed out"

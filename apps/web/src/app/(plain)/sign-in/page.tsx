@@ -5,7 +5,7 @@ import { EmailSignInForm } from "@/features/auth/EmailSignInForm";
 import { SignInButtons } from "@/features/auth/SignInButtons";
 import { safeNextPath } from "@/shared/navigation";
 import { SystemPage } from "@/shared/shell/SystemPage";
-import { Link } from "@/shared/ui/Link";
+import { LegalLinks } from "@/shared/ui/LegalLinks";
 import { OAUTH_FAILED } from "../../auth/oauth";
 import styles from "./page.module.css";
 
@@ -19,14 +19,7 @@ export default async function SignIn({ searchParams }: PageProps<"/sign-in">) {
   const params = await searchParams;
   const next = safeNextPath(params.next);
   return (
-    <SystemPage
-      footer={
-        <>
-          <Link href="/terms">Terms of use</Link>
-          <Link href="/privacy">Privacy notice</Link>
-        </>
-      }
-    >
+    <SystemPage footer={<LegalLinks />}>
       <div className={styles.column}>
         <EmailSignInForm
           next={next}

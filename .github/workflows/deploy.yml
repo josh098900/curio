@@ -3,11 +3,13 @@
 # Vercel's REST API, and checking it answers. Edge Functions join with the first one (T22).
 name: Deploy
 
-# workflow_run is risky when a pull request's run can trigger it. Here only CI runs for pushes to
-# main can, a workflow_run always runs main's own copy of this file, so a pull request can't change
-# it before it's merged, and each job checks the commit is main's latest before using a secret.
+# workflow_run is risky when a pull request's run can trigger it, and one can: `branches` matches
+# the head branch's name, which a fork's branch can share. What stops it is each job's `if`, which
+# runs only for a push to this repo, and each job then checks the commit is main's latest before
+# using a secret. A workflow_run always runs main's own copy of this file, so a pull request can't
+# change it before it's merged.
 on:
-  workflow_run: # zizmor: ignore[dangerous-triggers] main's pushes only, as above
+  workflow_run: # zizmor: ignore[dangerous-triggers] each job's `if` allows main's pushes only
     workflows: [CI]
     types: [completed]
     branches: [main]

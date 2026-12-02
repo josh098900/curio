@@ -80,7 +80,7 @@ fi
 # Misconfiguration [10098], for the Access-Control-Allow-Origin: * Vercel sends with /_next/static/,
 # public files fetched without credentials. Anywhere else it fails the check like any other, as it
 # does if the report doesn't list every instance.
-failing=$(jq --argjson at "$FAIL_AT_RISK" --arg static "^https://${ZAP_AUTH_HEADER_SITE//./[.]}/_next/static/" \
+failing=$(jq --argjson at "$FAIL_AT_RISK" --arg static "^https://${host_pattern}/_next/static/" \
   '[.site[]?.alerts[]? | select((.riskcode | tonumber) >= $at)
     | select(.pluginid != "10098"
         or ((.count | tonumber) != (.instances | length))

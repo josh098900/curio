@@ -49,6 +49,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
+      contents: read
       deployments: read
     outputs:
       url: ${{ steps.wait.outputs.url }}
@@ -63,12 +64,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: bash .github/scripts/wait-for-preview.sh
 
-  # Only the sign-in step gets staging's `ci_preview` key and the bypass secret. It leaves Vercel's
-  # bypass cookie and the session on the runner, so the checks and their dependencies run with
-  # neither secret, and the sign-out needs only the publishable key. Each check runs even when one
-  # before it fails, and the sign-out runs even when a check fails or the run is cancelled.
+  # Only the sign-in step gets staging's `ci_preview` key, and only it and ZAP's scan, which runs
+  # first, get the bypass secret. Sign-in leaves Vercel's bypass cookie and the session on the
+  # runner, so the smoke tests, Lighthouse and their dependencies run with neither secret, and the
+  # sign-out needs only the publishable key. preview-workflow.test.ts keeps every step that names a
+  # secret before them. Each check runs even when one before it fails, and the sign-out runs even
+  # when a check fails or the run is cancelled.
   checks:
-    name: Smoke tests, Lighthouse and ZAP
+    name: ZAP, smoke tests and Lighthouse
     needs: preview
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -107,6 +110,13 @@ jobs:
           SUPABASE_URL: ${{ vars.STAGING_SUPABASE_URL }}
           SUPABASE_PUBLISHABLE_KEY: ${{ vars.STAGING_SUPABASE_PUBLISHABLE_KEY }}
         run: pnpm --filter web test:preview --project app-cookie --no-deps
+      - name: ZAP baseline scan
+        env:
+          PREVIEW_URL: ${{ needs.preview.outputs.url }}
+          FAIL_AT_RISK: 2
+          ZAP_AUTH_HEADER: x-vercel-protection-bypass
+          ZAP_AUTH_HEADER_VALUE: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+        run: bash .github/scripts/zap-scan.sh
       - name: Smoke tests and axe
         if: ${{ !cancelled() && steps.cookie.outcome == 'success' }}
         env:
@@ -117,14 +127,6 @@ jobs:
         env:
           PREVIEW_URL: ${{ needs.preview.outputs.url }}
         run: pnpm --filter web test:preview --project budgets --no-deps
-      - name: ZAP baseline scan
-        if: ${{ !cancelled() && steps.cookie.outcome == 'success' }}
-        env:
-          PREVIEW_URL: ${{ needs.preview.outputs.url }}
-          FAIL_AT_RISK: 2
-          ZAP_AUTH_HEADER: x-vercel-protection-bypass
-          ZAP_AUTH_HEADER_VALUE: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
-        run: bash .github/scripts/zap-scan.sh
       - name: Sign out
         if: ${{ always() && steps.signin.outcome != 'skipped' }}
         env:

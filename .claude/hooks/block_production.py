@@ -33,6 +33,16 @@ import sys
 from collections import namedtuple
 from urllib.parse import urlparse
 
+# The shared reading of here-documents (shell_text.py, beside this file). python3 -I leaves this
+# folder off the import path, so it's added. A guard that can't load it blocks rather than letting
+# the command through.
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+try:
+    from shell_text import command_lines
+except Exception:
+    print("Blocked: the guard hook couldn't load shell_text.py, which sits beside it.", file=sys.stderr)
+    sys.exit(2)
+
 TARGETS_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "production-targets.txt")
 LOCAL_HOSTS = {"localhost", "127.0.0.1", "0.0.0.0", "::1", "host.docker.internal"}
 # Words that can come before a CLI name, as in `npx supabase`, `pnpm exec vercel` or `do supabase`.
@@ -77,7 +87,6 @@ GH_ENVIRONMENTS = re.compile(r"/environments\b")
 APPROVALS = re.compile(r"approveDeployments|rejectDeployments|pending_deployments|deployment_protection_rule", re.I)
 # A shell redirection such as `>`, `2>` or `2>/dev/null`. A bare operator takes the next word.
 REDIRECT = re.compile(r"\d*(?:>>?|<<?|&>)")
-HEREDOC = re.compile(r"<<-?\s*(['\"]?)([A-Za-z_]\w*)\1")
 SUBSTITUTION = re.compile(r"\$\(([^()]*)\)|`([^`]*)`")
 # A word the shell would expand, or a placeholder or pattern, so the hook can't know its value.
 UNRESOLVED = re.compile(r"[$`]")
@@ -98,21 +107,6 @@ def load_targets():
 def block(reason):
     print(f"Blocked: {reason} Production changes go through CI with a manual approval.", file=sys.stderr)
     sys.exit(2)
-
-
-def without_heredocs(text):
-    """Drop heredoc bodies, which are data, unless the command reading them is a shell."""
-    kept, delimiter = [], None
-    for line in text.splitlines():
-        if delimiter is not None:
-            if line.strip() == delimiter:
-                delimiter = None
-            continue
-        kept.append(line)
-        match = HEREDOC.search(line)
-        if match and not any(os.path.basename(w).lower() in SHELLS for w in line.split()):
-            delimiter = match.group(2)
-    return "\n".join(kept)
 
 
 def split_line(line):
@@ -142,7 +136,7 @@ def segments(command):
     """Split a shell command into simple commands, reading line continuations both joined and not."""
     parts = []
     for text in {command, command.replace("\\\n", "")}:
-        for line in without_heredocs(text).splitlines():
+        for line in command_lines(text):
             parts += split_line(line)
     return parts
 
@@ -221,7 +215,7 @@ def loose(seg, name):
 
 def calls(command, name):
     """Yield (word, arguments) for each call to the CLI `name` in a shell command, nested ones included."""
-    for match in SUBSTITUTION.finditer(without_heredocs(command)):
+    for match in SUBSTITUTION.finditer("\n".join(command_lines(command))):
         yield from calls(match.group(1) or match.group(2) or "", name)
     for seg in segments(command):
         for inner in nested(seg):

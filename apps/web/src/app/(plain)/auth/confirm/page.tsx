@@ -3,6 +3,7 @@ import { confirmSignIn } from "@/features/auth/actions";
 import { isLinkToken } from "@/features/auth/link";
 import { LinkExpired, LinkSignIn } from "@/features/auth/LinkSignIn";
 import { SystemPage } from "@/shared/shell/SystemPage";
+import { LegalLinks } from "@/shared/ui/LegalLinks";
 
 export const metadata: Metadata = { title: "Confirm sign-in" };
 
@@ -17,7 +18,7 @@ export default async function ConfirmSignIn({
 }: PageProps<"/auth/confirm">) {
   const { token_hash } = await searchParams;
   return (
-    <SystemPage>
+    <SystemPage footer={<LegalLinks />}>
       {isLinkToken(token_hash) ? (
         // Bound here, not in LinkSignIn: React checks a bound action's arguments before it shows
         // the answer to a post made without JavaScript, and an action bound afresh on every render

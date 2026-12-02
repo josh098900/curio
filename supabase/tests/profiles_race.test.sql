@@ -45,7 +45,7 @@ select extensions.dblink_exec('first', 'begin');
 select extensions.dblink_exec('first', 'do $do$ begin perform tests.act_as(''nova''); end $do$');
 select lives_ok(
   $$ select * from extensions.dblink('first',
-       'select (public.complete_onboarding(''First'', true, true, ''2026-12-01'')).display_name')
+       'select (public.complete_onboarding(''First'', true, true, ''1'')).display_name')
        as r (name text) $$,
   'DB-ONB-03 the first call onboards nova, holding her profile until it commits'
 );
@@ -53,7 +53,7 @@ select lives_ok(
 select extensions.dblink_exec('second', 'begin');
 select extensions.dblink_exec('second', 'do $do$ begin perform tests.act_as(''nova''); end $do$');
 select extensions.dblink_send_query('second',
-  'select (public.complete_onboarding(''Second'', true, true, ''2026-12-01'')).display_name');
+  'select (public.complete_onboarding(''Second'', true, true, ''1'')).display_name');
 select ok(pg_temp.second_waits_for_first(), 'DB-ONB-03 a second call at the same moment waits for it');
 
 select extensions.dblink_exec('first', 'commit');

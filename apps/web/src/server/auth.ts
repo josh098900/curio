@@ -1,16 +1,14 @@
 import "server-only";
-import { FIELD_RULE_MESSAGES, SIGN_IN_MESSAGES } from "@curio/contracts";
+import {
+  FIELD_RULE_MESSAGES,
+  SIGN_IN_MESSAGES,
+  type ApiError,
+} from "@curio/contracts";
 import {
   isAuthRetryableFetchError,
   type AuthError,
 } from "@supabase/supabase-js";
-import {
-  apiError,
-  fail,
-  oneCall,
-  unavailable,
-  type BackendFailureOutcome,
-} from "./backend";
+import { apiError, fail, oneCall, unavailable } from "./backend";
 import { reportFailure, unexplained } from "./report";
 import { createSupabase, type ServerSupabase } from "./supabase";
 
@@ -37,24 +35,16 @@ export type SignIn = {
  * Auth's refusal as one of Curio's codes, or null when it isn't
  * an answer someone can act on. Auth gives a wrong code and an expired one the same answer.
  */
-function refusal(error: AuthError): BackendFailureOutcome | null {
-  if (error.status === 429) return { error: apiError("RATE_LIMITED") };
+function refusal(error: AuthError): ApiError | null {
+  if (error.status === 429) return apiError("RATE_LIMITED");
   if (error.code === "captcha_failed")
-    return {
-      error: apiError("INVALID_INPUT", {
-        captcha: SIGN_IN_MESSAGES.captcha_failed,
-      }),
-    };
+    return apiError("INVALID_INPUT", {
+      captcha: SIGN_IN_MESSAGES.captcha_failed,
+    });
   if (error.code === "otp_expired")
-    return {
-      error: apiError("INVALID_INPUT", {
-        code: SIGN_IN_MESSAGES.code_rejected,
-      }),
-    };
+    return apiError("INVALID_INPUT", { code: SIGN_IN_MESSAGES.code_rejected });
   if (error.code === "email_address_invalid")
-    return {
-      error: apiError("INVALID_INPUT", { email: FIELD_RULE_MESSAGES.invalid }),
-    };
+    return apiError("INVALID_INPUT", { email: FIELD_RULE_MESSAGES.invalid });
   return null;
 }
 
@@ -74,10 +64,15 @@ export function oneCallSignIn(supabase: ServerSupabase): SignIn {
       return fail(unavailable, thrown, { backend_call: name });
     }
     if (!error) return;
-    return fail(refusal(error) ?? unavailable, unexplained("AuthError"), {
-      backend_call: name,
-      http_status: error.status || undefined,
-    });
+    const refused = refusal(error);
+    return fail(
+      refused ? { error: refused } : unavailable,
+      unexplained("AuthError"),
+      {
+        backend_call: name,
+        http_status: error.status || undefined,
+      },
+    );
   }
 
   return {

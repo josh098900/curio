@@ -5,8 +5,11 @@
 import type { FieldRule } from "./errors";
 import { checkText, type TextRule, type TextVerdict } from "./text";
 
-/** The terms and privacy notice a person accepts at onboarding. T19 sets the real version. */
-export const TERMS_VERSION = "2026-12-01";
+/**
+ * The version of the terms of use and privacy notice a person accepts at onboarding, which
+ * /terms and /privacy show. private.current_terms_version() holds the same.
+ */
+export const TERMS_VERSION = "1";
 
 export const DISPLAY_NAME: TextRule = { min: 1, max: 40, refuseHidden: true };
 export const BIO: TextRule = { min: 0, max: 300 };

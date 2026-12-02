@@ -18,6 +18,16 @@ import shlex
 import subprocess
 import sys
 
+# The shared reading of here-documents (shell_text.py, beside this file). python3 -I leaves this
+# folder off the import path, so it's added. A guard that can't load it blocks rather than letting
+# the command through.
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+try:
+    from shell_text import command_lines
+except Exception:
+    print("Blocked: the guard hook couldn't load shell_text.py, which sits beside it.", file=sys.stderr)
+    sys.exit(2)
+
 REFS = ("main", "origin/main")
 MIGRATIONS = "supabase/migrations"
 # Commands that leave files alone. sed, awk, find and git are refined in mutates().
@@ -67,32 +77,6 @@ def applied_migrations(root):
         if result.returncode == 0:
             names.update(line for line in result.stdout.splitlines() if line.endswith(".sql"))
     return names
-
-
-# A here-document's start, `<<EOF`, `<<-'EOF'` or `<< "EOF"`, but not a here-string (`<<<`).
-HEREDOC = re.compile(r"(?<!<)<<(?!<)(-?)\s*(['\"]?)([A-Za-z_][\w.-]*)\2")
-# Commands that run a here-document's text as shell commands, so its lines are checked as such.
-SHELLS = {"bash", "sh", "zsh", "dash", "ksh", "fish", "source", "eval", "xargs", "parallel"}
-
-
-def command_lines(command):
-    """The command's lines that the shell runs as commands. A here-document's text is data for the
-    command reading it, such as a script for python3 or a file's contents for cat, so it's skipped,
-    unless a shell reads it. A redirect on the command's own line is still checked."""
-    pending = []  # (delimiter, strip_tabs, run_as_commands), in the order they were opened
-    for line in command.splitlines():
-        if pending:
-            delimiter, strip_tabs, as_commands = pending[0]
-            if (line.lstrip("\t") if strip_tabs else line) == delimiter:
-                pending.pop(0)
-            elif as_commands:
-                yield line
-            continue
-        yield line
-        for match in HEREDOC.finditer(line):
-            words = re.findall(r"[\w./-]+", line[: match.start()])
-            as_commands = any(os.path.basename(w) in SHELLS for w in words)
-            pending.append((match.group(3), match.group(1) == "-", as_commands))
 
 
 def segments(command):

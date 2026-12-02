@@ -83,27 +83,31 @@ setup("sign in as the staging test account", async () => {
   expect(id).toBe(session.user.id);
 
   // An account that has finished onboarding (T18), so the checks see Discover rather than S07.
-  // Calling again is safe: complete_onboarding gives an onboarded profile back unchanged.
-  const onboarded = await fetch(
-    `${supabaseUrl()}/rest/v1/rpc/complete_onboarding`,
-    {
+  // Only one that hasn't is onboarded: a preview's terms version can be newer than staging's
+  // until its pull request merges, and complete_onboarding refuses any but the current one.
+  const rpc = (name: string, body: object) =>
+    fetch(`${supabaseUrl()}/rest/v1/rpc/${name}`, {
       method: "POST",
       headers: {
         apikey: env("SUPABASE_PUBLISHABLE_KEY"),
         Authorization: `Bearer ${session.access_token}`,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({
-        display_name: "Preview checks",
-        over_18: true,
-        accepts_terms: true,
-        terms_version: TERMS_VERSION,
-      }),
-    },
-  );
-  expect(onboarded.status, "The test account didn't finish onboarding.").toBe(
-    200,
-  );
+      body: JSON.stringify(body),
+    });
+  const profile = await rpc("my_profile", {});
+  expect(profile.status, "Couldn't read the test account's profile.").toBe(200);
+  if ((await profile.json()).terms_accepted_at === null) {
+    const onboarded = await rpc("complete_onboarding", {
+      display_name: "Preview checks",
+      over_18: true,
+      accepts_terms: true,
+      terms_version: TERMS_VERSION,
+    });
+    expect(onboarded.status, "The test account didn't finish onboarding.").toBe(
+      200,
+    );
+  }
   console.log(
     `Signed in as the staging test account (user ${id}), with no email or password.`,
   );
