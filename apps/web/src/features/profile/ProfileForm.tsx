@@ -1,15 +1,9 @@
 "use client";
 
 import {
-  checkBio,
-  checkCountry,
-  checkDisplayName,
-  checkLanguages,
-  ERROR_MESSAGES,
   FIELD_RULE_MESSAGES,
   MAX_LANGUAGES,
   PROFILE_MESSAGES,
-  type FieldRule,
 } from "@curio/contracts";
 import { IconX } from "@tabler/icons-react";
 import { useRouter } from "next/navigation";
@@ -32,7 +26,8 @@ import styles from "./ProfileForm.module.css";
 
 /**
  * What a person writes about themselves (FR-ACC-03): S07's fields, and S32's with the bio. A new
- * photo is uploaded first, then saveProfile stores its path with the rest, one call each.
+ * photo is uploaded first, into whichever of the person's two photo names isn't current, then
+ * saveProfile stores its path with the rest, one call each, which makes it the one others see.
  */
 export function ProfileForm({
   profile,
@@ -67,26 +62,12 @@ export function ProfileForm({
 
   function save(event: FormEvent) {
     event.preventDefault();
-    // Checked here first, with the rules the action and the database check again, so a refusal
-    // never comes after a new photo has already replaced the one others see.
-    const problems = refusedFields({
-      display_name: checkDisplayName(displayName),
-      bio: checkBio(withBio ? bio : profile.bio),
-      home_country: checkCountry(homeCountry),
-      languages: checkLanguages(chosen),
-    });
-    if (problems)
-      return setFailure({
-        ok: false,
-        code: "INVALID_INPUT",
-        message: ERROR_MESSAGES.INVALID_INPUT,
-        fields: problems,
-      });
     startTransition(async () => {
       let avatarPath = photo.kind === "keep" ? profile.avatarPath : null;
       if (photo.kind === "new") {
         const form = new FormData();
         form.set("photo", photo.photo, "avatar.jpg");
+        if (profile.avatarPath) form.set("current", profile.avatarPath);
         const uploaded = await uploadPhoto(form);
         if (!uploaded.ok) return setFailure(uploaded);
         avatarPath = uploaded.data.path;
@@ -107,9 +88,8 @@ export function ProfileForm({
     <form onSubmit={save} noValidate className={styles.form}>
       {failure && <Banner tone="error">{failure.message}</Banner>}
       <AvatarUpload
-        userId={profile.id}
+        current={profile.avatarPath}
         name={displayName}
-        hasPhoto={profile.avatarPath !== null}
         choice={photo}
         onChoose={setPhoto}
         error={failure?.fields.photo ?? failure?.fields.avatar_path}
@@ -202,16 +182,6 @@ export function ProfileForm({
       </div>
     </form>
   );
-}
-
-/** Each refused field's message, or null when every field passes. */
-function refusedFields(
-  verdicts: Record<string, { rule: FieldRule } | { value: unknown }>,
-): Record<string, string> | null {
-  const fields: Record<string, string> = {};
-  for (const [field, verdict] of Object.entries(verdicts))
-    if ("rule" in verdict) fields[field] = FIELD_RULE_MESSAGES[verdict.rule];
-  return Object.keys(fields).length ? fields : null;
 }
 
 /** S07's own words for a refused name, except for hidden characters, which keep the rule's. */

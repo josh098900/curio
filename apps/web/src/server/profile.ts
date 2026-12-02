@@ -50,10 +50,11 @@ export async function requireMyProfile(path: string): Promise<MyProfile> {
 }
 
 /**
- * Someone's profile photo, or null when there's none the caller may see: Storage shows it only
- * while it's the current photo of a profile they can see (spec §9). /avatars/<id> serves it.
+ * A profile photo, by its path, or null when there's none the caller may see: Storage shows
+ * someone else's only while it's the current photo of a profile they can see (spec §9).
+ * /avatars/<id>/<name> serves it.
  */
-export async function photoOf(userId: string): Promise<Blob | null> {
+export async function photoOf(path: string): Promise<Blob | null> {
   if (!(await currentUser())) return null;
-  return oneCallBackend(await createSupabase()).readPhoto(userId);
+  return oneCallBackend(await createSupabase()).readPhoto(path);
 }

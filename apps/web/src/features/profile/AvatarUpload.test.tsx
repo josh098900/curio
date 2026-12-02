@@ -14,9 +14,8 @@ const onChoose = vi.fn();
 function pick(bytes: number[] | Uint8Array, name = "me.png") {
   render(
     <AvatarUpload
-      userId="c0000000-0000-4000-8000-000000000002"
+      current={null}
       name="Ana"
-      hasPhoto={false}
       choice={{ kind: "keep" }}
       onChoose={onChoose}
     />,

@@ -1,7 +1,8 @@
 // @vitest-environment node
 // WEB-ACT-05: each backend error code becomes its message from packages/contracts (UT-ERR-01),
 // whether an RPC function or an Edge Function raised it. UT-ERR-02: anything else is UNAVAILABLE,
-// with none of its text coming back (open question 38), and goes to Sentry without it.
+// with none of its text coming back (open question 38), and goes to Sentry without it. WEB-ACT-15:
+// Storage refusing a photo upload is SUSPENDED, an answer, not a fault.
 import {
   ERROR_CODES,
   ERROR_MESSAGES,
@@ -24,6 +25,7 @@ import {
   pinTheClock,
   redirectTarget,
   signedIn,
+  USER_ID,
   useSupabaseSettings,
 } from "../../test/fake-supabase";
 import {
@@ -52,18 +54,31 @@ const callers = {
 type Via = keyof typeof callers;
 const vias = Object.keys(callers) as Via[];
 
-/** Calls the backend through `via`, which answers with `answer`. */
-async function failWith(via: Via, answer: () => Response | Promise<Response>) {
+type Answer = () => Response | Promise<Response>;
+
+/** Makes `call` signed in, with the backend's `route` answering `answer`. */
+async function answered(
+  call: () => Promise<unknown>,
+  route: "rpc" | "edgeFunction" | "storage",
+  answer: Answer,
+) {
   const session = await signedIn();
   vi.mocked(cookies).mockResolvedValue(cookieJar([session.cookie]) as never);
-  const route = via === "an RPC function" ? "rpc" : "edgeFunction";
   fakeNetwork({ keys: session.keys, [route]: answer });
   try {
-    return await callers[via]();
+    return await call();
   } catch (error) {
     return { redirect: redirectTarget(error) };
   }
 }
+
+/** Calls the backend through `via`, which answers with `answer`. */
+const failWith = (via: Via, answer: Answer) =>
+  answered(
+    callers[via],
+    via === "an RPC function" ? "rpc" : "edgeFunction",
+    answer,
+  );
 
 /** The body PostgREST and the Edge Functions' helper send for a Curio error (spec §14.4). */
 function curioError(code: ErrorCode, details: string | null = null) {
@@ -86,7 +101,7 @@ afterEach(() => {
 });
 
 /** Failures that aren't Curio codes, each with text that must go no further. */
-const unexpected: [string, () => Response | Promise<Response>, string][] = [
+const unexpected: [string, Answer, string][] = [
   [
     "a code the contract doesn't have",
     () => Response.json({ code: "PT418", message: "TEAPOT" }, { status: 418 }),
@@ -213,10 +228,7 @@ describe("UT-ERR-02 a failure that isn't a Curio code", () => {
   )(
     "UT-ERR-02 %s failing with %s shows the generic message, and goes to Sentry without personal data",
     async (via, _what, answer, leak) => {
-      const result = await failWith(
-        via as Via,
-        answer as () => Response | Promise<Response>,
-      );
+      const result = await failWith(via as Via, answer as Answer);
       expect(result).toEqual({
         ok: false,
         code: "UNAVAILABLE",
@@ -249,6 +261,130 @@ describe("UT-ERR-02 a failure that isn't a Curio code", () => {
         ),
       );
       expect(await sentReports()).toEqual([]);
+    },
+  );
+});
+
+describe("Storage's answers", () => {
+  beforeAll(captureReports);
+  beforeEach(() => {
+    vi.mocked(headers).mockResolvedValue(
+      new Headers({ "x-request-id": REQUEST_ID }) as never,
+    );
+  });
+
+  const upload = action({
+    input: noInput,
+    run: ({ backend }) =>
+      backend.uploadPhoto(
+        `${USER_ID}/avatar`,
+        new Blob([Uint8Array.from([0xff, 0xd8, 0xff])]),
+        "image/jpeg",
+      ),
+  });
+  const download = action({
+    input: noInput,
+    run: ({ backend }) => backend.readPhoto(`${USER_ID}/avatar`),
+  });
+  /** Storage's refusals, as it sends them (checked on the local stack). */
+  const storageRefuses = (message: string) => () =>
+    Response.json(
+      {
+        statusCode: "403",
+        error: "Unauthorized",
+        message,
+        code: "AccessDenied",
+      },
+      { status: 400 },
+    );
+
+  it("WEB-ACT-15 Storage's rules refusing an upload, as for an account that's suspended or being deleted, is SUSPENDED, and nothing is reported", async () => {
+    expect(
+      await answered(
+        upload,
+        "storage",
+        storageRefuses("new row violates row-level security policy"),
+      ),
+    ).toEqual({
+      ok: false,
+      code: "SUSPENDED",
+      message: ERROR_MESSAGES.SUSPENDED,
+      fields: {},
+    });
+    expect(await sentReports()).toEqual([]);
+  });
+
+  it.each([
+    [
+      "a token Storage won't accept",
+      storageRefuses("signature verification failed"),
+      400,
+    ],
+    [
+      "a grant gone missing",
+      storageRefuses("permission denied for function is_active"),
+      400,
+    ],
+    [
+      "a gateway's 403 page",
+      () => new Response("<html>Blocked by fw-3</html>", { status: 403 }),
+      403,
+    ],
+  ] as const)(
+    "UT-ERR-02 an upload refused for any other reason, such as %s, isn't taken for a suspension: it's UNAVAILABLE and reported",
+    async (_, answer, status) => {
+      expect(await answered(upload, "storage", answer)).toMatchObject({
+        ok: false,
+        code: "UNAVAILABLE",
+      });
+      const reports = await sentReports();
+      expect(reports).toHaveLength(1);
+      expect(reports[0].tags).toMatchObject({
+        backend_call: "storage/upload",
+        http_status: status,
+      });
+      expect(JSON.stringify(reports[0])).not.toMatch(/is_active|fw-3/);
+    },
+  );
+
+  it.each([
+    ["an upload", upload, "storage/upload"],
+    ["a download", download, "storage/download"],
+  ] as const)(
+    "UT-ERR-02 any other failure of %s, its own or the network's, is UNAVAILABLE and goes to Sentry without its text",
+    async (_, call, backendCall) => {
+      for (const [answer, status] of [
+        [
+          () =>
+            Response.json(
+              {
+                statusCode: "500",
+                error: "internal",
+                message: "storage-7 failed",
+              },
+              { status: 500 },
+            ),
+          500,
+        ],
+        [
+          () => {
+            throw new TypeError("fetch failed: connect ECONNREFUSED 10.0.0.7");
+          },
+          0,
+        ],
+      ] as const) {
+        expect(await answered(call, "storage", answer)).toMatchObject({
+          ok: false,
+          code: "UNAVAILABLE",
+        });
+        const reports = await sentReports();
+        expect(reports).toHaveLength(1);
+        expect(reports[0].tags).toMatchObject({
+          backend_call: backendCall,
+          http_status: status,
+        });
+        expect(JSON.stringify(reports[0])).not.toMatch(/storage-7|10\.0\.0\.7/);
+      }
     },
   );
 });

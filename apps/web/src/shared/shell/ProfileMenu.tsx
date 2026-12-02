@@ -13,14 +13,13 @@ import { SignOutButton } from "./SignOutButton";
  * feature's action, which the app's frame passes in, since shared code imports no feature.
  */
 export function ProfileMenu({
-  userId,
+  photo,
   name,
-  hasPhoto,
   signOut,
 }: {
-  userId: string;
+  /** The profile's `avatar_path`. */
+  photo: string | null;
   name: string;
-  hasPhoto: boolean;
   signOut: () => Promise<{ ok: boolean; message?: string } | undefined>;
 }) {
   const [open, setOpen] = useState(false);
@@ -54,7 +53,7 @@ export function ProfileMenu({
         onClick={() => setOpen(!open)}
         className={styles.toggle}
       >
-        <Avatar userId={userId} name={name} hasPhoto={hasPhoto} />
+        <Avatar photo={photo} name={name} />
         <bdi>{name}</bdi>
       </button>
       <ul id={menu} hidden={!open} className={styles.menu}>

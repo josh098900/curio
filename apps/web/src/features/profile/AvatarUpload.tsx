@@ -21,16 +21,15 @@ export type PhotoChoice =
  * The file input is hidden behind its "Choose a photo" label, which shows its focus.
  */
 export function AvatarUpload({
-  userId,
+  current,
   name,
-  hasPhoto,
   choice,
   onChoose,
   error,
 }: {
-  userId: string;
+  /** The profile's photo, its `avatar_path`, or null. */
+  current: string | null;
   name: string;
-  hasPhoto: boolean;
   choice: PhotoChoice;
   onChoose: (choice: PhotoChoice) => void;
   /** The server's refusal, if the upload was refused. */
@@ -45,10 +44,7 @@ export function AvatarUpload({
 
   async function choose(file: File | undefined) {
     if (!file) return;
-    const verdict = checkPhoto(
-      file.size,
-      new Uint8Array(await file.slice(0, 12).arrayBuffer()),
-    );
+    const verdict = await checkPhoto(file);
     if ("rule" in verdict)
       return setProblem(photoMessage(verdict.rule, file.size));
     const photo = await reencode(file);
@@ -57,7 +53,8 @@ export function AvatarUpload({
     onChoose({ kind: "new", photo, preview: URL.createObjectURL(photo) });
   }
 
-  const showing = choice.kind === "new" || (choice.kind === "keep" && hasPhoto);
+  const showing =
+    choice.kind === "new" || (choice.kind === "keep" && current !== null);
   return (
     <div className={styles.field}>
       <div className={styles.photo}>
@@ -66,7 +63,7 @@ export function AvatarUpload({
           // eslint-disable-next-line @next/next/no-img-element
           <img src={choice.preview} alt="" className={styles.circle} />
         ) : showing ? (
-          <Avatar userId={userId} name={name} hasPhoto size="large" />
+          <Avatar photo={current} name={name} size="large" />
         ) : (
           <span
             aria-hidden="true"
