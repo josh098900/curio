@@ -5,7 +5,7 @@ import { ButtonLink } from "@/shared/ui/Button";
 import { countryName, languageName } from "./names";
 import styles from "./ProfileCard.module.css";
 
-/** S30's badge, beside the name: ID verified, never colour alone (brief §5). */
+/** S30's badge, beside the name: ID verified, never colour alone. */
 function VerifiedBadge() {
   return (
     <p className={styles.badge}>
@@ -15,7 +15,7 @@ function VerifiedBadge() {
   );
 }
 
-/** An age band in place of an age (brief §5). */
+/** An age band in place of an age. */
 function AgeBandChip({ band }: { band: string }) {
   return <p className={styles.chip}>Age {band}</p>;
 }

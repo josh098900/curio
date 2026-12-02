@@ -1,10 +1,10 @@
 /*
-  Curio's theme tokens, copied from docs/design/wireframes/tokens.css (rebuilt from the
-  wireframes on 3 November 2026 and checked against spec §16), because docs/ isn't in git.
+  Curio's theme tokens, copied from the wireframes' own tokens (and checked against the
+  design's colour table), since the design docs aren't in this repo.
   The names match the wireframes', so var(--text2) there means the same here. Components use
   these roles, never literal colours, so the day and night themes can't drift apart.
 
-  The theme follows the device's setting (FR-ACC-08, D29) through prefers-color-scheme, so it's
+  The theme follows the device's setting (FR-ACC-08) through prefers-color-scheme, so it's
   right from the first paint, with no script and nothing stored. The choice in Settings comes
   in T61. The wireframes' map colours are left out: the app uses Mapbox's own styles (T31).
 */

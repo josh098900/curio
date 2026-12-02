@@ -33,9 +33,9 @@ export function unexplained(kind: string): Error {
 }
 
 /**
- * Reports a failure the person saw as UNAVAILABLE (spec §14.3, §14.4): to Sentry, whose scrubber
+ * Reports a failure the person saw as UNAVAILABLE: to Sentry, whose scrubber
  * keeps the error's type and stack but not its text, and as one JSON log line holding only its
- * kind. Either could otherwise repeat what was submitted (open question 38).
+ * kind. Either could otherwise repeat what was submitted.
  */
 export async function reportFailure(error: unknown, tags: FailureTags = {}) {
   const request_id = await requestId();

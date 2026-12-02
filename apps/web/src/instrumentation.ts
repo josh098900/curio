@@ -1,4 +1,4 @@
-// Sentry on the web server (spec §14.3). Next runs register() once per server instance, and the
+// Sentry on the web server. Next runs register() once per server instance, and the
 // proxy runs on Node.js too, so this is the only setup the server needs.
 import { captureRequestError, init } from "@sentry/nextjs";
 import { sentryOptions } from "@/shared/error-reporting";

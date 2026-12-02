@@ -1,5 +1,5 @@
 /* The page itself: the theme's colours and type, the focus ring, and the room the sticky bars
-   take, so they never hide the focused element (WCAG 2.2, spec §14.8). */
+   take, so they never hide the focused element (WCAG 2.2). */
 *,
 *::before,
 *::after {

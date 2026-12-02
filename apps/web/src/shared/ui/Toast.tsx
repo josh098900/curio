@@ -13,7 +13,7 @@ import styles from "./Toast.module.css";
 
 export type Toast = {
   message: string;
-  /** One action, such as Undo after joining (brief §5.9). */
+  /** One action, such as Undo after joining. */
   action?: { label: string; onClick: () => void };
 };
 

@@ -9,8 +9,8 @@ import { ErrorState } from "@/shared/ui/StateMessage";
 
 /**
  * S54 Something went wrong, with the frame's words, inside the (app) group's shell when someone is
- * signed in. The words are the frame's page copy rather than UNAVAILABLE's one-line message
- * (decided on 15 November); inline errors use the contract's.
+ * signed in. The words are the frame's page copy rather than UNAVAILABLE's one-line message;
+ * inline errors use the contract's.
  * Next's own error page styles itself inline, which the CSP refuses (T14). It reports an error the
  * browser hit; one with a digest came from the server, which has reported it already
  * (src/instrumentation.ts). The "joining paused" banner is T52's.

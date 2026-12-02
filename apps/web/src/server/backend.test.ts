@@ -1,7 +1,7 @@
 // @vitest-environment node
 // WEB-ACT-05: each backend error code becomes its message from packages/contracts (UT-ERR-01),
 // whether an RPC function or an Edge Function raised it. UT-ERR-02: anything else is UNAVAILABLE,
-// with none of its text coming back (open question 38), and goes to Sentry without it. WEB-ACT-15:
+// with none of its text coming back, and goes to Sentry without it. WEB-ACT-15:
 // Storage refusing a photo upload is SUSPENDED, an answer, not a fault.
 import {
   ERROR_CODES,
@@ -80,7 +80,7 @@ const failWith = (via: Via, answer: Answer) =>
     answer,
   );
 
-/** The body PostgREST and the Edge Functions' helper send for a Curio error (spec §14.4). */
+/** The body PostgREST and the Edge Functions' helper send for a Curio error. */
 function curioError(code: ErrorCode, details: string | null = null) {
   return Response.json(
     { code: `PT${HTTP_STATUS[code]}`, message: code, details, hint: null },

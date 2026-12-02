@@ -1,12 +1,15 @@
-// The profile's input rules (data dictionary, profiles; spec §11, input rules), which
+// The profile's input rules (profiles), which
 // complete_onboarding and update_profile check again (T18). The code lists are copied from T07's
 // private.are_language_codes and private.is_country_code, and a test checks they still match.
 
 import type { FieldRule } from "./errors";
 import { checkText, type TextRule, type TextVerdict } from "./text";
 
-/** The terms and privacy notice a person accepts at onboarding. T19 sets the real version. */
-export const TERMS_VERSION = "2026-12-01";
+/**
+ * The version of the terms of use and privacy notice a person accepts at onboarding, which
+ * /terms and /privacy show. private.current_terms_version() holds the same.
+ */
+export const TERMS_VERSION = "1";
 
 export const DISPLAY_NAME: TextRule = { min: 1, max: 40, refuseHidden: true };
 export const BIO: TextRule = { min: 0, max: 300 };
@@ -15,7 +18,7 @@ export const MAX_LANGUAGES = 5;
 export const PHOTO_MAX_BYTES = 2_097_152;
 
 /**
- * S07's and S08's refusals, worded as their frames word them, beside sign-in's in spec §14.4. S07's
+ * S07's and S08's refusals, worded as their frames word them, beside sign-in's. S07's
  * name message stands for its empty and too-long rules; hidden characters keep the rule's own.
  */
 export const PROFILE_MESSAGES = {

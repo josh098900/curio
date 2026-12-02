@@ -97,7 +97,7 @@ select ok(
 );
 
 -- Beyond DB-JOB-01's case: the dictionary's "deleted with it", which shows the profile doesn't
--- stop Auth deleting an account (spec §9, account deletion).
+-- stop Auth deleting an account (account deletion).
 delete from auth.users where id = '11111111-1111-4111-8111-111111111111';
 select is_empty(
   $$ select id from public.profiles where id = '11111111-1111-4111-8111-111111111111' $$,

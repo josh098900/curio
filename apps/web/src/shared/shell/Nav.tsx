@@ -13,7 +13,7 @@ import type { ReactNode } from "react";
 import styles from "./Nav.module.css";
 import { Wordmark } from "./Wordmark";
 
-/** The four destinations, the same on phones, on desktop and in the iOS app (spec §16). */
+/** The four destinations, the same on phones, on desktop and in the iOS app. */
 const destinations = [
   { href: "/", label: "Discover", Icon: IconCompass },
   { href: "/create", label: "Create", Icon: IconCirclePlus },
@@ -48,7 +48,7 @@ function Destinations({ className }: { className: string }) {
   );
 }
 
-/** Desktop: the wordmark, the four destinations, the notifications bell and the profile menu (brief §4). */
+/** Desktop: the wordmark, the four destinations, the notifications bell and the profile menu. */
 export function TopNav({ profileMenu }: { profileMenu?: ReactNode }) {
   return (
     <header className={styles.top}>
@@ -65,7 +65,7 @@ export function TopNav({ profileMenu }: { profileMenu?: ReactNode }) {
   );
 }
 
-/** Phones: the bottom tab bar (brief §4). */
+/** Phones: the bottom tab bar. */
 export function BottomNav() {
   return (
     <nav aria-label="Main" className={styles.bottom}>

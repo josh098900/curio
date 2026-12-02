@@ -1,5 +1,5 @@
 // @vitest-environment node
-// The production gate (spec §14.2): Vercel never deploys main by itself, so production changes
+// The production gate: Vercel never deploys main by itself, so production changes
 // only through the approved Deploy workflow.
 import { readFileSync } from "node:fs";
 import path from "node:path";

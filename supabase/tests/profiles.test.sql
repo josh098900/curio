@@ -1,4 +1,4 @@
--- Onboarding, the profile and who reads it (T18; spec §9, §11; test specification §3):
+-- Onboarding, the profile and who reads it (T18):
 -- complete_onboarding(), update_profile(), my_profile(), the profiles access rules and column
 -- grants, and the avatars bucket's policies.
 begin;
@@ -35,29 +35,29 @@ grant execute on function pg_temp.upload(text) to authenticated;
 select tests.act_as('nova');
 
 select throws_ok(
-  $$ select public.complete_onboarding('Nova', false, true, '2026-12-01') $$,
+  $$ select public.complete_onboarding('Nova', false, true, '1') $$,
   'PT422', 'INVALID_INPUT', 'DB-ONB-02 not declaring 18 or over is refused'
 );
 select is(
-  pg_temp.details_of($$ select public.complete_onboarding('Nova', true, false, '2026-12-01') $$),
+  pg_temp.details_of($$ select public.complete_onboarding('Nova', true, false, '1') $$),
   '{"accepts_terms": "required"}',
   'DB-ONB-02 not accepting the terms is refused, naming the box'
 );
 select is(
-  pg_temp.details_of($$ select public.complete_onboarding('', true, true, '2026-12-01') $$),
+  pg_temp.details_of($$ select public.complete_onboarding('', true, true, '1') $$),
   '{"display_name": "required"}',
   'DB-ONB-04 an empty name is refused'
 );
 select is(
   pg_temp.details_of(format(
-    'select public.complete_onboarding(%L, true, true, %L)', repeat('a', 41), '2026-12-01'
+    'select public.complete_onboarding(%L, true, true, %L)', repeat('a', 41), '1'
   )),
   '{"display_name": "too_long"}',
   'DB-ONB-04 a name of 41 characters is refused'
 );
 select is(
   pg_temp.details_of(format(
-    'select public.complete_onboarding(%L, true, true, %L)', 'No' || chr(8203) || 'va', '2026-12-01'
+    'select public.complete_onboarding(%L, true, true, %L)', 'No' || chr(8203) || 'va', '1'
   )),
   '{"display_name": "hidden_characters"}',
   'DB-ONB-04 a name holding a zero-width space is refused'
@@ -68,7 +68,7 @@ select is(
   'DB-ONB-05 terms other than the current version are refused'
 );
 select is(
-  pg_temp.details_of($$ select public.complete_onboarding('', false, false, '2026-12-01') $$),
+  pg_temp.details_of($$ select public.complete_onboarding('', false, false, '1') $$),
   '{"display_name": "required"}',
   'DB-ONB-04 the fields are checked before the declarations'
 );
@@ -83,7 +83,7 @@ select row_eq(
 
 select tests.act_as('nova');
 select is(
-  (public.complete_onboarding('  Nova  ', true, true, '2026-12-01')).display_name,
+  (public.complete_onboarding('  Nova  ', true, true, '1')).display_name,
   'Nova',
   'DB-ONB-01 nova onboards, with the name stored trimmed'
 );
@@ -91,7 +91,7 @@ select tests.stop_acting();
 select row_eq(
   $$ select over_18_declared_at, terms_version, terms_accepted_at
      from public.profiles where id = tests.id('nova') $$,
-  row(tests.seed_time(), '2026-12-01'::text, tests.seed_time()),
+  row(tests.seed_time(), '1'::text, tests.seed_time()),
   'DB-ONB-01 both declarations are timed, with the terms version'
 );
 
@@ -99,7 +99,7 @@ select tests.set_clock(tests.seed_time() + interval '1 day');
 select tests.act_as('nova');
 select row_eq(
   $$ select (p).display_name, (p).terms_accepted_at, (p).over_18_declared_at
-     from (select public.complete_onboarding('Someone else', true, true, '2026-12-01') as p) as call $$,
+     from (select public.complete_onboarding('Someone else', true, true, '1') as p) as call $$,
   row('Nova'::text, tests.seed_time(), tests.seed_time()),
   'DB-ONB-03 onboarding again returns the profile unchanged'
 );
@@ -118,7 +118,7 @@ select set_config('request.jwt.claims',
   '{"sub": "99999999-9999-4999-8999-999999999999", "role": "authenticated"}', true);
 select throws_ok($$ select public.my_profile() $$, 'PT403', 'NOT_ALLOWED',
   'DB-ONB-06 my_profile() refuses a caller with no profile');
-select throws_ok($$ select public.complete_onboarding('Ghost', true, true, '2026-12-01') $$, 'PT403', 'NOT_ALLOWED',
+select throws_ok($$ select public.complete_onboarding('Ghost', true, true, '1') $$, 'PT403', 'NOT_ALLOWED',
   'DB-ONB-06 complete_onboarding refuses a caller with no profile');
 select throws_ok($$ select public.update_profile('Ghost', null, null, '{}', null) $$, 'PT403', 'NOT_ALLOWED',
   'DB-ONB-06 update_profile refuses a caller with no profile');
@@ -127,7 +127,7 @@ update public.profiles set account_status = 'deleted' where id = tests.id('rex')
 select tests.act_as('rex');
 select throws_ok($$ select public.update_profile('Rex', null, null, '{}', null) $$, 'PT403', 'NOT_ALLOWED',
   'DB-ONB-06 update_profile refuses an account being deleted');
-select throws_ok($$ select public.complete_onboarding('Rex', true, true, '2026-12-01') $$, 'PT403', 'NOT_ALLOWED',
+select throws_ok($$ select public.complete_onboarding('Rex', true, true, '1') $$, 'PT403', 'NOT_ALLOWED',
   'DB-ONB-06 so does complete_onboarding');
 select tests.stop_acting();
 update public.profiles set account_status = 'active' where id = tests.id('rex');

@@ -1,5 +1,5 @@
 // What the journeys share: new addresses, and the local stack's inbox, where Auth's sign-in emails
-// arrive (email in log mode, spec §14.6).
+// arrive (email in log mode).
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page } from "@playwright/test";
 
@@ -14,7 +14,7 @@ export const supabase = {
   key: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? "",
 };
 
-/** A new address for each journey, so each signs up its own person (test specification §1). */
+/** A new address for each journey, so each signs up its own person. */
 export function newAddress() {
   return `e2e-${crypto.randomUUID()}@example.com`;
 }
@@ -71,7 +71,7 @@ export async function expectSignedIn(page: Page) {
   await expect(page.getByRole("heading", { name: "About you" })).toBeVisible();
 }
 
-/** axe's critical and serious issues on the page: the accessibility budget (spec §14.2, NFR-ACS-01). */
+/** axe's critical and serious issues on the page: the accessibility budget (NFR-ACS-01). */
 export async function seriousIssues(page: Page) {
   const { violations } = await new AxeBuilder({ page }).analyze();
   return violations

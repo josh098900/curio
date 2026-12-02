@@ -1,5 +1,5 @@
 // What both clients check before asking Supabase Auth to sign someone in, and the messages for
-// Auth's own refusals (spec §14.4, "Sign-in refusals"; T17). Auth checks everything again: these
+// Auth's own refusals (T17). Auth checks everything again: these
 // checks only give a clear message sooner. The messages aren't rule ids the database's
 // raise_error sends, so they sit here, apart from FIELD_RULE_MESSAGES.
 

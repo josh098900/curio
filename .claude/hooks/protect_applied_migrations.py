@@ -18,6 +18,16 @@ import shlex
 import subprocess
 import sys
 
+# The shared reading of here-documents (shell_text.py, beside this file). python3 -I leaves this
+# folder off the import path, so it's added. A guard that can't load it blocks rather than letting
+# the command through.
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+try:
+    from shell_text import command_lines
+except Exception:
+    print("Blocked: the guard hook couldn't load shell_text.py, which sits beside it.", file=sys.stderr)
+    sys.exit(2)
+
 REFS = ("main", "origin/main")
 MIGRATIONS = "supabase/migrations"
 # Commands that leave files alone. sed, awk, find and git are refined in mutates().
@@ -71,7 +81,7 @@ def applied_migrations(root):
 
 def segments(command):
     parts = []
-    for line in command.splitlines():
+    for line in command_lines(command):
         lexer = shlex.shlex(line, posix=True, punctuation_chars=";&|()")
         lexer.whitespace_split = True
         lexer.commenters = ""

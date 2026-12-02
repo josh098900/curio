@@ -1,4 +1,4 @@
--- DB-ERR-01: private.raise_error() (spec §11, §14.4). The code is the message, and PostgREST's PT
+-- DB-ERR-01: private.raise_error(). The code is the message, and PostgREST's PT
 -- codes give each its HTTP status. Built with the rate limiter (T11); T12 adds DB-SCH-08.
 begin;
 create extension if not exists pgtap with schema extensions;

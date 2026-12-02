@@ -1,4 +1,4 @@
--- Access rules that cover every table (test specification §3.2). Each feature's own policies
+-- Access rules that cover every table. Each feature's own policies
 -- are tested with the feature. The rows are made here, with their own ids, so the test doesn't depend on the seed cast.
 begin;
 create extension if not exists pgtap with schema extensions;
@@ -140,7 +140,7 @@ $$;
 
 select is_empty('select leak from rls01_leaks', 'DB-RLS-01 anon reads nothing and writes nothing in any table');
 
--- Anon runs only public.health() and is given nothing else (spec §9, §13.1), so it holds no
+-- Anon runs only public.health() and is given nothing else, so it holds no
 -- privilege at all in public. This also catches a grant whose policy hasn't arrived yet.
 select is_empty(
   $$
@@ -185,7 +185,7 @@ select is_empty(
 );
 
 -- The view runs as its reader, so a client would count only the participant rows it can see.
--- Only security definer functions read it (open question 8).
+-- Only security definer functions read it.
 set local role authenticated;
 select set_config(
   'request.jwt.claims',

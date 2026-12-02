@@ -1,7 +1,7 @@
 // @vitest-environment node
 // A `next` value is kept only if it's a path on Curio itself (WEB-ACT-09's cases; T17 owns the ID).
 import { describe, expect, it } from "vitest";
-import { safeNextPath } from "./navigation";
+import { safeNextPath, withNext } from "./navigation";
 
 describe("safeNextPath()", () => {
   it.each([
@@ -18,7 +18,7 @@ describe("safeNextPath()", () => {
     "https://evil.example",
     "/\t/evil.example",
     "/\n/evil.example",
-    // Each becomes "//evil.example" once "." and ".." are resolved (T15's security review).
+    // Each becomes "//evil.example" once "." and ".." are resolved (T15).
     "/.//evil.example",
     "/..//evil.example",
     "/%2e%2e//evil.example",
@@ -52,5 +52,14 @@ describe("safeNextPath()", () => {
       );
       expect(safeNextPath(kept), value).toBe(kept);
     }
+  });
+});
+
+describe("withNext()", () => {
+  it("adds `next`, encoded, only when there's one", () => {
+    expect(withNext("/sign-in", "/plans?tab=past")).toBe(
+      "/sign-in?next=%2Fplans%3Ftab%3Dpast",
+    );
+    expect(withNext("/sign-in", null)).toBe("/sign-in");
   });
 });

@@ -15,7 +15,7 @@ export type ServerSupabase = Awaited<ReturnType<typeof createSupabase>>;
 /**
  * The Supabase client for one request, signed in as whoever the session cookie names. Make a new
  * one for each request, never share one. Nothing here trusts the cookie: checkSession() verifies
- * it with getClaims() (spec §13.2). Every call carries the request's id (spec §14.3).
+ * it with getClaims(). Every call carries the request's id.
  */
 export async function createSupabase() {
   const settings = supabaseSettings();

@@ -1,4 +1,4 @@
-// What an error report may carry to Sentry (spec §14.3, NFR-OBS-01), for the server
+// What an error report may carry to Sentry (NFR-OBS-01), for the server
 // (src/instrumentation.ts) and the browser (browser-sentry.ts) alike.
 import { isErrorCode } from "@curio/contracts";
 import type { ErrorEvent, Exception, init } from "@sentry/nextjs";
@@ -43,7 +43,7 @@ export function sentryOptions() {
  * Builds the report afresh from what finds a fault: the error's type and stack, where and when it
  * ran, the release and the request id. Everything else is left behind, so a field an SDK adds
  * later can't carry personal data out. An error's message goes only when it's one of Curio's
- * codes, since any other can repeat what was submitted (open question 38), and an address loses
+ * codes, since any other can repeat what was submitted, and an address loses
  * its query, which can hold a sign-in token.
  */
 export function scrubEvent(event: ErrorEvent): ErrorEvent {

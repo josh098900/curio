@@ -4,6 +4,7 @@ import {
   parseApiError,
   type ApiError,
   type Database,
+  type ErrorCode,
   type PhotoType,
 } from "@curio/contracts";
 import { FunctionsHttpError, type PostgrestError } from "@supabase/supabase-js";
@@ -14,7 +15,7 @@ type Functions = Database["public"]["Functions"];
 export type RpcName = keyof Functions;
 
 /**
- * The Edge Function routes the web app calls as the user (spec §11). The rest take only Stripe's
+ * The Edge Function routes the web app calls as the user. The rest take only Stripe's
  * signature or the cron key.
  */
 export type EdgeFunctionName = "verification/start" | "export-data";
@@ -32,7 +33,7 @@ export class BackendFailure extends Error {
 
 /**
  * The backend, as a server action sees it: one call at most, to an RPC function or an Edge
- * Function, signed in as the caller so RLS and each function's own checks apply (spec §8.5).
+ * Function, signed in as the caller so RLS and each function's own checks apply.
  * Lint keeps the client itself inside src/server, so an action can't go round this.
  */
 export type Backend = {
@@ -46,14 +47,14 @@ export type Backend = {
   ): Promise<unknown>;
   /**
    * Writes a profile photo at `path`, replacing what was there. Storage's rules allow only the
-   * caller's own two names, and only while their account is active (spec §9).
+   * caller's own two names, and only while their account is active.
    */
   uploadPhoto(
     path: string,
     photo: Blob,
     type: PhotoType,
   ): Promise<{ path: string }>;
-  /** A profile photo, or null when there's none the caller may see (spec §9). */
+  /** A profile photo, or null when there's none the caller may see. */
   readPhoto(path: string): Promise<Blob | null>;
 };
 
@@ -75,12 +76,26 @@ export const unavailable: BackendFailureOutcome = {
   error: { code: null, message: ERROR_MESSAGES.UNAVAILABLE, fields: {} },
 };
 
+/** One of Curio's codes with its message, and each field's message, as the actions return them. */
+export function apiError(code: ErrorCode, fields: Record<string, string> = {}) {
+  return { code, message: ERROR_MESSAGES[code], fields };
+}
+
+/** A guard that allows one call and refuses the next, so an action can't go round the rule. */
+export function oneCall(rule: string): () => void {
+  let called = false;
+  return () => {
+    if (called) throw new Error(rule);
+    called = true;
+  };
+}
+
 /**
  * Turns a failed call's HTTP status and JSON body into its outcome. A 401 means the token was
  * refused, as an expired or revoked one is, so the caller is sent to sign in, whatever the body
- * says (T12's reviews). Otherwise only a Curio code counts: anything else, such as a Postgres
+ * says (T12). Otherwise only a Curio code counts: anything else, such as a Postgres
  * error, a gateway's page or an unreadable body, is UNAVAILABLE, and its text goes no further,
- * since it can repeat what was submitted (open question 38, decided on 15 November).
+ * since it can repeat what was submitted.
  */
 export function failureOutcome(
   status: number,
@@ -106,12 +121,9 @@ export async function fail(
 }
 
 export function oneCallBackend(supabase: ServerSupabase): Backend {
-  let called = false;
-  function claimTheCall() {
-    if (called)
-      throw new Error("A server action makes exactly one backend call.");
-    called = true;
-  }
+  const claimTheCall = oneCall(
+    "A server action makes exactly one backend call.",
+  );
 
   return {
     async rpc(name, args) {
@@ -165,7 +177,7 @@ export function oneCallBackend(supabase: ServerSupabase): Backend {
         .upload(path, photo, { contentType: type, upsert: true });
       if (!error) return { path };
       // Storage's rules refusing the write: for the caller's own names, only an account that isn't
-      // active, suspended or being deleted (spec §11, WEB-ACT-15). An answer, so not reported.
+      // active, suspended or being deleted (WEB-ACT-15). An answer, so not reported.
       // Storage sends a refused token, a gateway's 403 or a missing grant much the same way, so
       // only its own rendering of Postgres's refusal counts; anything else is a fault, reported.
       if (
@@ -173,13 +185,7 @@ export function oneCallBackend(supabase: ServerSupabase): Backend {
         error.statusCode === "403" &&
         error.message === "new row violates row-level security policy"
       )
-        throw new BackendFailure({
-          error: {
-            code: "SUSPENDED",
-            message: ERROR_MESSAGES.SUSPENDED,
-            fields: {},
-          },
-        });
+        throw new BackendFailure({ error: apiError("SUSPENDED") });
       return storageFailure("storage/upload", error);
     },
 

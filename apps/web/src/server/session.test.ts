@@ -1,6 +1,7 @@
 // @vitest-environment node
 // currentUser(), which server components and data access functions use to check the user again,
 // and requireUser(), the AuthGuard for pages only signed-in people may see.
+import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
@@ -11,13 +12,16 @@ import {
   fakeNetwork,
   hs256Token,
   pinTheClock,
+  PUBLISHABLE_KEY,
   redirectTarget,
   sessionCookie,
   signedIn,
+  SUPABASE_URL,
   unsignedToken,
   USER_ID,
   useSupabaseSettings,
 } from "../../test/fake-supabase";
+import { holdsForeignToken } from "@/shared/supabase-settings";
 import { currentUser, requireUser } from "./session";
 
 vi.mock("next/headers", () => ({
@@ -102,6 +106,42 @@ describe("currentUser()", () => {
     );
     fakeNetwork({ keys: session.keys });
     expect(await currentUser()).toEqual({ id: USER_ID });
+  });
+
+  it("WEB-ACT-02 reads the session cookie @supabase/ssr itself writes, so a change to its format can't go unnoticed", async () => {
+    // The tests' other cookies are written by hand (test/fake-supabase.ts); this one comes from
+    // the library, through setSession, as a sign-in leaves it.
+    async function writtenByTheLibrary(accessToken: string) {
+      const jar = cookieJar();
+      const supabase = createServerClient(SUPABASE_URL, PUBLISHABLE_KEY, {
+        cookies: {
+          getAll: jar.getAll,
+          setAll: (cookies) => {
+            for (const { name, value } of cookies) jar.set(name, value);
+          },
+        },
+      });
+      const { error } = await supabase.auth.setSession({
+        access_token: accessToken,
+        refresh_token: "refresh-token-1",
+      });
+      expect(error).toBeNull();
+      expect(jar.getAll()).not.toEqual([]);
+      return jar;
+    }
+
+    const session = await signedIn();
+    fakeNetwork({
+      keys: session.keys,
+      user: () => Response.json({ id: USER_ID, aud: "authenticated" }),
+    });
+    const real = await writtenByTheLibrary(session.accessToken);
+    expect(holdsForeignToken(real.getAll())).toBe(false);
+    vi.mocked(cookies).mockResolvedValue(real as never);
+    expect(await currentUser()).toEqual({ id: USER_ID });
+
+    const forged = await writtenByTheLibrary(await hs256Token(claims()));
+    expect(holdsForeignToken(forged.getAll())).toBe(true);
   });
 
   it("WEB-ACT-02 another project's session cookie, beside a valid one, doesn't sign the person out", async () => {

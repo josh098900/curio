@@ -1,5 +1,5 @@
-# The checks every pull request and every push to main run (spec §14.2). Part A of T02;
-# the preview checks and the deployments (preview.yml, deploy.yml) follow T04.
+# The checks every pull request and every push to main run. The preview checks and the
+# deployments are in preview.yml and deploy.yml.
 name: CI
 
 on:
@@ -21,8 +21,7 @@ defaults:
 # A pull request runs these on every push to its branch, against the result of merging it.
 # There's one run per push, so no skipped copy can stand in for a required check. Pull
 # requests from forks run them too, with no secrets (CI uses none). No job keeps a package
-# cache: one that a dependency running here could rewrite would reach the deploy jobs, which
-# hold the database URLs.
+# cache (.github/actions/setup says why).
 jobs:
   checks:
     name: Lint, types, format and unit tests
@@ -32,15 +31,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: ./.github/actions/setup
         with:
-          node-version-file: .nvmrc
-          package-manager-cache: false
-      - uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2.0.5
-        with:
-          deno-version: 2.9.8
-      - run: pnpm install --frozen-lockfile
+          deno: "true"
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm format:check
@@ -55,16 +48,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      # The root package only, for the Supabase CLI. Auth signs with an ES256 key, as the hosted
+      # projects do.
+      - uses: ./.github/actions/setup
         with:
-          node-version-file: .nvmrc
-          package-manager-cache: false
-      - run: pnpm install --frozen-lockfile
-      # Auth signs with an ES256 key, as the hosted projects do (supabase/config.toml). The key is
-      # made fresh for each run and never committed.
-      - name: A signing key for the local stack
-        run: echo '[]' > supabase/signing_keys.json && pnpm supabase gen signing-key --algorithm ES256 --append
+          filter: curio
+          signing-key: generate
       # Only what the tests and the type generation need. Kong stays, because the CLI checks
       # the other services' health through it.
       - name: Start a local Supabase stack
@@ -72,8 +61,8 @@ jobs:
         run: pnpm supabase start --exclude studio,imgproxy,mailpit,postgres-meta,edge-runtime,logflare,vector,supavisor
       - name: pgTAP, including the schema guards
         run: pnpm supabase test db
-      # Contract sync (spec §14.2, D22): the committed types must match the migrations. It runs
-      # even when pgTAP fails, so both results show. Swift types join with the iOS app (T71).
+      # Contract sync: the committed types must match the migrations. It runs even when pgTAP
+      # fails, so both results show. Swift types join with the iOS app (T71).
       - name: Generated types match the schema
         if: ${{ !cancelled() && steps.stack.outcome == 'success' }}
         run: |
@@ -92,31 +81,21 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version-file: .nvmrc
-          package-manager-cache: false
-      - run: pnpm install --frozen-lockfile
+      - uses: ./.github/actions/setup
       - run: pnpm --filter web build
 
+  # Builds its own app against its own local stack, so it waits for no other job.
   e2e:
     name: End-to-end journeys (Playwright)
-    needs: [build, database]
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: ./.github/actions/setup
         with:
-          node-version-file: .nvmrc
-          package-manager-cache: false
-      - run: pnpm install --frozen-lockfile
-      - name: A signing key for the local stack
-        run: echo '[]' > supabase/signing_keys.json && pnpm supabase gen signing-key --algorithm ES256 --append
+          signing-key: generate
       # Auth, the Data API and the inbox (Mailpit), where the journeys read sign-in emails.
       - name: Start a local Supabase stack
         run: pnpm supabase start --exclude studio,imgproxy,postgres-meta,edge-runtime,logflare,vector,supavisor
@@ -197,14 +176,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: ./.github/actions/setup
         with:
-          node-version-file: .nvmrc
-          package-manager-cache: false
+          install: "false"
       # Letting an advisory through takes a visible change to this file: no exceptions in the
       # package settings, and the advisories come from npm's own registry. None may be left at
-      # release (spec §14.10).
+      # release.
       - name: Fail on high or critical advisories (NFR-SEC-08)
         run: |
           # -q: with -s alone, a missing file makes grep exit 2 even when a line matches.
@@ -213,9 +190,56 @@ jobs:
             exit 1
           fi
           # `pnpm audit --ignore` only records an exception, in this job's copy of the settings.
-          # GHSA-fc5q-39xc-vjpf (ignored 17 November 2026): a ReDoS in picomatch <=4.0.7 when the
-          # glob pattern itself is crafted, with no fixed version yet. Only build tools reach it,
-          # matching patterns from our own config, never anything a user sends. Remove this once
-          # picomatch has a fix.
+          # GHSA-fc5q-39xc-vjpf: a ReDoS in picomatch <=4.0.7 when the glob pattern itself is
+          # crafted, with no fixed version yet. Only build tools reach it, matching patterns from
+          # our own config, never anything a user sends. Remove this once picomatch has a fix.
+          echo "::warning::The audit lets GHSA-fc5q-39xc-vjpf (picomatch) through until it has a fix. Check for one."
           pnpm audit --ignore GHSA-fc5q-39xc-vjpf
           pnpm audit --audit-level high --registry https://registry.npmjs.org/
+
+  workflows:
+    name: Workflow lint (actionlint and zizmor)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      ACTIONLINT_VERSION: 1.7.12
+      ACTIONLINT_SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
+      # zizmor publishes no checksum file; this is its release file's hash, which GitHub's build
+      # attestation for zizmor's own release workflow confirmed.
+      ZIZMOR_VERSION: 1.33.1
+      ZIZMOR_SHA256: 3e6a301c7a820a2501915f5a9de8c0486da82bdec7965f068477538a98743d43
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install actionlint and zizmor
+        run: |
+          curl -fsSLo "$RUNNER_TEMP/actionlint.tar.gz" \
+            "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
+          echo "${ACTIONLINT_SHA256}  $RUNNER_TEMP/actionlint.tar.gz" | sha256sum --check --strict
+          tar -xzf "$RUNNER_TEMP/actionlint.tar.gz" -C "$RUNNER_TEMP" actionlint
+          curl -fsSLo "$RUNNER_TEMP/zizmor.tar.gz" \
+            "https://github.com/zizmorcore/zizmor/releases/download/v${ZIZMOR_VERSION}/zizmor-x86_64-unknown-linux-gnu.tar.gz"
+          echo "${ZIZMOR_SHA256}  $RUNNER_TEMP/zizmor.tar.gz" | sha256sum --check --strict
+          tar -xzf "$RUNNER_TEMP/zizmor.tar.gz" -C "$RUNNER_TEMP" zizmor
+      # actionlint runs the runner's shellcheck over every run: block; the scripts get it directly.
+      - name: actionlint, and shellcheck over the scripts
+        run: |
+          "$RUNNER_TEMP/actionlint"
+          shellcheck .github/scripts/*.sh
+      # zizmor's online audits, such as known-vulnerable actions, read GitHub's API.
+      - name: zizmor
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: '"$RUNNER_TEMP/zizmor" --config .github/zizmor.yml --format=github .github'
+
+  hooks:
+    name: Guard hooks' tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: python3 -I .claude/hooks/tests/test_hooks.py

@@ -1,5 +1,5 @@
 // Sentry in the browser. browser-errors.tsx loads this only once an error happens, so no page
-// carries it up front (spec §14.3).
+// carries it up front.
 import {
   captureException,
   dedupeIntegration,

@@ -1,9 +1,9 @@
-# The preview checks (spec §14.2). Vercel deploys each pull request's branch as a preview, built
-# against staging. Once it's ready, these run against it: smoke tests with axe, the Lighthouse
-# budgets and a ZAP baseline scan, signed in as the staging test account (apps/web/preview).
-# Their secrets are in the `staging` environment, which pull requests from forks never get, and
-# no workflow uses pull_request_target (spec §13.4). A public repo's logs and artifacts are
-# public, so nothing here prints a response or uploads a report.
+# The preview checks. Vercel deploys each pull request's branch as a preview, built against
+# staging. Once it's ready, these run against it: smoke tests with axe, the Lighthouse budgets and
+# a ZAP baseline scan, signed in as the staging test account (apps/web/preview). Their secrets are
+# in the `staging` environment, which pull requests from forks never get, and no workflow uses
+# pull_request_target. A public repo's logs and artifacts are public, so nothing here prints a
+# response or uploads a report.
 name: Preview checks
 
 on:
@@ -49,60 +49,37 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
+      contents: read
       deployments: read
     outputs:
       url: ${{ steps.wait.outputs.url }}
     steps:
-      # Vercel reports each preview through GitHub's deployments API while its deployment_status
-      # events are on (Project Settings → Git). Only vercel[bot]'s deployments and statuses
-      # count, and only at this project's own addresses, <project>-<id>-<team>.vercel.app, since
-      # the checks send that address Vercel's bypass secret.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
       - name: Wait for Vercel's preview of this commit
         id: wait
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          for _ in $(seq 60); do
-            id=$(gh api "repos/$GITHUB_REPOSITORY/deployments?sha=$SHA" --jq \
-              '[.[] | select(.creator.login == "vercel[bot]" and (.environment | startswith("Preview")))][0].id // empty')
-            if [ -n "$id" ]; then
-              # Newest first. A later deployment can mark a ready one inactive, so a success counts.
-              status=$(gh api "repos/$GITHUB_REPOSITORY/deployments/$id/statuses" --jq \
-                'map(select(.creator.login == "vercel[bot]"))
-                  | (map(select(.state == "success"))[0] // .[0] // {})
-                  | "\(.state // "pending") \(.environment_url // "")"')
-              state=${status%% *}
-              url=${status#* }
-              case "$state" in
-                success)
-                  if [[ ! "$url" =~ ^https://curio-[a-z0-9-]+-josh098900s-projects\.vercel\.app$ ]]; then
-                    echo "::error::Vercel's preview of $SHA isn't at one of this project's addresses."
-                    exit 1
-                  fi
-                  echo "Vercel's preview of $SHA is at $url."
-                  echo "url=$url" >> "$GITHUB_OUTPUT"
-                  exit 0
-                  ;;
-                failure | error)
-                  echo "::error::Vercel couldn't deploy the preview of $SHA."
-                  exit 1
-                  ;;
-              esac
-            fi
-            sleep 15
-          done
-          echo "::error::No Vercel preview of $SHA was ready within 15 minutes. Check that Vercel's deployment_status events are on (Project Settings → Git)."
-          exit 1
+        run: bash .github/scripts/wait-for-preview.sh
 
-  # In the smoke and Lighthouse jobs, only the sign-in step gets staging's `ci_preview` key and the
-  # bypass secret. It leaves Vercel's bypass cookie and the session on the runner, so the checks
-  # and their dependencies run with neither secret (spec §13.4), and the sign-out needs only the
-  # publishable key. The sign-out runs even when a check fails or the run is cancelled.
-  smoke:
-    name: Smoke tests and axe
+  # Only the sign-in step gets staging's `ci_preview` key, and only it and ZAP's scan, which runs
+  # first, get the bypass secret. Sign-in leaves Vercel's bypass cookie and the session on the
+  # runner, so the smoke tests, Lighthouse and their dependencies run with neither secret, and the
+  # sign-out needs only the publishable key. preview-workflow.test.ts keeps every step that names a
+  # secret before them. Each check runs even when one before it fails, and the sign-out runs even
+  # when a check fails or the run is cancelled.
+  checks:
+    name: ZAP, smoke tests and Lighthouse
     needs: preview
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 30
+    # One run at a time, across pull requests, signs in as the staging test account, so one run's
+    # sign-in can't spoil another's one-time code.
+    concurrency:
+      group: preview-test-account
+      cancel-in-progress: false
     # Nothing is deployed, so GitHub records no deployment.
     environment:
       name: staging
@@ -112,13 +89,9 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           persist-credentials: false
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version-file: .nvmrc
-          package-manager-cache: false
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter web exec playwright install --with-deps --only-shell chromium
+      - uses: ./.github/actions/setup
+      # The smoke tests use Playwright's headless shell; Lighthouse needs the full browser.
+      - run: pnpm --filter web exec playwright install --with-deps chromium
       - name: Sign in as the staging test account
         id: signin
         env:
@@ -129,207 +102,31 @@ jobs:
           VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
         run: pnpm --filter web test:preview --project sign-in --no-deps
       # The app's own session cookie, made by @supabase/ssr in a step of its own, which gets
-      # neither staging's ci_preview key nor the bypass secret (T13).
+      # neither staging's ci_preview key nor the bypass secret.
       - name: Give the browser the app's session cookie
+        id: cookie
         env:
           PREVIEW_URL: ${{ needs.preview.outputs.url }}
           SUPABASE_URL: ${{ vars.STAGING_SUPABASE_URL }}
           SUPABASE_PUBLISHABLE_KEY: ${{ vars.STAGING_SUPABASE_PUBLISHABLE_KEY }}
         run: pnpm --filter web test:preview --project app-cookie --no-deps
-      - name: Smoke tests and axe
-        env:
-          PREVIEW_URL: ${{ needs.preview.outputs.url }}
-        run: pnpm --filter web test:preview --project smoke --no-deps
-      - name: Sign out
-        if: ${{ always() && steps.signin.outcome != 'skipped' }}
-        env:
-          SUPABASE_URL: ${{ vars.STAGING_SUPABASE_URL }}
-          SUPABASE_PUBLISHABLE_KEY: ${{ vars.STAGING_SUPABASE_PUBLISHABLE_KEY }}
-        run: pnpm --filter web test:preview --project sign-out --no-deps
-
-  lighthouse:
-    name: Lighthouse budgets
-    needs: preview
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    environment:
-      name: staging
-      deployment: false
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ github.event.pull_request.head.sha }}
-          persist-credentials: false
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version-file: .nvmrc
-          package-manager-cache: false
-      - run: pnpm install --frozen-lockfile
-      # Lighthouse needs the full browser, in the new headless mode.
-      - run: pnpm --filter web exec playwright install --with-deps --no-shell chromium
-      - name: Sign in as the staging test account
-        id: signin
-        env:
-          PREVIEW_URL: ${{ needs.preview.outputs.url }}
-          SUPABASE_URL: ${{ vars.STAGING_SUPABASE_URL }}
-          SUPABASE_PUBLISHABLE_KEY: ${{ vars.STAGING_SUPABASE_PUBLISHABLE_KEY }}
-          SUPABASE_CI_KEY: ${{ secrets.STAGING_CI_KEY }}
-          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
-        run: pnpm --filter web test:preview --project sign-in --no-deps
-      # The app's own session cookie, made by @supabase/ssr in a step of its own, which gets
-      # neither staging's ci_preview key nor the bypass secret (T13).
-      - name: Give the browser the app's session cookie
-        env:
-          PREVIEW_URL: ${{ needs.preview.outputs.url }}
-          SUPABASE_URL: ${{ vars.STAGING_SUPABASE_URL }}
-          SUPABASE_PUBLISHABLE_KEY: ${{ vars.STAGING_SUPABASE_PUBLISHABLE_KEY }}
-        run: pnpm --filter web test:preview --project app-cookie --no-deps
-      - name: Lighthouse budgets
-        env:
-          PREVIEW_URL: ${{ needs.preview.outputs.url }}
-        run: pnpm --filter web test:preview --project budgets --no-deps
-      - name: Sign out
-        if: ${{ always() && steps.signin.outcome != 'skipped' }}
-        env:
-          SUPABASE_URL: ${{ vars.STAGING_SUPABASE_URL }}
-          SUPABASE_PUBLISHABLE_KEY: ${{ vars.STAGING_SUPABASE_PUBLISHABLE_KEY }}
-        run: pnpm --filter web test:preview --project sign-out --no-deps
-
-  zap:
-    name: ZAP baseline scan
-    needs: preview
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    environment:
-      name: staging
-      deployment: false
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ github.event.pull_request.head.sha }}
-          persist-credentials: false
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version-file: .nvmrc
-          package-manager-cache: false
-      - run: pnpm install --frozen-lockfile
-      # The sign-in makes no browser requests, so no browser is installed.
-      - name: Sign in as the staging test account
-        id: signin
-        env:
-          PREVIEW_URL: ${{ needs.preview.outputs.url }}
-          SUPABASE_URL: ${{ vars.STAGING_SUPABASE_URL }}
-          SUPABASE_PUBLISHABLE_KEY: ${{ vars.STAGING_SUPABASE_PUBLISHABLE_KEY }}
-          SUPABASE_CI_KEY: ${{ secrets.STAGING_CI_KEY }}
-          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
-        run: pnpm --filter web test:preview --project sign-in --no-deps
-      # The app's own session cookie, made by @supabase/ssr in a step of its own, which gets
-      # neither staging's ci_preview key nor the bypass secret (T13).
-      - name: Give the browser the app's session cookie
-        env:
-          PREVIEW_URL: ${{ needs.preview.outputs.url }}
-          SUPABASE_URL: ${{ vars.STAGING_SUPABASE_URL }}
-          SUPABASE_PUBLISHABLE_KEY: ${{ vars.STAGING_SUPABASE_PUBLISHABLE_KEY }}
-        run: pnpm --filter web test:preview --project app-cookie --no-deps
-      # A passive scan, which reports every alert. Alerts at FAIL_AT_RISK or above fail the check:
-      # 2 is medium, now that T14's security headers are in place (NF-SEC-01). ZAP sends
-      # the bypass secret and the session cookie only to the preview's host, and its report stays
-      # on the runner.
-      # The image is pinned, but ZAP updates its add-ons as it starts, which keeps its rules
-      # current. Dependabot can't see an image named in a script, so update the pin by hand.
-      - name: Scan the preview
+      - name: ZAP baseline scan
         env:
           PREVIEW_URL: ${{ needs.preview.outputs.url }}
           FAIL_AT_RISK: 2
           ZAP_AUTH_HEADER: x-vercel-protection-bypass
           ZAP_AUTH_HEADER_VALUE: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
-        run: |
-          export ZAP_AUTH_HEADER_SITE="${PREVIEW_URL#https://}"
-          # The bypass must work, or ZAP would scan Vercel's sign-in page and pass. The header is
-          # read from stdin, so the secret stays off the command line.
-          answer=$(printf 'x-vercel-protection-bypass: %s\n' "$ZAP_AUTH_HEADER_VALUE" |
-            curl -sS --max-time 20 -o /dev/null -w '%{http_code}' -H @- "$PREVIEW_URL")
-          if [ "$answer" != "200" ]; then
-            echo "::error::The preview didn't answer through Vercel's bypass (HTTP $answer)."
-            exit 1
-          fi
-          mkdir -m 777 zap
-          # ZAP scans signed in, with the app's session cookie from the sign-in step (T13). ZAP's
-          # own header setting carries only the bypass header, so the cookie goes through a
-          # replacer rule, which matches the preview's whole address and nothing else. The rule is
-          # read from a file in ZAP's working folder rather than the command line, each cookie
-          # value is masked in the log, and the file is deleted once the scan ends. ZAP matches the
-          # whole address against the pattern; the anchors make that plain. Java reads the file as
-          # properties, so the pattern uses [.] rather than a backslash.
-          state=apps/web/preview/.auth/state.json
-          session='[.cookies[] | select(.name | test("^sb-[a-z]{20}-auth-token([.][0-9]+)?$"))]'
-          while IFS= read -r value; do
-            echo "::add-mask::$value"
-          done < <(jq -r "$session | .[].value" "$state")
-          cookie=$(jq -r "$session | map(\"\\(.name)=\\(.value)\") | join(\"; \")" "$state")
-          if [ -z "$cookie" ]; then
-            echo "::error::The sign-in step left no session cookie."
-            exit 1
-          fi
-          host_pattern=${ZAP_AUTH_HEADER_SITE//./[.]}
-          (
-            umask 022
-            {
-              echo "replacer.full_list(0).description=The app's session"
-              echo "replacer.full_list(0).enabled=true"
-              echo "replacer.full_list(0).url=^https://${host_pattern}([/?#].*)?$"
-              echo "replacer.full_list(0).matchtype=REQ_HEADER"
-              echo "replacer.full_list(0).matchstr=Cookie"
-              echo "replacer.full_list(0).regex=false"
-              echo "replacer.full_list(0).replacement=$cookie"
-              # Signed in, the spider would otherwise submit the app's forms as the test account.
-              echo "spider.processform=false"
-              echo "spider.postform=false"
-            } > zap/session.conf
-          )
-          unset cookie
-          status=0
-          docker run --rm -v "$PWD/zap:/zap/wrk:rw" -e ZAP_AUTH_HEADER -e ZAP_AUTH_HEADER_VALUE -e ZAP_AUTH_HEADER_SITE \
-            ghcr.io/zaproxy/zaproxy:2.17.0@sha256:9624669db72f54d86c4b46a7064518bd9bf79d8c61a4c31befa9923489f328af \
-            zap-baseline.py -t "$PREVIEW_URL" -J report.json -I -z "-configfile /zap/wrk/session.conf" || status=$?
-          rm -f zap/session.conf
-          if [ ! -s zap/report.json ]; then
-            echo "::error::ZAP didn't finish the scan (exit code $status)."
-            exit 1
-          fi
-          # The report must cover the preview, and nowhere a redirect led.
-          if ! jq -e --arg host "$ZAP_AUTH_HEADER_SITE" \
-              '[.site[]?."@host"] | length > 0 and all(. == $host)' zap/report.json > /dev/null; then
-            echo "::error::ZAP's report doesn't cover the preview alone."
-            exit 1
-          fi
-          {
-            echo "### ZAP baseline scan"
-            echo
-            echo "| Risk (confidence) | Alert | Instances |"
-            echo "| --- | --- | --- |"
-            jq -r '.site[]?.alerts[]? | "| \(.riskdesc) | \(.alert) | \(.count) |"' zap/report.json
-          } >> "$GITHUB_STEP_SUMMARY"
-          # One alert is accepted, and only where every instance is a static file (decided on 15
-          # November, T14): Cross-Domain Misconfiguration [10098], for the Access-Control-Allow-Origin: *
-          # Vercel sends with /_next/static/, public files fetched without credentials. Anywhere else
-          # it fails the check like any other, as it does if the report doesn't list every instance.
-          failing=$(jq --argjson at "$FAIL_AT_RISK" --arg static "^https://${ZAP_AUTH_HEADER_SITE//./[.]}/_next/static/" \
-            '[.site[]?.alerts[]? | select((.riskcode | tonumber) >= $at)
-              | select(.pluginid != "10098"
-                  or ((.count | tonumber) != (.instances | length))
-                  or ([.instances[]?.uri | test($static)] | length == 0 or (all | not)))] | length' zap/report.json)
-          if [ "$failing" -gt 0 ]; then
-            echo "::error::ZAP raised $failing kinds of alert at risk $FAIL_AT_RISK or above. The run's summary lists them."
-            exit 1
-          fi
-          if [ "$status" -ne 0 ]; then
-            echo "::error::ZAP stopped with exit code $status."
-            exit 1
-          fi
-          echo "ZAP raised no alert at risk $FAIL_AT_RISK or above."
+        run: bash .github/scripts/zap-scan.sh
+      - name: Smoke tests and axe
+        if: ${{ !cancelled() && steps.cookie.outcome == 'success' }}
+        env:
+          PREVIEW_URL: ${{ needs.preview.outputs.url }}
+        run: pnpm --filter web test:preview --project smoke --no-deps
+      - name: Lighthouse budgets
+        if: ${{ !cancelled() && steps.cookie.outcome == 'success' }}
+        env:
+          PREVIEW_URL: ${{ needs.preview.outputs.url }}
+        run: pnpm --filter web test:preview --project budgets --no-deps
       - name: Sign out
         if: ${{ always() && steps.signin.outcome != 'skipped' }}
         env:

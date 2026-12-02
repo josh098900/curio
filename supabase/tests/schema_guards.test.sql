@@ -1,5 +1,4 @@
--- Schema guards: the fitness functions that read the system catalogue (test specification
--- §3.1, spec §14.2). They cover the schemas Curio's migrations own, public and private.
+-- Schema guards: the fitness functions that read the system catalogue. They cover the schemas Curio's migrations own, public and private.
 begin;
 create extension if not exists pgtap with schema extensions;
 select plan(16);
@@ -8,7 +7,7 @@ select plan(16);
 -- functions, and the private functions that RLS policies, views and caller-rights SQL functions
 -- call. Those run as the caller, so authenticated needs the right to run them, but it still
 -- can't call them, because it can't use the private schema (DB-SCH-04). Anon runs only
--- public.health(), which reads nothing and returns true for the health check (spec §9, §14.3).
+-- public.health(), which reads nothing and returns true for the health check.
 create temporary table allow_list (signature text primary key);
 
 insert into allow_list (signature) values

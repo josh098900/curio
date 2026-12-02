@@ -78,6 +78,7 @@ PROD_HOOK = os.path.join(HOOKS, "block_production.py")
 empty = os.path.join(SCRATCH_REAL, "hooktest_empty", "hooks")
 os.makedirs(empty)
 shutil.copy(PROD_HOOK, empty)
+shutil.copy(os.path.join(HOOKS, "shell_text.py"), empty)
 with open(os.path.join(empty, "production-targets.txt"), "w") as f:
     f.write("# nothing listed yet\n")
 PROD = os.path.join(empty, "block_production.py")
@@ -150,6 +151,10 @@ for cmd, expect in [
     ("supabase db push --db-url 'postgresql://u@[1.2.3.4]:5432/postgres'", 2),
     ("bash <<'EOF'\nsupabase db push --remote\nEOF", 2), ("echo \"$(pnpm supabase db push --remote)\"", 2),
     ("echo \"`supabase db push --remote`\"", 2), ("fish -c 'supabase db push --remote'", 2),
+    # A here-string isn't a here-document, and a quoted << or a pipe to a shell hides nothing
+    ("cat <<<'x'\nsupabase db push --linked", 2), ("echo '<<X'\nsupabase db push --linked\nX", 2),
+    ("cat <<'EOF' | sh\nsupabase db push --remote\nEOF", 2),
+    ("git commit -m \"$(cat <<'EOF'\nRuns supabase db push on staging\nEOF\n)\"", 0),
     # Everyday commands that must stay allowed
     ("find supabase -name '*.sql'", 0), ("fd . supabase -e sql", 0), ("pnpm ls supabase --depth 0", 0),
     ("pnpm add supabase -D --filter web", 0), ("pnpm add -D supabase@latest -E", 0),
@@ -165,6 +170,7 @@ PRODREF, STAGEREF = "prodrefaaaaaaaaaaaaa", "stagerefbbbbbbbbbbbb"
 sandbox = os.path.join(SCRATCH_REAL, "hooktest_prod")
 os.makedirs(os.path.join(sandbox, "hooks"))
 shutil.copy(PROD_HOOK, os.path.join(sandbox, "hooks", "block_production.py"))
+shutil.copy(os.path.join(HOOKS, "shell_text.py"), os.path.join(sandbox, "hooks"))
 with open(os.path.join(sandbox, "hooks", "production-targets.txt"), "w") as f:
     f.write(f"# test\n{PRODREF}\ncurio.example\n")
 PROD2 = os.path.join(sandbox, "hooks", "block_production.py")
@@ -235,6 +241,13 @@ for target in listed:
     print(f"  {'ok  ' if shaped else 'FAIL'} [shape] {target!r} is a project ref or a domain")
     check(f"the real hook blocks a command naming {target}", PROD_HOOK, bash(f"echo {target}"), 2)
 
+# Without the shared shell_text.py beside them, both guards block everything rather than miss one.
+alone = os.path.join(SCRATCH_REAL, "hooktest_alone")
+os.makedirs(alone)
+for hook in ("block_production.py", "protect_applied_migrations.py"):
+    shutil.copy(os.path.join(HOOKS, hook), alone)
+    check(f"{hook} without shell_text.py blocks", os.path.join(alone, hook), bash("ls"), 2)
+
 # ---------------------------------------------------------------- migrations
 MIG = os.path.join(HOOKS, "protect_applied_migrations.py")
 print("protect_applied_migrations.py")
@@ -283,6 +296,23 @@ for cmd, expect in [
     ("cd supabase/migrations && rm .gitkeep", 0), ("rm backups/20261109000000_init.sql", 0),
     ("cd supabase && rm migrations/20261109000000_init.sql", 2), ("cd \"$DIR\" && rm 20261109000000_init.sql", 2),
     ("rm ./supabase/migrations/../migrations/20261109000000_init.sql", 2),
+    # A here-document is data for the command reading it, unless a shell runs it
+    ("python3 - <<'EOF'\nprint('the migrations folder, **supabase/migrations/x**')\nEOF", 0),
+    ("cat > notes.md <<EOF\n- **Database** (supabase/migrations/20261109000000_init.sql)\nrm migrations\nEOF", 0),
+    ("cat > supabase/migrations/20261109000000_init.sql <<'EOF'\nx\nEOF", 2),
+    ("bash <<'EOF'\nrm supabase/migrations/20261109000000_init.sql\nEOF", 2),
+    ("sh -s <<-EOF\n\trm supabase/migrations/20261109000000_init.sql\n\tEOF", 2),
+    ("python3 - <<'EOF'\nx\nEOF\nrm supabase/migrations/20261109000000_init.sql", 2),
+    ("cat <<<'migrations' && rm supabase/migrations/20261109000000_init.sql", 2),
+    ("cd /x && python3 -I - <<'EOF'\nthe migrations folder\nEOF\ngrep a b", 0),
+    # ...and only then: a quoted <<, a pipe or shell anywhere, or a script it writes and runs
+    ("echo '<<EOF'\nrm supabase/migrations/20261109000000_init.sql", 2),
+    ("cat <<'EOF' | bash\nrm supabase/migrations/20261109000000_init.sql\nEOF", 2),
+    ("<<'EOF' bash\nrm supabase/migrations/20261109000000_init.sql\nEOF", 2),
+    (". /dev/stdin <<'EOF'\nrm supabase/migrations/20261109000000_init.sql\nEOF", 2),
+    ("sudo -s <<'EOF'\nrm supabase/migrations/20261109000000_init.sql\nEOF", 2),
+    ("cat > /tmp/x.sh <<'EOF'\nrm supabase/migrations/20261109000000_init.sql\nEOF\nbash /tmp/x.sh", 2),
+    ("cat > x.sh <<'EOF'\nrm supabase/migrations/20261109000000_init.sql\nEOF\n./x.sh", 2),
 ]:
     check(f"Bash: {cmd[:60]!r}", MIG, bash(cmd, repo), expect)
 print("protect_applied_migrations.py, on an unmerged feature branch")

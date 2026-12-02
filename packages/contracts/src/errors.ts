@@ -1,4 +1,4 @@
-// The error contract both clients share (spec §14.4, D22). The database raises these codes
+// The error contract both clients share. The database raises these codes
 // through private.raise_error, and the Edge Functions return them the same way: the code as the
 // message, its HTTP status, and field errors in details. UT-ERR-01 checks this list against
 // raise_error, so neither side can gain a code alone.

@@ -8,7 +8,7 @@ import styles from "./ProfileMenu.module.css";
 import { SignOutButton } from "./SignOutButton";
 
 /**
- * Desktop's profile menu (brief §4): the person's photo and name, opening their profile and Sign
+ * Desktop's profile menu: the person's photo and name, opening their profile and Sign
  * out. A disclosure button, which Escape and a click elsewhere close. `signOut` is the auth
  * feature's action, which the app's frame passes in, since shared code imports no feature.
  */

@@ -7,14 +7,14 @@ import { ProfilePage } from "@/features/profile/ProfilePage";
 import styles from "@/features/profile/ProfilePage.module.css";
 import { requireMyProfile } from "@/server/profile";
 import { signedInAddress } from "@/server/session";
-import { onboardingPath, safeNextPath } from "@/shared/navigation";
+import { onboardingPath, safeNextPath, withNext } from "@/shared/navigation";
 import { SignOutButton } from "@/shared/shell/SignOutButton";
 
 export const metadata: Metadata = { title: "About you" };
 
 /**
  * S07, onboarding's first step (FR-ACC-03). It names the account before anything is saved, with a
- * way out: a forwarded sign-in link could have signed in someone else (T17's reviews).
+ * way out: a forwarded sign-in link could have signed in someone else (T17).
  */
 export default async function AboutYou({
   searchParams,
@@ -39,11 +39,7 @@ export default async function AboutYou({
         countries={countries()}
         languages={languageList()}
         submitLabel="Continue"
-        next={
-          next
-            ? `/onboarding/terms?next=${encodeURIComponent(next)}`
-            : "/onboarding/terms"
-        }
+        next={withNext("/onboarding/terms", next)}
       />
     </ProfilePage>
   );

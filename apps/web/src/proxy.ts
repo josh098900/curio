@@ -16,7 +16,7 @@ import {
 
 /**
  * Refreshes the session cookie, sets the Content Security Policy and gives the request an id, and
- * nothing else (spec §13.2, §14.3, WEB-ACT-11 and WEB-ACT-12). It never allows, redirects or blocks a request: CVE-2025-29927
+ * nothing else (WEB-ACT-11 and WEB-ACT-12). It never allows, redirects or blocks a request: CVE-2025-29927
  * showed a proxy can be skipped entirely, so every page, server action and route handler checks
  * the user itself. Server components can't write cookies, so this is where an expiring session is
  * refreshed before a page renders. The CSP's nonce must be new for each request, and Next stamps it
@@ -58,8 +58,7 @@ type Refreshed = {
  * Refreshes an expiring session, writing the new cookies into the request for the page. The answer
  * isn't used, and a failure, even settings that won't make a client, changes nothing: who's signed
  * in is decided by the page or action that runs next. A token holdsForeignToken() refuses is left
- * alone without asking Auth; one shaped like an expiring ES256 session still costs a refresh call
- * (spec §13.8).
+ * alone without asking Auth; one shaped like an expiring ES256 session still costs a refresh call.
  */
 async function refreshSession(
   request: NextRequest,
@@ -86,7 +85,7 @@ async function refreshSession(
         },
       },
     });
-    // A refresh and its retries get 15 seconds in all, then the page goes on (spec §14.4).
+    // A refresh and its retries get 15 seconds in all, then the page goes on.
     await withinSupabaseTimeout(supabase.auth.getClaims());
   } catch {}
   return refreshed;
@@ -95,7 +94,7 @@ async function refreshSession(
 // Only Next's own static files and image route skip the proxy: they carry no session and need no
 // CSP, and next.config.ts gives them the fixed headers. Everything else runs it, files named like
 // images included, because a path the app doesn't know is answered with an HTML page, which needs
-// the CSP (T14's security review). A file added to public/ later is excluded by its exact name.
+// the CSP (T14). A file added to public/ later is excluded by its exact name.
 export const config = {
   matcher: ["/((?!_next/static/|_next/image$).*)"],
 };

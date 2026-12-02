@@ -11,6 +11,7 @@ Read these with spec §8.5, §9, §11 (interface contracts), §13, §14.4 and §
 
 - Every change is a new file made with `pnpm supabase migration new <name>`. A migration counts as applied once it's merged into `main`: from then on, never edit, rename or delete it (a hook enforces this). Fix forward with a new migration. One committed only on an unmerged branch can still change.
 - Never change a database by hand, through the dashboard or with remote CLI commands outside a task that says so. CI applies migrations to staging, and to production after approval.
+- Each migration must work with the app that's live when it lands. The deploy migrates first and ships the new app after, and a pull request's preview runs against staging before its migration reaches it, so for a while the old app runs on the new schema and the new app on the old one. Add before you take away: a column, function, parameter or policy the live app uses is removed or renamed only in a later migration, once no deployed code needs it.
 - Keep the first migration's revokes: Postgres's default `execute` privilege on functions, and Supabase's default grants of new functions, tables and sequences in `public`.
 - If a change needs a table, column, value or index the data dictionary doesn't list, stop and ask. The dictionary changes first.
 
@@ -67,6 +68,10 @@ The data dictionary's conventions, which are applied everywhere:
 - Send no CORS headers: only Curio's server, the iOS app, Stripe and pg_net call these functions, never a browser.
 - Errors to the web and iOS apps use the codes and HTTP statuses in §14.4, in the same JSON body as a database error (the code as `message`, field errors in `details`), built by one helper in `_shared` (UT-ERR-05). A Stripe or Resend failure becomes `UNAVAILABLE`; never pass a provider's error through. `stripe-webhook` answers Stripe with 200 or 400 only.
 - Logs are structured JSON with the request id, and contain no names, email addresses, locations or message text.
+
+## Comments
+
+- Comments, in tests and functions alike, never cite the git-ignored docs: no spec sections, open questions, differences, decision or ADR numbers, or dates. The repo is public and the docs aren't, so say the reason itself. Applied migrations keep theirs, since they never change. Test IDs, requirement IDs and task IDs are fine.
 
 ## Tests (`supabase/tests`)
 

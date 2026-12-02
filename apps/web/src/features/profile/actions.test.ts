@@ -133,7 +133,7 @@ describe("completeOnboarding", () => {
       displayName: "Ana",
       over18: true,
       acceptsTerms: false,
-      termsVersion: "2026-12-01",
+      termsVersion: "1",
     });
     expect(result).toMatchObject({
       ok: false,
@@ -154,7 +154,7 @@ describe("completeOnboarding", () => {
         displayName: "Ana",
         over18: true,
         acceptsTerms: true,
-        termsVersion: "2026-12-01",
+        termsVersion: "1",
         next,
       });
       expect(redirect).toBe(target);
@@ -162,7 +162,7 @@ describe("completeOnboarding", () => {
         display_name: "Ana",
         over_18: true,
         accepts_terms: true,
-        terms_version: "2026-12-01",
+        terms_version: "1",
       });
     },
   );

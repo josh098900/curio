@@ -161,7 +161,7 @@ test("DB-SCH-10 a password given through Auth's signup never signs anyone in", a
   expect((await signIn.json()).error_code).toBe("invalid_credentials");
 });
 
-// The accessibility budget (spec §14.2, NFR-ACS-01) on S02, S03 and S04, in both themes.
+// The accessibility budget (NFR-ACS-01) on S02, S03 and S04, in both themes.
 for (const colorScheme of ["light", "dark"] as const) {
   test(`axe finds no critical or serious issues on S02, S03 and S04 (${colorScheme})`, async ({
     page,

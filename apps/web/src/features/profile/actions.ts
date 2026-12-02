@@ -1,7 +1,7 @@
 "use server";
 
 // The profile's actions (T18; S07, S08 and S32). Each makes one call, and the database checks
-// everything again (spec §11).
+// everything again.
 import {
   checkBio,
   checkCountry,

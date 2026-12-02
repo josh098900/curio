@@ -4,7 +4,7 @@ import { Link } from "@/shared/ui/Link";
 import styles from "./ProfilePage.module.css";
 
 /**
- * S07, S08 and S32, drawn without the tab bar (brief §9): a way back, the step and its progress
+ * S07, S08 and S32, drawn without the tab bar: a way back, the step and its progress
  * bar during onboarding, the heading and a line under it, then the form, whose button sits at the
  * foot of the screen.
  */
