@@ -1,5 +1,5 @@
 // @vitest-environment node
-// The import-boundary fitness function's own rules (spec §14.2).
+// The import-boundary fitness function's own rules, and Curio's own (eslint-rules.mjs).
 import path from "node:path";
 import { ESLint } from "eslint";
 import { describe, expect, it } from "vitest";
@@ -88,13 +88,13 @@ describe("import boundaries", () => {
         'export const load = () => import("@supabase/supabase-js");\n',
         "src/features/demo/lazy.ts",
       ),
-    ).toContain("no-restricted-syntax");
+    ).toContain("curio/data-access-imports");
     expect(
       await rulesBroken(
         "export const load = () => import(`@supabase/supabase-js`);\n",
         "src/features/demo/lazy.ts",
       ),
-    ).toContain("no-restricted-syntax");
+    ).toContain("curio/data-access-imports");
     expect(
       await rulesBroken(
         `import "server-only";\n${code}`,
@@ -141,7 +141,7 @@ describe("import boundaries", () => {
       ],
     ])
       expect(await rulesBroken(code, filePath), filePath).toContain(
-        "no-restricted-syntax",
+        "curio/data-access-imports",
       );
     expect(
       await rulesBroken(
@@ -172,55 +172,55 @@ describe("UT-VAL-13 HTML or a script tag in any text field", () => {
       "raw HTML spread from an object",
       "src/features/demo/bio.tsx",
       "export const Bio = ({ bio }: { bio: string }) => <p {...{ dangerouslySetInnerHTML: { __html: bio } }} />;\n",
-      "no-restricted-syntax",
+      "curio/no-raw-html",
     ],
     [
       "raw HTML through createElement",
       "src/features/demo/bio.ts",
       'import { createElement } from "react";\nexport const bio = (text: string) => createElement("p", { dangerouslySetInnerHTML: { __html: text } });\n',
-      "no-restricted-syntax",
+      "curio/no-raw-html",
     ],
     [
       "a frame's srcDoc",
       "src/features/demo/frame.tsx",
       'export const Frame = ({ html }: { html: string }) => <iframe title="x" srcDoc={html} />;\n',
-      "no-restricted-syntax",
+      "curio/no-raw-html",
     ],
     [
       "innerHTML",
       "src/features/demo/dom.ts",
       "export const show = (el: HTMLElement, text: string) => { el.innerHTML = text; };\n",
-      "no-restricted-syntax",
+      "curio/no-raw-html",
     ],
     [
       "outerHTML",
       "src/features/demo/dom.ts",
       "export const show = (el: HTMLElement, text: string) => { el.outerHTML = text; };\n",
-      "no-restricted-syntax",
+      "curio/no-raw-html",
     ],
     [
       "insertAdjacentHTML",
       "src/features/demo/dom.ts",
       'export const show = (el: HTMLElement, text: string) => el.insertAdjacentHTML("beforeend", text);\n',
-      "no-restricted-syntax",
+      "curio/no-raw-html",
     ],
     [
       "Mapbox's popup HTML",
       "src/features/demo/map.ts",
       "export const show = (popup: { setHTML(html: string): void }, text: string) => popup.setHTML(text);\n",
-      "no-restricted-syntax",
+      "curio/no-raw-html",
     ],
     [
       "document.write",
       "src/features/demo/dom.ts",
       "export const show = (text: string) => document.write(text);\n",
-      "no-restricted-syntax",
+      "curio/no-raw-html",
     ],
     [
       "createContextualFragment",
       "src/features/demo/dom.ts",
       "export const show = (range: Range, text: string) => range.createContextualFragment(text);\n",
-      "no-restricted-syntax",
+      "curio/no-raw-html",
     ],
     [
       "eval",
@@ -244,13 +244,13 @@ describe("UT-VAL-13 HTML or a script tag in any text field", () => {
       "raw HTML in a feature's actions file",
       "src/features/demo/actions.ts",
       '"use server";\nexport async function show(el: HTMLElement, text: string) { el.innerHTML = text; }\n',
-      "no-restricted-syntax",
+      "curio/no-raw-html",
     ],
     [
       "raw HTML in server code",
       "src/server/page.ts",
       'import "server-only";\nexport const show = (el: HTMLElement, text: string) => { el.innerHTML = text; };\n',
-      "no-restricted-syntax",
+      "curio/no-raw-html",
     ],
   ];
 
@@ -266,7 +266,7 @@ describe("UT-VAL-13 HTML or a script tag in any text field", () => {
       "export const Bio = ({ bio }: { bio: string }) => <p>{bio}</p>;\n",
       "src/features/demo/bio.tsx",
     );
-    for (const rule of ["react/no-danger", "no-restricted-syntax"]) {
+    for (const rule of ["react/no-danger", "curio/no-raw-html"]) {
       expect(broken).not.toContain(rule);
     }
   });
@@ -304,7 +304,9 @@ describe("no inline styles, which the CSP refuses", () => {
       "export const Box = () => <div style={{ padding: 4 }} />;\n",
     ],
   ])("refused in %s", async (filePath, code) => {
-    expect(await rulesBroken(code, filePath)).toContain("no-restricted-syntax");
+    expect(await rulesBroken(code, filePath)).toContain(
+      "curio/no-inline-style",
+    );
   });
 
   it("a class is fine", async () => {
@@ -313,7 +315,7 @@ describe("no inline styles, which the CSP refuses", () => {
         'export const Box = () => <div className="box" />;\n',
         "src/shared/ui/Box.tsx",
       ),
-    ).not.toContain("no-restricted-syntax");
+    ).not.toContain("curio/no-inline-style");
   });
 });
 
@@ -326,18 +328,20 @@ describe("the shared fakes in test/ are for tests alone", () => {
     "src/features/demo/queries.ts",
     "src/proxy.ts",
   ])("refused in %s", async (filePath) => {
-    expect(await rulesBroken(code, filePath)).toContain("no-restricted-syntax");
+    expect(await rulesBroken(code, filePath)).toContain(
+      "curio/no-test-support",
+    );
   });
 
   it("a test may use them", async () => {
     expect(await rulesBroken(code, "src/server/user.test.ts")).not.toContain(
-      "no-restricted-syntax",
+      "curio/no-test-support",
     );
   });
 });
 
 describe("WEB-ACT-03 the server code never calls getSession()", () => {
-  // getSession() reads the cookie without verifying it (spec §13.2), however it's reached.
+  // getSession() reads the cookie without verifying it, however it's reached.
   const refused: [string, string, string][] = [
     [
       "a call in the data access layer",
@@ -397,7 +401,7 @@ describe("WEB-ACT-03 the server code never calls getSession()", () => {
   ];
 
   it.each(refused)("WEB-ACT-03 refused: %s", async (_, filePath, code) => {
-    expect(await rulesBroken(code, filePath)).toContain("no-restricted-syntax");
+    expect(await rulesBroken(code, filePath)).toContain("curio/no-get-session");
   });
 
   it("WEB-ACT-03 getClaims() is fine", async () => {
@@ -406,7 +410,7 @@ describe("WEB-ACT-03 the server code never calls getSession()", () => {
         'import "server-only";\nexport const user = (supabase: any) => supabase.auth.getClaims();\n',
         "src/server/user.ts",
       ),
-    ).not.toContain("no-restricted-syntax");
+    ).not.toContain("curio/no-get-session");
   });
 });
 
@@ -451,7 +455,9 @@ describe('"use server" only starts a feature\'s actions.ts', () => {
   ];
 
   it.each(refused)("refused: %s", async (_, filePath, code) => {
-    expect(await rulesBroken(code, filePath)).toContain("no-restricted-syntax");
+    expect(await rulesBroken(code, filePath)).toContain(
+      "curio/use-server-placement",
+    );
   });
 
   it("the first line of a feature's actions.ts is fine", async () => {
@@ -460,6 +466,6 @@ describe('"use server" only starts a feature\'s actions.ts', () => {
         '"use server";\nexport async function save() {}\n',
         "src/features/demo/actions.ts",
       ),
-    ).not.toContain("no-restricted-syntax");
+    ).not.toContain("curio/use-server-placement");
   });
 });

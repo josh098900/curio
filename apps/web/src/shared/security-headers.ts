@@ -1,15 +1,15 @@
-// The web app's security headers, from one place (spec §13.5, WEB-ACT-12). src/proxy.ts sends
+// The web app's security headers, from one place (WEB-ACT-12). src/proxy.ts sends
 // the Content Security Policy, which carries a fresh nonce for each request; next.config.ts sends
 // the fixed headers on every path, static files included. Adding an origin is a decision, so ask
 // (.claude/rules/web.md).
 import { isLocalStack } from "./supabase-settings";
 
-/** Stripe.js, which shows the ID check in a modal on Curio's own page (D25). */
+/** Stripe.js, which shows the ID check in a modal on Curio's own page. */
 const STRIPE_JS = "https://js.stripe.com";
 const STRIPE_API = "https://api.stripe.com";
 /** Cloudflare Turnstile, on sign-in (T17). */
 const TURNSTILE = "https://challenges.cloudflare.com";
-/** Mapbox GL JS, in a classic 2D style, which needs no WebAssembly (§13.5 A02). */
+/** Mapbox GL JS, in a classic 2D style, which needs no WebAssembly (OWASP A02). */
 const MAPBOX = ["https://api.mapbox.com", "https://events.mapbox.com"];
 
 export type CspSettings = {
@@ -48,7 +48,7 @@ function originOf(url: string | undefined): string | null {
 
 /**
  * The Content Security Policy for one response. Scripts and styles run only with the nonce, or
- * when a script that has it loads them ('strict-dynamic'), so injected markup can't run (§13.5
+ * when a script that has it loads them ('strict-dynamic'), so injected markup can't run (OWASP
  * A05). Each other directive names only the origins Curio uses. 'unsafe-eval' is never allowed,
  * except under `next dev`, which needs it.
  */
@@ -98,9 +98,9 @@ export function contentSecurityPolicy(
 }
 
 /**
- * The headers every response carries, pages and static files alike (§13.5 A02 and A04, NFR-SEC-06):
+ * The headers every response carries, pages and static files alike (OWASP A02 and A04, NFR-SEC-06):
  * HTTPS only for two years; no guessing content types; only the origin sent to other sites, which
- * Mapbox's URL-restricted token needs (§13.3); never framed, for older browsers that ignore
+ * Mapbox's URL-restricted token needs; never framed, for older browsers that ignore
  * frame-ancestors; no handle on Curio's window for a site that opens it; and the camera only for
  * Stripe's ID check, the location only for Curio itself
  * (S15's "Use my location"), and the rest off.
@@ -114,7 +114,7 @@ export const FIXED_HEADERS: readonly { key: string; value: string }[] = [
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   { key: "X-Frame-Options", value: "DENY" },
   // Another site that opens Curio in a pop-up gets no handle on it, so it can't count the page's
-  // frames to learn whether this browser has used Curio (T15's security review).
+  // frames to learn whether this browser has used Curio (T15).
   { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
   {
     key: "Permissions-Policy",

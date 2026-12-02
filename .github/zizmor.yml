@@ -1,0 +1,7 @@
+# zizmor's settings (ci.yml's workflow lint).
+rules:
+  # zizmor prefers GitHub's newer `uses: $/.github/actions/setup` for this repo's own actions, but
+  # actionlint (1.7.12) refuses that form, so the workflows keep `./`. Turn this back on once
+  # actionlint accepts it.
+  self-repository:
+    disable: true

@@ -1,4 +1,5 @@
 import { IconBrandApple, IconBrandGoogle } from "@tabler/icons-react";
+import { withNext } from "@/shared/navigation";
 import { ButtonLink } from "@/shared/ui/Button";
 
 /**
@@ -7,7 +8,6 @@ import { ButtonLink } from "@/shared/ui/Button";
  * form, which the CSP's form-action 'self' would stop at the redirect.
  */
 export function SignInButtons({ next }: { next: string | null }) {
-  const query = next ? `?next=${encodeURIComponent(next)}` : "";
   return (
     <>
       <ButtonLink
@@ -15,7 +15,7 @@ export function SignInButtons({ next }: { next: string | null }) {
         wide
         reload
         icon={<IconBrandGoogle aria-hidden="true" />}
-        href={`/auth/google${query}`}
+        href={withNext("/auth/google", next)}
       >
         Continue with Google
       </ButtonLink>
@@ -25,7 +25,7 @@ export function SignInButtons({ next }: { next: string | null }) {
           wide
           reload
           icon={<IconBrandApple aria-hidden="true" />}
-          href={`/auth/apple${query}`}
+          href={withNext("/auth/apple", next)}
         >
           Continue with Apple
         </ButtonLink>

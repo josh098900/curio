@@ -1,0 +1,51 @@
+name: Set up the workspace
+description: >-
+  pnpm, Node from .nvmrc and a frozen-lockfile install, with no package cache. One that a
+  dependency running in another job could rewrite would reach the deploy jobs, which hold the
+  database URLs. Deno and the local stack's signing-key file when a job asks for them.
+
+inputs:
+  install:
+    description: Install the packages. The dependency audit reads only the lockfile.
+    default: "true"
+  filter:
+    description: Install only this workspace package, such as `curio` for the root's Supabase CLI.
+    default: ""
+  deno:
+    description: Also set up Deno, for the Edge Functions' checks.
+    default: "false"
+  signing-key:
+    description: >-
+      `none`; `empty`, the file supabase/config.toml names, which the CLI reads and db push never
+      uses; or `generate`, a fresh ES256 key for a local stack, as the hosted projects sign with.
+      The file is git-ignored and never committed.
+    default: none
+
+runs:
+  using: composite
+  steps:
+    - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+    - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      with:
+        node-version-file: .nvmrc
+        package-manager-cache: false
+    - if: inputs.deno == 'true'
+      uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2.0.5
+      with:
+        deno-version: 2.9.8
+    - name: Install from the lockfile
+      if: inputs.install == 'true'
+      shell: bash
+      env:
+        FILTER: ${{ inputs.filter }}
+      run: pnpm install --frozen-lockfile ${FILTER:+--filter "$FILTER"}
+    - name: The config's signing-key file
+      if: inputs.signing-key != 'none'
+      shell: bash
+      env:
+        SIGNING_KEY: ${{ inputs.signing-key }}
+      run: |
+        echo '[]' > supabase/signing_keys.json
+        if [ "$SIGNING_KEY" = generate ]; then
+          pnpm supabase gen signing-key --algorithm ES256 --append
+        fi

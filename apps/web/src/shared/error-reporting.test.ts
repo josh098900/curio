@@ -1,5 +1,5 @@
 // UT-ERR-02's last step: whatever an error report gathers, only what's needed to find the fault
-// reaches Sentry (spec §14.3, NFR-OBS-01).
+// reaches Sentry (NFR-OBS-01).
 import type { ErrorEvent } from "@sentry/nextjs";
 import { describe, expect, it } from "vitest";
 import { REQUEST_ID } from "../../test/fake-sentry";

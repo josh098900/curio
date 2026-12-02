@@ -8,6 +8,7 @@ import {
   safeNextPath,
   SIGN_IN_PATH,
   SIGNED_OUT_PATH,
+  withNext,
 } from "@/shared/navigation";
 import {
   holdsForeignToken,
@@ -26,14 +27,14 @@ export type SessionCheck =
   | { unavailable: true };
 
 /**
- * Who the session cookie belongs to, verified (spec §13.2). getClaims() checks the access token's
+ * Who the session cookie belongs to, verified. getClaims() checks the access token's
  * signature against the project's published keys, refreshing an expiring session first, so a
  * forged or tampered cookie, or one whose refresh token has expired or been revoked, counts as
  * signed out (WEB-ACT-02). getSession() would read the cookie without checking it, so it's never
  * called (WEB-ACT-03).
  *
  * A token stays valid until it expires, so a session signed out on another device keeps working
- * until then (spec §13.8). Suspension and deletion don't rely on ending sessions: the functions
+ * until then. Suspension and deletion don't rely on ending sessions: the functions
  * that act, and the access rules, check the account's status in the database.
  */
 export async function checkSession(
@@ -41,12 +42,12 @@ export async function checkSession(
 ): Promise<SessionCheck> {
   if (holdsForeignToken((await cookies()).getAll())) return { signedOut: true };
   try {
-    // A refresh and its retries get 15 seconds in all (spec §14.4).
+    // A refresh and its retries get 15 seconds in all.
     const answer = await withinSupabaseTimeout(supabase.auth.getClaims());
     if (answer === TIMED_OUT) return { unavailable: true };
     const { data, error } = answer;
     // Auth couldn't be reached, or is refusing refreshes because too many arrived from the web
-    // server's address (spec §13.8): neither is the same as being signed out.
+    // server's address: neither is the same as being signed out.
     if (error && (isAuthRetryableFetchError(error) || error.status === 429))
       return { unavailable: true };
     const claims = data?.claims;
@@ -88,7 +89,7 @@ const checkedSession = cache(async () => checkSession(await createSupabase()));
 
 /**
  * The address the signed-in person's session belongs to, from its verified claims, never a URL:
- * S07 names it, since a forwarded sign-in link could have signed in someone else (T17's reviews).
+ * S07 names it, since a forwarded sign-in link could have signed in someone else (T17).
  */
 export async function signedInAddress(): Promise<string | null> {
   const session = await checkedSession();
@@ -96,7 +97,7 @@ export async function signedInAddress(): Promise<string | null> {
 }
 
 /**
- * AuthGuard (spec §11, shared foundation; open question 9): a page only signed-in people may see
+ * AuthGuard: a page only signed-in people may see
  * calls this with its own path. It returns the user, or sends the person away and never returns:
  * to S56 "You've been signed out" if they came with a session that no longer works, and straight
  * to sign-in if they came with none. Either way, `next` brings them back, if it's a path on
@@ -124,7 +125,7 @@ export async function cameWithSession(): Promise<boolean> {
  * if it's a path on Curio itself. Pages use it through requireUser(), and actions directly.
  */
 export function sendToSignIn(path: string | null, hadSession: boolean): never {
-  const next = safeNextPath(path);
-  const query = next ? `?next=${encodeURIComponent(next)}` : "";
-  redirect(`${hadSession ? SIGNED_OUT_PATH : SIGN_IN_PATH}${query}`);
+  redirect(
+    withNext(hadSession ? SIGNED_OUT_PATH : SIGN_IN_PATH, safeNextPath(path)),
+  );
 }

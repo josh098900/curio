@@ -87,7 +87,7 @@ export const signOut = signInAction({
 
 /**
  * S04's Sign in button: spends the link's token only now, never when the page opens, so an email
- * scanner can't use it up (spec §13.2; WEB-ACT-06 to WEB-ACT-08). Signed in, it goes on; S04 shows
+ * scanner can't use it up (WEB-ACT-06 to WEB-ACT-08). Signed in, it goes on; S04 shows
  * any refusal (LinkSignIn).
  */
 export const confirmSignIn = signInAction({

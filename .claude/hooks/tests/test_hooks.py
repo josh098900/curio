@@ -283,6 +283,14 @@ for cmd, expect in [
     ("cd supabase/migrations && rm .gitkeep", 0), ("rm backups/20261109000000_init.sql", 0),
     ("cd supabase && rm migrations/20261109000000_init.sql", 2), ("cd \"$DIR\" && rm 20261109000000_init.sql", 2),
     ("rm ./supabase/migrations/../migrations/20261109000000_init.sql", 2),
+    # A here-document is data for the command reading it, unless a shell runs it
+    ("python3 - <<'EOF'\nprint('the migrations folder, **supabase/migrations/x**')\nEOF", 0),
+    ("cat > notes.md <<EOF\n- **Database** (supabase/migrations/20261109000000_init.sql)\nrm migrations\nEOF", 0),
+    ("cat > supabase/migrations/20261109000000_init.sql <<'EOF'\nx\nEOF", 2),
+    ("bash <<'EOF'\nrm supabase/migrations/20261109000000_init.sql\nEOF", 2),
+    ("sh -s <<-EOF\n\trm supabase/migrations/20261109000000_init.sql\n\tEOF", 2),
+    ("python3 - <<'EOF'\nx\nEOF\nrm supabase/migrations/20261109000000_init.sql", 2),
+    ("cat <<<'migrations' && rm supabase/migrations/20261109000000_init.sql", 2),
 ]:
     check(f"Bash: {cmd[:60]!r}", MIG, bash(cmd, repo), expect)
 print("protect_applied_migrations.py, on an unmerged feature branch")

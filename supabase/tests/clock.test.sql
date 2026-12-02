@@ -1,4 +1,4 @@
--- The test clock (spec §11, test specification §1). private.now() honours curio.test_now only on
+-- The test clock. private.now() honours curio.test_now only on
 -- a database whose comment seed.sql set to 'curio:test-clock'. The hosted projects never run the
 -- seed, so this test removes the mark inside its transaction to stand in for them.
 begin;

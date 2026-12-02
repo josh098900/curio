@@ -1,5 +1,5 @@
--- The policy helpers (spec §9, §11): read-only, security definer, the caller always from
--- auth.uid(), and only active accounts count (open question 10). The policies that use them
+-- The policy helpers: read-only, security definer, the caller always from
+-- auth.uid(), and only active accounts count. The policies that use them
 -- arrive with their features, which test them again through the DB-RLS cases. The rows are made
 -- here, with their own ids, so the test doesn't depend on the seed cast.
 begin;

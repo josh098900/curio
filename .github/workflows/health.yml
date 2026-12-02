@@ -1,4 +1,4 @@
-# The daily health check (spec §14.3, NFR-AVA-02). It asks each project's database whether it
+# The daily health check (NFR-AVA-02). It asks each project's database whether it
 # answers, through the Data API's public.health(), which also keeps the free projects from
 # pausing, and checks that two settings haven't drifted: the Data API exposes public only, and
 # anonymous sign-up stays off. Staging has no fixed web address, so its checks go to the project directly;
@@ -51,7 +51,7 @@ jobs:
             exit 1
           fi
           echo "$PROJECT's database answered."
-      # Only public is exposed (spec §13.5, A02). Asked for the private schema, PostgREST refuses
+      # Only public is exposed (OWASP A02). Asked for the private schema, PostgREST refuses
       # with PGRST106 and lists the schemas it does expose, which must be public alone.
       - name: Only public is exposed
         if: ${{ !cancelled() }}
@@ -68,7 +68,7 @@ jobs:
             echo "::error::$PROJECT's exposed-schema check didn't get the expected refusal (HTTP $status)."
             exit 1
           fi
-      # An anonymous user would get the authenticated role (T03's security review). This reads the
+      # An anonymous user would get the authenticated role (T03). This reads the
       # setting rather than trying a sign-up, so it can't create a user if the setting changed.
       - name: Anonymous sign-up is off
         if: ${{ !cancelled() }}
@@ -84,18 +84,11 @@ jobs:
     name: production's web app answers
     runs-on: ubuntu-24.04
     timeout-minutes: 5
-    env:
-      SITE: ${{ vars.PRODUCTION_SITE_URL }}
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Ask /api/health
-        run: |
-          if [ -z "$SITE" ]; then
-            echo "::error::Set the PRODUCTION_SITE_URL repository variable."
-            exit 1
-          fi
-          status=$(curl -sS --max-time 20 -o body -w '%{http_code}' "$SITE/api/health")
-          if [ "$status" != "200" ] || [ "$(cat body)" != '{"status":"ok"}' ]; then
-            echo "::error::Production's web app didn't answer (HTTP $status)."
-            exit 1
-          fi
-          echo "Production's web app answered."
+        env:
+          SITE: ${{ vars.PRODUCTION_SITE_URL }}
+        run: bash .github/scripts/site-health.sh

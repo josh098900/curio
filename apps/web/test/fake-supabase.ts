@@ -9,7 +9,7 @@ export const PUBLISHABLE_KEY = "sb_publishable_test";
 export const COOKIE_NAME = "sb-abcdefghijklmnopqrst-auth-token";
 export const USER_ID = "4b1e2f0a-5c3d-4e6f-8a9b-0c1d2e3f4a5b";
 
-/** The time every test pins (test specification §1): Sunday 10 January 2027, 12:00 UTC. */
+/** The time every test pins: Sunday 10 January 2027, 12:00 UTC. */
 export const NOW = new Date("2027-01-10T12:00:00Z");
 const nowSeconds = Math.floor(NOW.getTime() / 1000);
 
@@ -206,7 +206,7 @@ export type FakeCall = {
   method: string;
   path: string;
   authorization: string | null;
-  /** The x-request-id it carried (spec §14.3). */
+  /** The x-request-id it carried. */
   requestId: string | null;
   body: string;
 };

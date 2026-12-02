@@ -36,11 +36,14 @@ export function pathWithQuery(
   return text ? `${path}?${text}` : path;
 }
 
+/** `path`, with `next` in its query when there's one to come back to. */
+export function withNext(path: string, next: string | null): string {
+  return next ? `${path}?next=${encodeURIComponent(next)}` : path;
+}
+
 /** Onboarding's first step, with `next` to come back to afterwards when it's anywhere but Discover. */
 export function onboardingPath(next: string | null): string {
-  return next && next !== "/"
-    ? `/onboarding?next=${encodeURIComponent(next)}`
-    : "/onboarding";
+  return withNext("/onboarding", next === "/" ? null : next);
 }
 
 /** The name of the page at a path checked by safeNextPath(), or null for one without a name. */

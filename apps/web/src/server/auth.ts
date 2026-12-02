@@ -1,15 +1,16 @@
 import "server-only";
-import {
-  ERROR_MESSAGES,
-  FIELD_RULE_MESSAGES,
-  SIGN_IN_MESSAGES,
-  type ErrorCode,
-} from "@curio/contracts";
+import { FIELD_RULE_MESSAGES, SIGN_IN_MESSAGES } from "@curio/contracts";
 import {
   isAuthRetryableFetchError,
   type AuthError,
 } from "@supabase/supabase-js";
-import { fail, unavailable, type BackendFailureOutcome } from "./backend";
+import {
+  apiError,
+  fail,
+  oneCall,
+  unavailable,
+  type BackendFailureOutcome,
+} from "./backend";
 import { reportFailure, unexplained } from "./report";
 import { createSupabase, type ServerSupabase } from "./supabase";
 
@@ -32,39 +33,40 @@ export type SignIn = {
   signOut(): Promise<void>;
 };
 
-function answer(
-  code: ErrorCode,
-  fields: Record<string, string> = {},
-): BackendFailureOutcome {
-  return { error: { code, message: ERROR_MESSAGES[code], fields } };
-}
-
 /**
- * Auth's refusal as one of Curio's codes (spec §14.4, "Sign-in refusals"), or null when it isn't
+ * Auth's refusal as one of Curio's codes, or null when it isn't
  * an answer someone can act on. Auth gives a wrong code and an expired one the same answer.
  */
 function refusal(error: AuthError): BackendFailureOutcome | null {
-  if (error.status === 429) return answer("RATE_LIMITED");
+  if (error.status === 429) return { error: apiError("RATE_LIMITED") };
   if (error.code === "captcha_failed")
-    return answer("INVALID_INPUT", {
-      captcha: SIGN_IN_MESSAGES.captcha_failed,
-    });
+    return {
+      error: apiError("INVALID_INPUT", {
+        captcha: SIGN_IN_MESSAGES.captcha_failed,
+      }),
+    };
   if (error.code === "otp_expired")
-    return answer("INVALID_INPUT", { code: SIGN_IN_MESSAGES.code_rejected });
+    return {
+      error: apiError("INVALID_INPUT", {
+        code: SIGN_IN_MESSAGES.code_rejected,
+      }),
+    };
   if (error.code === "email_address_invalid")
-    return answer("INVALID_INPUT", { email: FIELD_RULE_MESSAGES.invalid });
+    return {
+      error: apiError("INVALID_INPUT", { email: FIELD_RULE_MESSAGES.invalid }),
+    };
   return null;
 }
 
 export function oneCallSignIn(supabase: ServerSupabase): SignIn {
-  let called = false;
+  const claimTheCall = oneCall(
+    "A sign-in action makes exactly one call to Auth.",
+  );
   async function call(
     name: string,
     attempt: () => Promise<{ error: AuthError | null }>,
   ) {
-    if (called)
-      throw new Error("A sign-in action makes exactly one call to Auth.");
-    called = true;
+    claimTheCall();
     let error;
     try {
       ({ error } = await attempt());

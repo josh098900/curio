@@ -16,7 +16,7 @@ import { requestCode, signInWithCode } from "./actions";
 import { Turnstile } from "./Turnstile";
 import styles from "./EmailSignInForm.module.css";
 
-/** How long Auth makes someone wait between codes for one address (spec §14.5). */
+/** How long Auth makes someone wait between codes for one address. */
 const RESEND_AFTER_MS = 60_000;
 
 /** Seconds until another code can be asked for, counting from when the last one was sent. */

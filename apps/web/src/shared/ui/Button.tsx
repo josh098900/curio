@@ -5,7 +5,7 @@ import styles from "./Button.module.css";
 type Variant = "primary" | "secondary" | "destructive" | "text";
 
 type Look = {
-  /** One primary button per screen; everything else is outlined or plain text (brief §3). */
+  /** One primary button per screen; everything else is outlined or plain text. */
   variant?: Variant;
   /** An icon goes beside the words, never instead of them. */
   icon?: ReactNode;

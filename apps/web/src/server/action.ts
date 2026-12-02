@@ -1,6 +1,5 @@
 import "server-only";
 import {
-  ERROR_MESSAGES,
   FIELD_RULE_MESSAGES,
   type ErrorCode,
   type FieldRule,
@@ -8,7 +7,12 @@ import {
 import { headers } from "next/headers";
 import { unstable_rethrow } from "next/navigation";
 import { oneCallSignIn, type SignIn } from "./auth";
-import { BackendFailure, oneCallBackend, type Backend } from "./backend";
+import {
+  apiError,
+  BackendFailure,
+  oneCallBackend,
+  type Backend,
+} from "./backend";
 import { reportFailure, unexplained } from "./report";
 import {
   cameWithSession,
@@ -32,7 +36,7 @@ type Parsed<Input> = { value: Input } | { fields: Record<string, FieldRule> };
 
 /**
  * Checks an action's input with the check functions in packages/contracts (no schema library;
- * T18): it returns the value, or each failing field with one of the rule ids in spec §14.4. It
+ * T18): it returns the value, or each failing field with one of the contract's rule ids. It
  * may be async, to read a file's first bytes.
  */
 export type InputParser<Input> = (
@@ -64,8 +68,11 @@ export type ServerAction<Output> = ((
   input?: unknown,
 ) => Promise<ActionResult<Output>>) & { readonly [MARK]: true };
 
-function failure(code: ErrorCode): ActionFailure {
-  return { ok: false, code, message: ERROR_MESSAGES[code], fields: {} };
+function failure(
+  code: ErrorCode,
+  fields: Record<string, string> = {},
+): ActionFailure {
+  return { ok: false, ...apiError(code, fields) };
 }
 
 /**
@@ -147,7 +154,7 @@ async function settle<Input, Output>(
       const fields: Record<string, string> = {};
       for (const [field, rule] of Object.entries(parsed.fields))
         fields[field] = FIELD_RULE_MESSAGES[rule];
-      return { ...failure("INVALID_INPUT"), fields };
+      return failure("INVALID_INPUT", fields);
     }
     return { ok: true, data: await run(parsed.value) };
   } catch (error) {

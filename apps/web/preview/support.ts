@@ -2,7 +2,7 @@
 // other checks, and calls to staging's Auth API.
 import path from "node:path";
 
-/** The staging test account. It exists only on staging, with no password (spec §14.2). */
+/** The staging test account. It exists only on staging, with no password. */
 export const testAccount = "preview-checks@example.com";
 
 /** The browser checks' starting cookies: Vercel's bypass cookie and the app's session cookie. */

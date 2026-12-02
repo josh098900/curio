@@ -1,6 +1,6 @@
 // @vitest-environment node
 // The sign-in actions, against a fake Auth: what each sends, and what each of Auth's answers
-// becomes (spec §14.4, "Sign-in refusals"). The local stack's journeys in e2e/ show the real Auth
+// becomes. The local stack's journeys in e2e/ show the real Auth
 // refusing a missing CAPTCHA and a second code within 60 seconds, with no email sent.
 import {
   ERROR_MESSAGES,

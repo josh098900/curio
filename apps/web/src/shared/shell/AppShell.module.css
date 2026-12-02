@@ -1,4 +1,4 @@
-/* Room below for the tab bar on phones; a centred column up to 1200 px on desktop (brief §4). */
+/* Room below for the tab bar on phones; a centred column up to 1200 px on desktop. */
 .main {
   padding: var(--space-16) var(--space-16)
     calc(var(--tab-bar-height) + var(--space-16));

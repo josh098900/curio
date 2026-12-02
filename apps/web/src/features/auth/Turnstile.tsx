@@ -21,7 +21,7 @@ declare global {
 }
 
 /**
- * Cloudflare Turnstile, the CAPTCHA Auth checks before it emails a code (spec §14.5). Its script
+ * Cloudflare Turnstile, the CAPTCHA Auth checks before it emails a code. Its script
  * loads only here, with the page's nonce (WEB-ACT-12), and each token it gives works once, so the
  * form mounts a fresh widget for each request. When the widget fails, or its script doesn't load,
  * an alert says so, with a way to try again.

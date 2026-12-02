@@ -1,4 +1,4 @@
--- Onboarding, the profile and who reads it (T18; spec §9, §11; test specification §3):
+-- Onboarding, the profile and who reads it (T18):
 -- complete_onboarding(), update_profile(), my_profile(), the profiles access rules and column
 -- grants, and the avatars bucket's policies.
 begin;

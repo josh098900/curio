@@ -1,4 +1,4 @@
--- The health check's function (spec §14.3). The daily job and the web app's health route call
+-- The health check's function. The daily job and the web app's health route call
 -- it through the Data API without signing in, so it has to work for anon.
 begin;
 create extension if not exists pgtap with schema extensions;

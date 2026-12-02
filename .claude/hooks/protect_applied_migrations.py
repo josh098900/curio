@@ -69,9 +69,35 @@ def applied_migrations(root):
     return names
 
 
+# A here-document's start, `<<EOF`, `<<-'EOF'` or `<< "EOF"`, but not a here-string (`<<<`).
+HEREDOC = re.compile(r"(?<!<)<<(?!<)(-?)\s*(['\"]?)([A-Za-z_][\w.-]*)\2")
+# Commands that run a here-document's text as shell commands, so its lines are checked as such.
+SHELLS = {"bash", "sh", "zsh", "dash", "ksh", "fish", "source", "eval", "xargs", "parallel"}
+
+
+def command_lines(command):
+    """The command's lines that the shell runs as commands. A here-document's text is data for the
+    command reading it, such as a script for python3 or a file's contents for cat, so it's skipped,
+    unless a shell reads it. A redirect on the command's own line is still checked."""
+    pending = []  # (delimiter, strip_tabs, run_as_commands), in the order they were opened
+    for line in command.splitlines():
+        if pending:
+            delimiter, strip_tabs, as_commands = pending[0]
+            if (line.lstrip("\t") if strip_tabs else line) == delimiter:
+                pending.pop(0)
+            elif as_commands:
+                yield line
+            continue
+        yield line
+        for match in HEREDOC.finditer(line):
+            words = re.findall(r"[\w./-]+", line[: match.start()])
+            as_commands = any(os.path.basename(w) in SHELLS for w in words)
+            pending.append((match.group(3), match.group(1) == "-", as_commands))
+
+
 def segments(command):
     parts = []
-    for line in command.splitlines():
+    for line in command_lines(command):
         lexer = shlex.shlex(line, posix=True, punctuation_chars=";&|()")
         lexer.whitespace_split = True
         lexer.commenters = ""

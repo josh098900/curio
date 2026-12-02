@@ -3,7 +3,7 @@ import { REQUEST_ID_HEADER } from "@/shared/error-reporting";
 import { supabaseSettings } from "@/shared/supabase-settings";
 import { requestId } from "./report";
 
-// Whether the database answers, asked through the Data API's public.health() (spec §14.3).
+// Whether the database answers, asked through the Data API's public.health().
 // It signs nobody in, so it runs as anon, the one role health() is granted to.
 export async function databaseAnswers(): Promise<boolean> {
   const settings = supabaseSettings();

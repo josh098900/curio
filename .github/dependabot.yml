@@ -1,4 +1,6 @@
-# Weekly updates (NFR-SEC-08). The one-day cooldown matches pnpm's minimumReleaseAge.
+# Weekly updates (NFR-SEC-08), each version at least a week old. Security updates don't wait for
+# the cooldown, and pnpm's minimumReleaseAge stays at a day, so a fix for an advisory can be
+# installed by hand the day after it's released.
 # Swift packages join once the iOS app has some (T71).
 version: 2
 updates:
@@ -7,7 +9,7 @@ updates:
     schedule:
       interval: weekly
     cooldown:
-      default-days: 1
+      default-days: 7
     groups:
       # The Supabase CLI runs beside the database URLs, so its updates come on their own.
       minor-and-patch:
@@ -25,9 +27,10 @@ updates:
         update-types: ["version-update:semver-major"]
       - dependency-name: "@types/node"
         update-types: ["version-update:semver-major"]
+  # The workflows, and the shared setup action they use.
   - package-ecosystem: github-actions
-    directory: /
+    directories: ["/", "/.github/actions/*"]
     schedule:
       interval: weekly
     cooldown:
-      default-days: 1
+      default-days: 7

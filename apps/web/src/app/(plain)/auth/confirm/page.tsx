@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: "Confirm sign-in" };
  * S04, which a sign-in email's link opens. Opening it does nothing: an email scanner that opens
  * the link first leaves the token unused (WEB-ACT-06). Its Sign in button spends the token, and
  * works without JavaScript (LinkSignIn). The page shows no email address, which would have to
- * travel in the link (difference 20).
+ * travel in the link.
  */
 export default async function ConfirmSignIn({
   searchParams,

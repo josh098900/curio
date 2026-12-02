@@ -1,4 +1,4 @@
--- DB-SCH-10: no sign-in account stores a password or is anonymous (open question 3, ADR-010).
+-- DB-SCH-10: no sign-in account stores a password or is anonymous (ADR-010).
 -- Supabase Auth writes auth.users as its own role, which a test can't become, so this writes as
 -- the migrations' role and checks in the catalogue what makes the real path work: the function
 -- runs as its owner. The journeys in apps/web/e2e check it through the local Auth API: a sign-up by

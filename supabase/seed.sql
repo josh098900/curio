@@ -21,7 +21,7 @@ comment on database postgres is 'curio:test-clock';
 create schema tests;
 
 -- The seed's time: Sunday 10 January 2027, 12:00 UTC, when every status in the test
--- specification's cast holds (§1).
+-- cast holds.
 create function tests.seed_time() returns timestamptz
   language sql immutable
 begin atomic
@@ -116,7 +116,7 @@ $$;
 grant usage on schema tests to anon, authenticated;
 grant execute on all functions in schema tests to anon, authenticated;
 
--- The test cast (test specification §1, the table and its note on how the fixtures connect).
+-- The test cast (the table and its note on how the fixtures connect).
 -- Times are relative to the seed's time, written R below.
 
 -- People. The sign-up trigger makes each profile; everyone but nova then onboards. Supabase

@@ -10,7 +10,7 @@ enabled = true
 port = 54321
 # Schemas to expose in your API. Tables, views and stored procedures in this schema will get API
 # endpoints. `public` and `graphql_public` schemas are included by default.
-# Curio exposes `public` only (spec §13.5, A02). Both hosted projects' Data API settings must match.
+# Curio exposes `public` only (A02). Both hosted projects' Data API settings must match.
 schemas = ["public"]
 # Extra schemas to add to the search_path of every request.
 extra_search_path = ["public", "extensions"]
@@ -167,7 +167,7 @@ site_url = "http://127.0.0.1:3000"
 additional_redirect_urls = ["http://127.0.0.1:3000/auth/callback", "http://localhost:3000/auth/callback"]
 # How long tokens are valid for, in seconds. Defaults to 3600 (1 hour), maximum 604,800 (1 week).
 # Curio: 15 minutes, so a removed person's Realtime access and a session signed out elsewhere
-# lapse soon (spec §13.8).
+# lapse soon.
 jwt_expiry = 900
 # JWT issuer URL. If not set, defaults to auth.external_url.
 # jwt_issuer = ""
@@ -212,11 +212,11 @@ sms_sent = 30
 anonymous_users = 30
 # Number of sessions that can be refreshed in a 5 minute interval per IP address.
 # Curio: the web server refreshes everyone's session from its own address, so this is shared by all
-# its users (spec §13.8).
+# its users.
 token_refresh = 1800
 # Number of sign up and sign-in requests that can be made in a 5 minute interval per IP address (excludes anonymous users).
 # Curio: these two are shared by everyone too, as the web server asks for every code and checks it,
-# so they're raised; 10-minute codes keep guessing one hopeless (spec §13.8, T17's reviews).
+# so they're raised; 10-minute codes keep guessing one hopeless (T17).
 sign_in_sign_ups = 150
 # Number of OTP / Magic link verifications that can be made in a 5 minute interval per IP address.
 token_verifications = 150
@@ -225,7 +225,7 @@ web3 = 30
 
 # Configure one of the supported captcha providers: `hcaptcha`, `turnstile`.
 # Curio: Turnstile, with Cloudflare's public test secret, which passes every challenge. It's not a
-# secret; the hosted projects hold their real one in Auth's settings (spec §13.3, T17).
+# secret; the hosted projects hold their real one in Auth's settings (T17).
 [auth.captcha]
 enabled = true
 provider = "turnstile"
@@ -244,12 +244,12 @@ enable_confirmations = true
 # If enabled, users will need to reauthenticate or have logged in recently to change their password.
 secure_password_change = false
 # Controls the minimum amount of time that must pass before sending another signup confirmation or password reset email.
-# Curio: one code per address every 60 seconds (spec §14.5).
+# Curio: one code per address every 60 seconds.
 max_frequency = "60s"
 # Number of characters used in the email OTP.
 otp_length = 6
 # Number of seconds before the email OTP expires (defaults to 1 hour).
-# Curio: 10 minutes, as OWASP ASVS Level 2 advises for emailed codes (T17's reviews).
+# Curio: 10 minutes, as OWASP ASVS Level 2 advises for emailed codes (T17).
 otp_expiry = 600
 
 # Use a production-ready SMTP server
@@ -273,7 +273,7 @@ subject = "Your Curio sign-in code"
 content_path = "./supabase/templates/sign-in.html"
 
 # Curio has no passwords, but anyone can ask Auth to email a reset, so that email says so, with no
-# link or code (T17's reviews).
+# link or code (T17).
 [auth.email.template.recovery]
 subject = "Curio doesn't use passwords"
 content_path = "./supabase/templates/no-passwords.html"

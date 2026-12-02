@@ -14,7 +14,7 @@ const pages = [
 ];
 
 // The only sources the deployed CSP may name: keywords, Mapbox's data: and blob:, the third
-// parties in spec §13.5 A02, the staging project over HTTPS and WebSocket, and Sentry's ingest.
+// parties Curio uses (OWASP A02), the staging project over HTTPS and WebSocket, and Sentry's ingest.
 const allowedSource =
   /^('self'|'none'|'strict-dynamic'|'nonce-[A-Za-z0-9+/=]+'|data:|blob:|https:\/\/(js\.stripe\.com|api\.stripe\.com|challenges\.cloudflare\.com|api\.mapbox\.com|events\.mapbox\.com)|(https|wss):\/\/[a-z]{20}\.supabase\.co|https:\/\/o\d+\.ingest(\.[a-z]{2})?\.sentry\.io)$/;
 

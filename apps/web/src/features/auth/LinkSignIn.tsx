@@ -31,7 +31,7 @@ export function LinkExpired() {
  * signed in, goes on (WEB-ACT-07). Any refusal comes back as the action's answer, with or without
  * JavaScript: a link that has expired or been used gets LinkExpired (WEB-ACT-08), and any other
  * refusal, such as RATE_LIMITED or UNAVAILABLE, shows above the button, which stays for another
- * try (§14.4).
+ * try.
  */
 export function LinkSignIn({
   confirm,

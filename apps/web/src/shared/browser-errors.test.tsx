@@ -1,4 +1,4 @@
-// The browser reports what nothing else caught, loading Sentry only then (spec §14.3).
+// The browser reports what nothing else caught, loading Sentry only then.
 import { render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { BrowserErrorReporter } from "./browser-errors";

@@ -47,6 +47,10 @@ Read these with spec §8.5, §11 (component breakdown and interface contracts), 
 - Render text escaped. Never use `dangerouslySetInnerHTML` with anything a user wrote.
 - Store nothing non-essential in cookies or browser storage before consent. The theme is stored only once the user picks one.
 
+## Comments
+
+- Comments never cite the git-ignored docs: no spec sections, open questions, differences, decision or ADR numbers, or dates. The repo is public and the docs aren't, so say the reason itself. Test IDs, requirement IDs and task IDs are fine.
+
 ## Tests
 
 - Vitest and Testing Library tests sit beside the code. The shared fakes live in `apps/web/test/`: `fake-supabase.ts` runs the real `@supabase/ssr` and supabase-js code with `fetch` replaced, and `server-only` is aliased to an empty module there. Playwright journeys go in `apps/web/e2e`, with axe on every key page in both themes.

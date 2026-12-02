@@ -1,4 +1,4 @@
-// The profile's input rules (data dictionary, profiles; spec §11, input rules), which
+// The profile's input rules (profiles), which
 // complete_onboarding and update_profile check again (T18). The code lists are copied from T07's
 // private.are_language_codes and private.is_country_code, and a test checks they still match.
 
@@ -15,7 +15,7 @@ export const MAX_LANGUAGES = 5;
 export const PHOTO_MAX_BYTES = 2_097_152;
 
 /**
- * S07's and S08's refusals, worded as their frames word them, beside sign-in's in spec §14.4. S07's
+ * S07's and S08's refusals, worded as their frames word them, beside sign-in's. S07's
  * name message stands for its empty and too-long rules; hidden characters keep the rule's own.
  */
 export const PROFILE_MESSAGES = {

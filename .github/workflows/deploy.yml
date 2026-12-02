@@ -1,12 +1,13 @@
-# Deployments (spec §8.6, §14.2). Once CI has passed on a push to main, this applies the
-# migrations to staging, then waits for your approval before migrating production and deploying
-# the web app there through Vercel's REST API. A workflow_run always runs main's own copy of this
-# file, so a pull request can't change it before it's merged. Edge Functions join with the first
-# one (T22).
+# Deployments. Once CI has passed on a push to main, this applies the migrations to staging, then
+# waits for your approval before migrating production and deploying the web app there through
+# Vercel's REST API, and checking it answers. Edge Functions join with the first one (T22).
 name: Deploy
 
+# workflow_run is risky when a pull request's run can trigger it. Here only CI runs for pushes to
+# main can, a workflow_run always runs main's own copy of this file, so a pull request can't change
+# it before it's merged, and each job checks the commit is main's latest before using a secret.
 on:
-  workflow_run:
+  workflow_run: # zizmor: ignore[dangerous-triggers] main's pushes only, as above
     workflows: [CI]
     types: [completed]
     branches: [main]
@@ -40,34 +41,34 @@ jobs:
       cancel-in-progress: false
     # Holds staging's database URL.
     environment: staging-deploy
+    outputs:
+      latest: ${{ steps.latest.outputs.latest }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.workflow_run.head_sha }}
           fetch-depth: 0
           persist-credentials: false
+      # An older commit isn't deployed: the latest commit's own run deploys it, so this one stops
+      # here, with a notice rather than a failure.
       - name: Check the commit is main's latest
+        id: latest
         run: |
           if [ "$SHA" != "$(git rev-parse refs/remotes/origin/main)" ]; then
-            echo "::error::$SHA isn't main's latest commit, so it isn't deployed. The latest commit's own run deploys it."
-            exit 1
+            echo "::notice::$SHA isn't main's latest commit, so it isn't deployed. The latest commit's own run deploys it."
+            echo "latest=false" >> "$GITHUB_OUTPUT"
+            exit 0
           fi
+          echo "latest=true" >> "$GITHUB_OUTPUT"
           echo "Deploying $SHA, main's latest commit." >> "$GITHUB_STEP_SUMMARY"
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-      # No package cache: one that another job could have rewritten would run beside the
-      # database URL.
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version-file: .nvmrc
-          package-manager-cache: false
       # The root package only: the Supabase CLI and Prettier, not the whole workspace.
-      - run: pnpm install --frozen-lockfile --filter curio
-      # config.toml names the local stack's signing-key file, which is git-ignored, and the CLI
-      # reads it whenever it loads the config. db push never uses it (each hosted project has its
-      # own keys), so an empty list is enough.
-      - name: Make the config's signing-key file
-        run: echo '[]' > supabase/signing_keys.json
+      - if: steps.latest.outputs.latest == 'true'
+        uses: ./.github/actions/setup
+        with:
+          filter: curio
+          signing-key: empty
       - name: Apply the migrations
+        if: steps.latest.outputs.latest == 'true'
         env:
           DATABASE_URL: ${{ secrets.STAGING_DATABASE_URL }}
           SUPABASE_YES: "1"
@@ -79,10 +80,12 @@ jobs:
   production:
     name: Migrate and deploy production
     needs: staging
+    # Skipped outright for an older commit, so it never asks for an approval it won't use.
     if: >-
       github.event.workflow_run.conclusion == 'success' &&
       github.event.workflow_run.event == 'push' &&
-      github.event.workflow_run.head_repository.full_name == github.repository
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      needs.staging.outputs.latest == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     # One production deployment at a time. A newer run replaces one still waiting for approval,
@@ -90,8 +93,7 @@ jobs:
     concurrency:
       group: deploy-production
       cancel-in-progress: false
-    # Runs only after your approval; holds production's database URL and the Vercel token
-    # (spec §13.3).
+    # Runs only after your approval; holds production's database URL and the Vercel token.
     environment:
       name: production
       url: ${{ vars.PRODUCTION_SITE_URL }}
@@ -101,22 +103,24 @@ jobs:
           ref: ${{ github.event.workflow_run.head_sha }}
           fetch-depth: 0
           persist-credentials: false
-      - name: Check the commit is main's latest
+      # Main may have moved on while this waited for approval.
+      - name: Check the commit is still main's latest
+        id: latest
         run: |
           if [ "$SHA" != "$(git rev-parse refs/remotes/origin/main)" ]; then
-            echo "::error::$SHA isn't main's latest commit, so it isn't deployed. The latest commit's own run deploys it."
-            exit 1
+            echo "::notice::$SHA isn't main's latest commit any more, so it isn't deployed. The latest commit's own run deploys it."
+            echo "latest=false" >> "$GITHUB_OUTPUT"
+            exit 0
           fi
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version-file: .nvmrc
-          package-manager-cache: false
-      - run: pnpm install --frozen-lockfile --filter curio
+          echo "latest=true" >> "$GITHUB_OUTPUT"
       # As for staging: the CLI reads the config's signing-key file, and db push never uses it.
-      - name: Make the config's signing-key file
-        run: echo '[]' > supabase/signing_keys.json
+      - if: steps.latest.outputs.latest == 'true'
+        uses: ./.github/actions/setup
+        with:
+          filter: curio
+          signing-key: empty
       - name: Apply the migrations
+        if: steps.latest.outputs.latest == 'true'
         env:
           DATABASE_URL: ${{ secrets.PRODUCTION_DATABASE_URL }}
           SUPABASE_YES: "1"
@@ -124,54 +128,16 @@ jobs:
           password=${DATABASE_URL#*://*:}
           echo "::add-mask::${password%%@*}"
           pnpm supabase db push --remote="$DATABASE_URL" --skip-vault
-      # Vercel builds the exact commit CI tested from GitHub, as it does previews, so no CLI and
-      # its dependencies run here; the token is the only credential. Only Vercel's error code is
-      # ever printed, never a full response.
       - name: Deploy the web app
+        if: steps.latest.outputs.latest == 'true'
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
           VERCEL_TEAM_ID: ${{ vars.VERCEL_TEAM_ID }}
           REPO_ID: ${{ github.repository_id }}
-        run: |
-          api="https://api.vercel.com/v13/deployments"
-          query="teamId=$VERCEL_TEAM_ID"
-          body=$(jq -n --arg project "$VERCEL_PROJECT_ID" --argjson repoId "$REPO_ID" --arg sha "$SHA" \
-            '{name: $project, project: $project, target: "production",
-              gitSource: {type: "github", repoId: $repoId, ref: "main", sha: $sha}}')
-          if ! created=$(curl -sS --fail-with-body --max-time 30 \
-              -X POST "$api?$query&forceNew=1&skipAutoDetectionConfirmation=1" \
-              -H "Authorization: Bearer $VERCEL_TOKEN" -H "Content-Type: application/json" -d "$body"); then
-            echo "::error::Vercel refused the deployment ($(jq -r '.error.code // "no code"' <<< "$created" 2> /dev/null))."
-            exit 1
-          fi
-          id=$(jq -r '.id' <<< "$created")
-          if [[ "$id" != dpl_* ]]; then
-            echo "::error::Vercel didn't return a deployment id."
-            exit 1
-          fi
-          echo "Vercel is building deployment $id from $SHA."
-          for _ in $(seq 60); do
-            deployment=$(curl -sS --fail-with-body --max-time 30 "$api/$id?$query" \
-              -H "Authorization: Bearer $VERCEL_TOKEN")
-            state=$(jq -r '.readyState' <<< "$deployment")
-            case "$state" in
-              READY)
-                if jq -e --arg sha "$SHA" \
-                    '.target == "production" and ((.meta.githubCommitSha // .gitSource.sha) == $sha)' \
-                    <<< "$deployment" > /dev/null; then
-                  echo "Production is deployed from $SHA."
-                  exit 0
-                fi
-                echo "::error::Vercel's deployment isn't a production build of $SHA."
-                exit 1
-                ;;
-              ERROR | CANCELED)
-                echo "::error::The deployment ended as $state."
-                exit 1
-                ;;
-            esac
-            sleep 10
-          done
-          echo "::error::The deployment didn't finish within 10 minutes."
-          exit 1
+        run: bash .github/scripts/deploy-production.sh
+      - name: Production answers
+        if: steps.latest.outputs.latest == 'true'
+        env:
+          SITE: ${{ vars.PRODUCTION_SITE_URL }}
+        run: bash .github/scripts/site-health.sh

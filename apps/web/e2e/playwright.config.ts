@@ -3,7 +3,7 @@ import path from "node:path";
 import { defineConfig, devices } from "@playwright/test";
 import { isLocalStack } from "../src/shared/supabase-settings";
 
-// The end-to-end journeys (spec §14.2, test specification §6): the built app against the local
+// The end-to-end journeys: the built app against the local
 // Supabase stack, whose Auth sends sign-in emails to its own inbox (Mailpit) and checks Turnstile
 // with Cloudflare's public test keys. Build the app against the local stack first, with
 // NEXT_PUBLIC_TURNSTILE_SITE_KEY=1x00000000000000000000AA, as CI does. The preview checks have

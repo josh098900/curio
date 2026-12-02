@@ -15,13 +15,13 @@ export type MyProfile = {
   languages: string[];
   verified: boolean;
   ageBand: string | null;
-  /** Both declarations made (S08), so others can see the profile (open question 31). */
+  /** Both declarations made (S08), so others can see the profile. */
   onboarded: boolean;
 };
 
 /**
  * The caller's own profile, through my_profile(), which alone returns their verification, role
- * and onboarding columns (open question 25). Null when nobody is signed in. Asked once per
+ * and onboarding columns. Null when nobody is signed in. Asked once per
  * request: the shell and the page share the answer.
  */
 export const myProfile = cache(async (): Promise<MyProfile | null> => {
@@ -51,7 +51,7 @@ export async function requireMyProfile(path: string): Promise<MyProfile> {
 
 /**
  * A profile photo, by its path, or null when there's none the caller may see: Storage shows
- * someone else's only while it's the current photo of a profile they can see (spec §9).
+ * someone else's only while it's the current photo of a profile they can see.
  * /avatars/<id>/<name> serves it.
  */
 export async function photoOf(path: string): Promise<Blob | null> {

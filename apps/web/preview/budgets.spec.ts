@@ -3,7 +3,7 @@ import { chromium, expect, test } from "@playwright/test";
 import lighthouse from "lighthouse";
 import { env, stateFile } from "./support";
 
-// The performance budget (spec §14.2, NFR-PER-01). Lighthouse's default run is a mobile phone
+// The performance budget (NFR-PER-01). Lighthouse's default run is a mobile phone
 // on a slow 4G connection, simulated, as NF-PERF-01 asks. The budget is meant for Discover's
 // feed, which joins once it exists (T31), along with the build's chunk sizes.
 const pages = ["/"];

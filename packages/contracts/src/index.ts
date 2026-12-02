@@ -1,5 +1,5 @@
-// The contract both clients share: generated database types, validation rules and error codes
-// (spec §11, D22). Each arrives with the task that needs it.
+// The contract both clients share: generated database types, validation rules and error codes.
+// Each arrives with the task that needs it.
 export type {
   CompositeTypes,
   Database,

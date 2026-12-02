@@ -17,7 +17,7 @@ export type PhotoChoice =
 
 /**
  * The profile photo (S07, S32): JPEG, PNG or WebP up to 2 MB, judged by the file's contents, not
- * its name (UT-VAL-17), then drawn again as a JPEG, which drops its metadata (open question 27).
+ * its name (UT-VAL-17), then drawn again as a JPEG, which drops its metadata.
  * The file input is hidden behind its "Choose a photo" label, which shows its focus.
  */
 export function AvatarUpload({

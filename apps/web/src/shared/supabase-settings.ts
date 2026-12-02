@@ -1,5 +1,5 @@
 // The Supabase values the web app holds and the session cookie's settings, shared by the data
-// access layer (src/server) and src/proxy.ts. Both values are public (spec §13.3): anything
+// access layer (src/server) and src/proxy.ts. Both values are public: anything
 // secret belongs in an Edge Function.
 
 export type SupabaseSettings = { url: string; publishableKey: string };
@@ -12,7 +12,7 @@ export function supabaseSettings(): SupabaseSettings | null {
   return { url, publishableKey };
 }
 
-/** How long the web server waits for Supabase: Auth, the Data API or an Edge Function (spec §14.4). */
+/** How long the web server waits for Supabase: Auth, the Data API or an Edge Function. */
 export const SUPABASE_TIMEOUT_MS = 15_000;
 
 /**
@@ -82,7 +82,7 @@ export function isLocalStack(supabaseUrl: string): boolean {
 export const SESSION_COOKIE = /^sb-[a-z0-9]+-auth-token(\.\d+)?$/;
 
 /**
- * The session cookie (spec §13.2, decided on 15 November):
+ * The session cookie:
  * - HttpOnly, so page scripts can't read the session and a script injected into a page can't
  *   take the refresh token with it;
  * - Secure, except for the local stack: plain HTTP on a loopback address, whose cookie never
@@ -103,8 +103,7 @@ export function sessionCookieOptions(supabaseUrl: string) {
  * Whether the project's session cookie holds an access token getClaims() can check only by asking
  * Auth: one claiming a symmetric (HS*) algorithm, or no key id. Curio's projects sign with ES256
  * (T17), so no real session holds one, and a forged cookie that did would send every page's check
- * to Auth from the web server's own address, whose limits all its users share (spec §13.8; T15's
- * security review). Such a session counts as signed out without asking. So does a cookie this
+ * to Auth from the web server's own address, whose limits all its users share (T15). Such a session counts as signed out without asking. So does a cookie this
  * can't read exactly as supabase-js would, which a forger could otherwise craft to read as ES256
  * here and HS256 there; supabase-js finds no session in one it can't read, so no real session is
  * affected. Nothing else is refused here: a token naming a key id Auth doesn't publish still sends

@@ -1,5 +1,5 @@
 // @vitest-environment node
-// The session cookie's settings (spec §13.2): Secure everywhere but the local stack, so a typo in
+// The session cookie's settings: Secure everywhere but the local stack, so a typo in
 // a hosted project's address can't drop it.
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
@@ -64,7 +64,7 @@ describe("supabaseFetch()", () => {
     );
   }
 
-  it("gives up on a call to Supabase after 15 seconds (spec §14.4)", async () => {
+  it("gives up on a call to Supabase after 15 seconds", async () => {
     vi.useFakeTimers();
     hangingFetch();
     expect(SUPABASE_TIMEOUT_MS).toBe(15_000);
