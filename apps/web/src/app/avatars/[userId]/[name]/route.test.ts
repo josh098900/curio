@@ -1,5 +1,5 @@
 // @vitest-environment node
-// /avatars/<id>: a profile photo, read with the viewer's own session, so Storage's rules decide
+// /avatars/<id>/<name>: a profile photo, read with the viewer's own session, so Storage's rules decide
 // who sees it (DB-RLS-35 and DB-RLS-36 test those rules), and only ever served as an image.
 import { cookies } from "next/headers";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -9,7 +9,7 @@ import {
   pinTheClock,
   signedIn,
   useSupabaseSettings,
-} from "../../../../test/fake-supabase";
+} from "../../../../../test/fake-supabase";
 import { GET } from "./route";
 
 vi.mock("next/headers", () => ({
@@ -22,7 +22,7 @@ const HAL = "c0000000-0000-4000-8000-000000000005";
 async function view(
   userId: string,
   routes: Parameters<typeof fakeNetwork>[0] = {},
-  { signedOut = false } = {},
+  { signedOut = false, name = "avatar" } = {},
 ) {
   const session = await signedIn();
   vi.mocked(cookies).mockResolvedValue(
@@ -30,8 +30,8 @@ async function view(
   );
   const network = fakeNetwork({ keys: session.keys, ...routes });
   const response = await GET(
-    new Request(`https://curio.example/avatars/${userId}`),
-    { params: Promise.resolve({ userId }) },
+    new Request(`https://curio.example/avatars/${userId}/${name}`),
+    { params: Promise.resolve({ userId, name }) },
   );
   return { response, network };
 }
@@ -51,7 +51,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe("/avatars/<id>", () => {
+describe("/avatars/<id>/<name>", () => {
   it("serves a photo the viewer may see, kept private to them and checked on every view", async () => {
     const { response, network } = await view(HAL, {
       storage: stored(JPEG, "image/jpeg"),
@@ -91,6 +91,23 @@ describe("/avatars/<id>", () => {
     const { response, network } = await view("../hostels/logo");
     expect(response.status).toBe(404);
     expect(network.calls).toEqual([]);
+  });
+
+  it("reads either of the person's two photo names, and nothing else in their folder", async () => {
+    const second = await view(
+      HAL,
+      { storage: stored(JPEG, "image/jpeg") },
+      { name: "avatar-2" },
+    );
+    expect(second.response.status).toBe(200);
+    expect(second.network.backendCalls()[0].path).toContain(
+      `/avatars/${HAL}/avatar-2`,
+    );
+    for (const name of ["avatar-3", "..", "avatar.jpg"]) {
+      const { response, network } = await view(HAL, {}, { name });
+      expect(response.status).toBe(404);
+      expect(network.calls).toEqual([]);
+    }
   });
 
   it("judges the file by its bytes, never serving one that isn't a photo, whatever Storage was told", async () => {

@@ -81,14 +81,14 @@ export function checkLanguages(
 export type PhotoType = "image/jpeg" | "image/png" | "image/webp";
 
 /**
- * A photo, judged by its size and its first 12 bytes, never its name or the type the browser
- * claims (UT-VAL-17): JPEG, PNG or WebP, up to 2 MB.
+ * A photo, judged by its size, then by its first 12 bytes, never its name or the type the browser
+ * claims (UT-VAL-17): JPEG, PNG or WebP, up to 2 MB. One that's too large isn't read.
  */
-export function checkPhoto(
-  size: number,
-  head: Uint8Array,
-): { type: PhotoType } | { rule: "too_large" | "wrong_type" } {
-  if (size > PHOTO_MAX_BYTES) return { rule: "too_large" };
+export async function checkPhoto(
+  photo: Blob,
+): Promise<{ type: PhotoType } | { rule: "too_large" | "wrong_type" }> {
+  if (photo.size > PHOTO_MAX_BYTES) return { rule: "too_large" };
+  const head = new Uint8Array(await photo.slice(0, 12).arrayBuffer());
   const starts = (bytes: number[], at = 0) =>
     bytes.every((byte, i) => head[at + i] === byte);
   if (starts([0xff, 0xd8, 0xff])) return { type: "image/jpeg" };
@@ -98,6 +98,20 @@ export function checkPhoto(
   if (starts([0x52, 0x49, 0x46, 0x46]) && starts([0x57, 0x45, 0x42, 0x50], 8))
     return { type: "image/webp" };
   return { rule: "wrong_type" };
+}
+
+/**
+ * Each person's two photo names in the avatars bucket, `<id>/avatar` and `<id>/avatar-2` (data
+ * dictionary). A new photo goes into the one that isn't current, and saving the profile makes it
+ * current, so a save that fails leaves the old photo showing.
+ */
+export const PHOTO_NAMES: readonly string[] = ["avatar", "avatar-2"];
+
+/** Where a new photo goes: whichever of the person's two names isn't their current photo. */
+export function nextPhotoPath(userId: string, current: string | null): string {
+  return current === `${userId}/avatar`
+    ? `${userId}/avatar-2`
+    : `${userId}/avatar`;
 }
 
 export const LANGUAGE_CODES: readonly string[] = [

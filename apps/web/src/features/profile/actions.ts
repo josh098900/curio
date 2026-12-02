@@ -8,6 +8,7 @@ import {
   checkDisplayName,
   checkLanguages,
   checkPhoto,
+  nextPhotoPath,
   type FieldRule,
   type PhotoType,
 } from "@curio/contracts";
@@ -15,26 +16,40 @@ import { redirect } from "next/navigation";
 import { action, fieldsOf, type InputParser } from "@/server/action";
 import { safeNextPath } from "@/shared/navigation";
 
-const photoUpload: InputParser<{ photo: Blob; type: PhotoType }> = async (
-  raw,
-) => {
-  const photo = raw instanceof FormData ? raw.get("photo") : null;
+const photoUpload: InputParser<{
+  photo: Blob;
+  type: PhotoType;
+  current: string | null;
+}> = async (raw) => {
+  if (!(raw instanceof FormData)) return { fields: { photo: "required" } };
+  const photo = raw.get("photo");
   if (!(photo instanceof Blob)) return { fields: { photo: "required" } };
-  const head = new Uint8Array(await photo.slice(0, 12).arrayBuffer());
-  const verdict = checkPhoto(photo.size, head);
-  return "type" in verdict
-    ? { value: { photo, type: verdict.type } }
-    : { fields: { photo: "invalid" } };
+  const verdict = await checkPhoto(photo);
+  if (!("type" in verdict)) return { fields: { photo: "invalid" } };
+  const current = raw.get("current");
+  return {
+    value: {
+      photo,
+      type: verdict.type,
+      current: typeof current === "string" ? current : null,
+    },
+  };
 };
 
 /**
- * S07 and S32: stores the photo the browser has re-encoded, replacing the last one, and gives its
- * path for saveProfile. Judged again here by its size and contents (UT-VAL-17).
+ * S07 and S32: stores the photo the browser has re-encoded under whichever of the person's two
+ * names isn't their current photo, as the form names it, and gives its path for saveProfile, which
+ * makes it current. Judged again here by its size and contents (UT-VAL-17). A form that names the
+ * wrong current photo can only replace its own person's live one.
  */
 export const uploadPhoto = action({
   input: photoUpload,
   run: ({ user, input, backend }) =>
-    backend.uploadPhoto(user.id, input.photo, input.type),
+    backend.uploadPhoto(
+      nextPhotoPath(user.id, input.current),
+      input.photo,
+      input.type,
+    ),
 });
 
 type ProfileFields = {

@@ -1,5 +1,5 @@
 // S07's and S32's form: each refusal beside its field, with "Check the highlighted fields" above
-// (UT-ERR-03), and a new photo uploaded only once the fields have passed, then saved with its path.
+// (UT-ERR-03), and a new photo uploaded into the name that isn't current, then saved with its path.
 import { ERROR_MESSAGES, PROFILE_MESSAGES } from "@curio/contracts";
 import {
   act,
@@ -32,15 +32,28 @@ const ana: MyProfile = {
 };
 const push = vi.fn();
 
-function form() {
+function form(profile = ana) {
   render(
     <ProfileForm
-      profile={ana}
+      profile={profile}
       countries={[{ code: "PT", name: "Portugal" }]}
       languages={[{ code: "pt", name: "Portuguese" }]}
       submitLabel="Continue"
       next="/onboarding/terms"
     />,
+  );
+}
+
+/** Chooses a JPEG, which the browser draws again (mocked), and waits for its preview. */
+async function choosePhoto() {
+  vi.mocked(reencode).mockResolvedValue(new Blob(["jpeg"]));
+  fireEvent.change(screen.getByLabelText(/^Photo/), {
+    target: {
+      files: [new File([Uint8Array.from([0xff, 0xd8, 0xff, 0xe0])], "me.jpg")],
+    },
+  });
+  await waitFor(() =>
+    expect(document.querySelector('img[src="blob:preview"]')).not.toBeNull(),
   );
 }
 
@@ -93,52 +106,28 @@ describe("UT-ERR-03 ProfileForm", () => {
     );
   });
 
-  it("a name refused here sends nothing, and uploads no new photo", async () => {
-    vi.mocked(reencode).mockResolvedValue(new Blob(["jpeg"]));
-    form();
-    fireEvent.change(screen.getByLabelText(/^Photo/), {
-      target: {
-        files: [
-          new File([Uint8Array.from([0xff, 0xd8, 0xff, 0xe0])], "me.jpg"),
-        ],
-      },
-    });
-    await waitFor(() =>
-      expect(document.querySelector('img[src="blob:preview"]')).not.toBeNull(),
-    );
-    fireEvent.change(screen.getByLabelText("Display name"), {
-      target: { value: "  " },
-    });
-    await submit();
-    expect(uploadPhoto).not.toHaveBeenCalled();
-    expect(saveProfile).not.toHaveBeenCalled();
-    expect(screen.getByLabelText("Display name")).toHaveAccessibleDescription(
-      expect.stringContaining(PROFILE_MESSAGES.display_name),
-    );
-  });
-
   it("uploads a new photo, then saves the profile with its path, then goes on", async () => {
-    vi.mocked(reencode).mockResolvedValue(new Blob(["jpeg"]));
     vi.mocked(uploadPhoto).mockResolvedValue({
       ok: true,
       data: { path: `${ana.id}/avatar` },
     });
     vi.mocked(saveProfile).mockResolvedValue({ ok: true, data: undefined });
     form();
-    fireEvent.change(screen.getByLabelText(/^Photo/), {
-      target: {
-        files: [
-          new File([Uint8Array.from([0xff, 0xd8, 0xff, 0xe0])], "me.jpg"),
-        ],
-      },
-    });
-    await waitFor(() =>
-      expect(document.querySelector('img[src="blob:preview"]')).not.toBeNull(),
-    );
+    await choosePhoto();
     await submit();
     expect(saveProfile).toHaveBeenCalledWith(
       expect.objectContaining({ avatarPath: `${ana.id}/avatar` }),
     );
     expect(push).toHaveBeenCalledWith("/onboarding/terms");
+  });
+
+  it("names the current photo, so a new one goes into the other name until the save makes it current", async () => {
+    vi.mocked(uploadPhoto).mockResolvedValue(refused({ photo: "invalid" }));
+    form({ ...ana, avatarPath: `${ana.id}/avatar` });
+    await choosePhoto();
+    await submit();
+    const sent = vi.mocked(uploadPhoto).mock.calls[0][0] as FormData;
+    expect(sent.get("current")).toBe(`${ana.id}/avatar`);
+    expect(saveProfile).not.toHaveBeenCalled();
   });
 });

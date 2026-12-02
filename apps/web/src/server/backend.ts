@@ -44,18 +44,18 @@ export type Backend = {
     name: EdgeFunctionName,
     body?: Record<string, unknown>,
   ): Promise<unknown>;
-  /** Writes the caller's profile photo, <their id>/avatar, replacing the last one (T18). */
+  /**
+   * Writes a profile photo at `path`, replacing what was there. Storage's rules allow only the
+   * caller's own two names, and only while their account is active (spec §9).
+   */
   uploadPhoto(
-    userId: string,
+    path: string,
     photo: Blob,
     type: PhotoType,
   ): Promise<{ path: string }>;
-  /** Someone's profile photo, or null when there's none the caller may see (spec §9). */
-  readPhoto(userId: string): Promise<Blob | null>;
+  /** A profile photo, or null when there's none the caller may see (spec §9). */
+  readPhoto(path: string): Promise<Blob | null>;
 };
-
-/** Where a person's profile photo lives in the avatars bucket: one each, replaced by the next. */
-const photoPath = (userId: string) => `${userId}/avatar`;
 
 /** Any argument of a Postgres function can be null, which the generated types leave out. */
 type NullableArgs<Args> = { [Key in keyof Args]: Args[Key] | null };
@@ -158,40 +158,54 @@ export function oneCallBackend(supabase: ServerSupabase): Backend {
     },
 
     // storage-js returns every failure, network ones included, rather than throwing.
-    async uploadPhoto(userId, photo, type) {
+    async uploadPhoto(path, photo, type) {
       claimTheCall();
-      const path = photoPath(userId);
       const { error } = await supabase.storage
         .from("avatars")
         .upload(path, photo, { contentType: type, upsert: true });
-      return error ? storageFailure("storage/upload", error) : { path };
+      if (!error) return { path };
+      // Storage's rules refusing the write: for the caller's own names, only an account that isn't
+      // active, suspended or being deleted (spec §11, WEB-ACT-15). An answer, so not reported.
+      // Storage sends a refused token, a gateway's 403 or a missing grant much the same way, so
+      // only its own rendering of Postgres's refusal counts; anything else is a fault, reported.
+      if (
+        error.status === 400 &&
+        error.statusCode === "403" &&
+        error.message === "new row violates row-level security policy"
+      )
+        throw new BackendFailure({
+          error: {
+            code: "SUSPENDED",
+            message: ERROR_MESSAGES.SUSPENDED,
+            fields: {},
+          },
+        });
+      return storageFailure("storage/upload", error);
     },
 
-    async readPhoto(userId) {
+    async readPhoto(path) {
       claimTheCall();
       const { data, error } = await supabase.storage
         .from("avatars")
-        .download(photoPath(userId));
+        .download(path);
       if (!error) return data;
-      const status = storageStatus(error);
       // No photo, or one the access rules hide: the same answer either way.
-      if (status === 400 || status === 404) return null;
+      if (error.status === 400 || error.status === 404) return null;
       return storageFailure("storage/download", error);
     },
   };
 }
 
-/** Storage's refusals aren't Curio's codes: past an action's own checks, each is a fault. */
-function storageFailure(call: string, error: unknown): Promise<never> {
-  const status = storageStatus(error);
+/**
+ * Storage's other refusals aren't Curio's codes: past an action's own checks, each is a fault. A
+ * failure that never reached Storage has no status, reported as 0.
+ */
+function storageFailure(
+  call: string,
+  { status = 0 }: { status?: number },
+): Promise<never> {
   return fail(failureOutcome(status, null), unexplained("StorageError"), {
     backend_call: call,
     http_status: status,
   });
-}
-
-/** A Storage error's HTTP status, or 0 for one that never reached Storage. */
-function storageStatus(error: unknown): number {
-  const status = (error as { status?: unknown }).status;
-  return typeof status === "number" ? status : 0;
 }

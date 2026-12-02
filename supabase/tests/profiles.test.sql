@@ -3,7 +3,7 @@
 -- grants, and the avatars bucket's policies.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(84);
+select plan(95);
 
 select tests.set_clock();
 
@@ -205,14 +205,33 @@ select is(
   'DB-PRO-03 a photo in another user''s folder is refused'
 );
 select is(
-  pg_temp.details_of(format('select public.update_profile(%L, null, null, null, %L)', 'Uma', tests.id('uma') || '/missing')),
+  pg_temp.details_of(format('select public.update_profile(%L, null, null, null, %L)', 'Uma', tests.id('uma') || '/avatar-2')),
   '{"avatar_path": "invalid"}',
-  'DB-PRO-03 a photo that was never uploaded is refused'
+  'DB-PRO-08 a photo in her second name that was never uploaded is refused'
 );
 select is(
   pg_temp.details_of(format('select public.update_profile(%L, null, null, null, %L)', '', tests.id('vic') || '/avatar')),
   '{"display_name": "required"}',
   'DB-PRO-03 the fields are checked before the photo'
+);
+
+-- A new photo goes into the name that isn't current, and saving makes it current.
+select lives_ok(
+  format('select pg_temp.upload(%L)', tests.id('uma') || '/avatar-2'),
+  'DB-PRO-08 uma uploads a new photo into her second name'
+);
+select is(
+  (public.update_profile('Uma', null, null, '{}', tests.id('uma') || '/avatar-2')).avatar_path,
+  tests.id('uma') || '/avatar-2',
+  'DB-PRO-08 and saving makes it her profile photo'
+);
+select tests.stop_acting();
+insert into storage.objects (bucket_id, name) values ('avatars', tests.id('uma') || '/avatar-3');
+select tests.act_as('uma');
+select is(
+  pg_temp.details_of(format('select public.update_profile(%L, null, null, null, %L)', 'Uma', tests.id('uma') || '/avatar-3')),
+  '{"avatar_path": "invalid"}',
+  'DB-PRO-08 a photo under any other name in her own folder is refused'
 );
 
 select tests.act_as('sam');
@@ -303,6 +322,8 @@ select isnt_empty(format('select id from public.profiles where id = %L', tests.i
 select tests.act_as('sam');
 select is_empty(format('select id from public.profiles where id = %L', tests.id('vic')),
   'DB-RLS-37 sam, suspended, sees nobody else''s profile');
+select isnt_empty(format('select id from public.profiles where id = %L', tests.id('sam')),
+  'DB-RLS-37 though he sees his own');
 
 select tests.act_as('uma');
 select throws_ok(
@@ -324,15 +345,23 @@ select throws_ok(
   '42501', null, 'DB-RLS-06 nor delete it'
 );
 
--- Photo writes: each person writes only <their id>/avatar.
+-- Photo writes: each person writes only their two names, <their id>/avatar and avatar-2.
 select tests.act_as('vic');
 select throws_ok(
   format('select pg_temp.upload(%L)', tests.id('hal') || '/avatar'),
   '42501', null, 'DB-RLS-28 vic can''t upload into hal''s folder'
 );
 select throws_ok(
-  format('select pg_temp.upload(%L)', tests.id('vic') || '/second.jpg'),
-  '42501', null, 'DB-RLS-28 nor keep a second file in his own'
+  format('select pg_temp.upload(%L)', tests.id('hal') || '/avatar-2'),
+  '42501', null, 'DB-RLS-28 nor into hal''s second name'
+);
+select lives_ok(
+  format('select pg_temp.upload(%L)', tests.id('vic') || '/avatar-2'),
+  'DB-RLS-28 vic writes his second name'
+);
+select throws_ok(
+  format('select pg_temp.upload(%L)', tests.id('vic') || '/avatar-3'),
+  '42501', null, 'DB-RLS-28 but can''t keep a third file in his own'
 );
 select is_empty(
   format(
@@ -353,10 +382,19 @@ select throws_ok(
          tests.id('hal') || '/avatar', 'avatars', tests.id('vic') || '/avatar'),
   '42501', null, 'DB-RLS-28 nor move his own onto hal''s path'
 );
+select throws_ok(
+  format('update storage.objects set name = %L where bucket_id = %L and name = %L',
+         tests.id('hal') || '/avatar-2', 'avatars', tests.id('vic') || '/avatar'),
+  '42501', null, 'DB-RLS-28 nor onto hal''s second name'
+);
 select tests.act_as('sam');
 select throws_ok(
   format('select pg_temp.upload(%L)', tests.id('sam') || '/avatar'),
   '42501', null, 'DB-RLS-28 sam, suspended, can''t upload a photo'
+);
+select throws_ok(
+  format('select pg_temp.upload(%L)', tests.id('sam') || '/avatar-2'),
+  '42501', null, 'DB-RLS-28 nor into his second name'
 );
 
 -- Photo reads: only a download, as the Storage API names it in storage.operation(), and only while
@@ -365,13 +403,24 @@ select tests.stop_acting();
 select set_config('storage.operation', 'object.get_authenticated', true);
 update public.profiles set avatar_path = id::text || '/avatar' where id in (tests.id('hal'), tests.id('sam'));
 insert into storage.objects (bucket_id, name)
-  values ('avatars', tests.id('hal') || '/avatar'), ('avatars', tests.id('sam') || '/avatar');
+  values ('avatars', tests.id('hal') || '/avatar'), ('avatars', tests.id('hal') || '/avatar-2'),
+    ('avatars', tests.id('sam') || '/avatar');
 
 select tests.act_as('uma');
 select isnt_empty(
   format('select name from storage.objects where name = %L', tests.id('hal') || '/avatar'),
   'DB-RLS-35 uma reads hal''s photo'
 );
+select is_empty(
+  format('select name from storage.objects where name = %L', tests.id('hal') || '/avatar-2'),
+  'DB-RLS-36 but not the new one in his other name, before he saves his profile'
+);
+select tests.act_as('hal');
+select isnt_empty(
+  format('select name from storage.objects where name = %L', tests.id('hal') || '/avatar-2'),
+  'DB-RLS-36 though hal reads his own new one'
+);
+select tests.act_as('uma');
 select is_empty(
   format('select name from storage.objects where name = %L', tests.id('sam') || '/avatar'),
   'DB-RLS-35 but not sam''s, suspended'
@@ -396,6 +445,13 @@ select tests.act_as('adm');
 select isnt_empty(
   format('select name from storage.objects where name = %L', tests.id('sam') || '/avatar'),
   'DB-RLS-35 the admin reads sam''s'
+);
+-- Storage replaces a photo with an upsert, which the update policy checks.
+select tests.act_as('sam');
+select throws_ok(
+  format('update storage.objects set metadata = %L where bucket_id = %L and name = %L',
+         '{"replaced": true}', 'avatars', tests.id('sam') || '/avatar'),
+  '42501', null, 'DB-RLS-28 sam, suspended, can''t replace the photo he already has'
 );
 
 select tests.act_as('uma');

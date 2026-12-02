@@ -66,7 +66,8 @@ test("E2E-01 signing up with an emailed code, then onboarding, lands on Discover
   await expect(page.getByRole("heading", { name: "Ana" })).toBeVisible();
   await expect(page.getByText("From Portugal")).toBeVisible();
   await expect(page.getByText("Speaks Portuguese")).toBeVisible();
-  // The photo, read through /avatars/<id> with Ana's own session, after the browser drew it again.
+  // The photo, read through /avatars/<id>/<name> with Ana's own session, after the browser drew it
+  // again.
   const photo = page.locator('img[src^="/avatars/"]').last();
   await expect
     .poll(() => photo.evaluate((img: HTMLImageElement) => img.naturalWidth))
@@ -84,6 +85,20 @@ test("E2E-01 signing up with an emailed code, then onboarding, lands on Discover
   expect(response.status()).toBe(200);
   expect(response.headers()["content-type"]).toBe("image/jpeg");
   expect(response.headers()["x-content-type-options"]).toBe("nosniff");
+
+  // Ana replaces it on S32. The new photo goes into her other name, which saving makes current, and
+  // then the old address serves Bo nothing.
+  const first = (await photo.getAttribute("src"))!;
+  await page.goto("/profile/edit");
+  await page
+    .getByLabel("Photo")
+    .setInputFiles({ name: "new.png", mimeType: "image/png", buffer: PNG });
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page).toHaveURL("/profile");
+  const second = (await photo.getAttribute("src"))!;
+  expect(second).not.toBe(first);
+  expect((await bo.request.get(second)).status()).toBe(200);
+  expect((await bo.request.get(first)).status()).toBe(404);
   await other.close();
 });
 

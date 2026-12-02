@@ -25,12 +25,7 @@ export function ProfileCard({ profile }: { profile: MyProfile }) {
   const name = profile.displayName ?? "";
   return (
     <section className={styles.card}>
-      <Avatar
-        userId={profile.id}
-        name={name}
-        hasPhoto={profile.avatarPath !== null}
-        size="large"
-      />
+      <Avatar photo={profile.avatarPath} name={name} size="large" />
       <h1 className={styles.name}>
         <bdi>{name}</bdi>
       </h1>

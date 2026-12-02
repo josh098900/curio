@@ -28,8 +28,10 @@ export {
   COUNTRY_CODES,
   LANGUAGE_CODES,
   MAX_LANGUAGES,
+  nextPhotoPath,
   PROFILE_MESSAGES,
   PHOTO_MAX_BYTES,
+  PHOTO_NAMES,
   photoMessage,
   TERMS_VERSION,
 } from "./profile";

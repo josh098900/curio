@@ -11,6 +11,7 @@ import {
   checkPhoto,
   COUNTRY_CODES,
   LANGUAGE_CODES,
+  nextPhotoPath,
   PHOTO_MAX_BYTES,
   photoMessage,
   TERMS_VERSION,
@@ -58,20 +59,25 @@ describe("UT-VAL-17 photos", () => {
   const JPEG = [0xff, 0xd8, 0xff, 0xe0];
   const PNG = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
   const WEBP = [0x52, 0x49, 0x46, 0x46, 0, 0, 0, 0, 0x57, 0x45, 0x42, 0x50];
-  const head = (bytes: number[]) => Uint8Array.from(bytes);
+  /** A file that starts with these bytes, padded to `size`. */
+  const file = (bytes: number[] | Uint8Array, size = 1000) =>
+    new Blob([
+      Uint8Array.from(bytes),
+      new Uint8Array(Math.max(0, size - bytes.length)),
+    ]);
 
-  it("UT-VAL-17 a JPEG of exactly 2 MB is accepted, and one byte more isn't", () => {
-    expect(checkPhoto(PHOTO_MAX_BYTES, head(JPEG))).toEqual({
+  it("UT-VAL-17 a JPEG of exactly 2 MB is accepted, and one byte more isn't", async () => {
+    expect(await checkPhoto(file(JPEG, PHOTO_MAX_BYTES))).toEqual({
       type: "image/jpeg",
     });
-    expect(checkPhoto(PHOTO_MAX_BYTES + 1, head(JPEG))).toEqual({
+    expect(await checkPhoto(file(JPEG, PHOTO_MAX_BYTES + 1))).toEqual({
       rule: "too_large",
     });
   });
 
-  it("UT-VAL-17 PNG and WebP are accepted, judged by their contents", () => {
-    expect(checkPhoto(1000, head(PNG))).toEqual({ type: "image/png" });
-    expect(checkPhoto(1000, head(WEBP))).toEqual({ type: "image/webp" });
+  it("UT-VAL-17 PNG and WebP are accepted, judged by their contents", async () => {
+    expect(await checkPhoto(file(PNG))).toEqual({ type: "image/png" });
+    expect(await checkPhoto(file(WEBP))).toEqual({ type: "image/webp" });
   });
 
   it("UT-VAL-17 a refusal says how large the photo is, never rounding down to 2 MB", () => {
@@ -83,11 +89,18 @@ describe("UT-VAL-17 photos", () => {
     );
   });
 
-  it("UT-VAL-17 a GIF, or a text file named .png, is refused", () => {
-    const gif = head([0x47, 0x49, 0x46, 0x38, 0x39, 0x61]);
-    const text = new TextEncoder().encode("not a photo at all");
-    expect(checkPhoto(1000, gif)).toEqual({ rule: "wrong_type" });
-    expect(checkPhoto(1000, text)).toEqual({ rule: "wrong_type" });
+  it("UT-VAL-17 a GIF, or a text file named .png, is refused", async () => {
+    const gif = file([0x47, 0x49, 0x46, 0x38, 0x39, 0x61]);
+    const text = file(new TextEncoder().encode("not a photo at all"));
+    expect(await checkPhoto(gif)).toEqual({ rule: "wrong_type" });
+    expect(await checkPhoto(text)).toEqual({ rule: "wrong_type" });
+  });
+
+  it("a new photo goes into whichever of the person's two names isn't current", () => {
+    const id = "c0000000-0000-4000-8000-000000000002";
+    expect(nextPhotoPath(id, null)).toBe(`${id}/avatar`);
+    expect(nextPhotoPath(id, `${id}/avatar`)).toBe(`${id}/avatar-2`);
+    expect(nextPhotoPath(id, `${id}/avatar-2`)).toBe(`${id}/avatar`);
   });
 });
 

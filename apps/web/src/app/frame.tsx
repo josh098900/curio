@@ -31,9 +31,8 @@ export async function ShellIfSignedIn({ children }: { children: ReactNode }) {
       profileMenu={
         profile?.displayName && (
           <ProfileMenu
-            userId={profile.id}
+            photo={profile.avatarPath}
             name={profile.displayName}
-            hasPhoto={profile.avatarPath !== null}
             signOut={signOut}
           />
         )

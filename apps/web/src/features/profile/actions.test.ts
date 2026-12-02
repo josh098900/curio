@@ -37,10 +37,11 @@ async function runSignedIn(
   }
 }
 
-/** Form data holding a photo of these bytes, named as the browser names it. */
-function photoForm(bytes: Uint8Array) {
+/** Form data holding a photo of these bytes, named as the browser names it, and the current one. */
+function photoForm(bytes: Uint8Array, current?: string) {
   const form = new FormData();
   form.set("photo", new Blob([bytes as BlobPart]), "avatar.png");
+  if (current) form.set("current", current);
   return form;
 }
 const JPEG = [0xff, 0xd8, 0xff, 0xe0];
@@ -57,14 +58,27 @@ afterEach(() => {
 });
 
 describe("uploadPhoto", () => {
-  it("stores a JPEG as the caller's own <id>/avatar, replacing the last one", async () => {
+  it("stores a JPEG in the caller's name that isn't current, as the form names the current one", async () => {
     const { result, network } = await runSignedIn(
       uploadPhoto,
-      photoForm(Uint8Array.from([...JPEG, 1, 2, 3])),
+      photoForm(Uint8Array.from([...JPEG, 1, 2, 3]), `${USER_ID}/avatar`),
     );
-    expect(result).toEqual({ ok: true, data: { path: `${USER_ID}/avatar` } });
+    expect(result).toEqual({ ok: true, data: { path: `${USER_ID}/avatar-2` } });
     const [call] = network.backendCalls();
-    expect(call.path).toBe(`/storage/v1/object/avatars/${USER_ID}/avatar`);
+    expect(call.path).toBe(`/storage/v1/object/avatars/${USER_ID}/avatar-2`);
+  });
+
+  it("never writes outside the caller's own two names, whatever the form calls the current photo", async () => {
+    const { network } = await runSignedIn(
+      uploadPhoto,
+      photoForm(
+        Uint8Array.from(JPEG),
+        "c0000000-0000-4000-8000-000000000005/avatar",
+      ),
+    );
+    expect(network.backendCalls()[0].path).toBe(
+      `/storage/v1/object/avatars/${USER_ID}/avatar`,
+    );
   });
 
   it.each([
