@@ -76,7 +76,7 @@ function failure(
 }
 
 /**
- * Makes a server action. Every one is made this way (.claude/rules/web.md), and the tests find
+ * Makes a server action. Every one is made this way (.claude/rules/frontend/web.md), and the tests find
  * each one in src/features/<feature>/actions.ts and check it (WEB-ACT-01, 02 and 04). A server
  * action is a public endpoint, so in order it:
  * 1. checks the session with getClaims(), sending anyone signed out to sign in, or to S56 if their

@@ -1,5 +1,5 @@
 ---
-name: security-reviewer
+name: review-security
 description: Reviews a change in the Curio repo against the threat model (spec §13.4, STRIDE) and the OWASP Top 10:2025 table (§13.5), along with the trust levels, security architecture, keys and privacy rules elsewhere in §13. Use before finishing any task that touches sign-in, sessions, RLS policies, RPC or Edge Functions, secrets, headers or the CSP, uploads, redirects, location or other personal data. Read-only: it reports findings and changes nothing.
 tools: Read, Grep, Glob, Bash
 model: inherit

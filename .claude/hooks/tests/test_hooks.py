@@ -40,7 +40,7 @@ def tool(name, **kw):
 
 
 # ---------------------------------------------------------------- env files
-ENV = os.path.join(HOOKS, "protect_env_files.py")
+ENV = os.path.join(HOOKS, "guards", "protect_env_files.py")
 print("protect_env_files.py")
 for path, expect in [
     (f"{REPO}/.env", 2), (f"{REPO}/.env.local", 2), (f"{REPO}/apps/web/.env.production.local", 2),
@@ -74,14 +74,23 @@ for cmd, expect in [
 # ---------------------------------------------------------------- production
 # Each section runs a copy of the hook beside a targets file of its own, so the real
 # list, which names production from T04 on, doesn't change what they test.
-PROD_HOOK = os.path.join(HOOKS, "block_production.py")
+PROD_HOOK = os.path.join(HOOKS, "guards", "block_production.py")
+
+
+def guard_copy(hooks_dir, hook, with_lib=True):
+    """A copy of a guard laid out as in .claude/hooks: guards/<hook>, beside lib/shell_text.py."""
+    os.makedirs(os.path.join(hooks_dir, "guards"), exist_ok=True)
+    shutil.copy(os.path.join(HOOKS, "guards", hook), os.path.join(hooks_dir, "guards"))
+    if with_lib:
+        os.makedirs(os.path.join(hooks_dir, "lib"), exist_ok=True)
+        shutil.copy(os.path.join(HOOKS, "lib", "shell_text.py"), os.path.join(hooks_dir, "lib"))
+    return os.path.join(hooks_dir, "guards", hook)
+
+
 empty = os.path.join(SCRATCH_REAL, "hooktest_empty", "hooks")
-os.makedirs(empty)
-shutil.copy(PROD_HOOK, empty)
-shutil.copy(os.path.join(HOOKS, "shell_text.py"), empty)
-with open(os.path.join(empty, "production-targets.txt"), "w") as f:
+PROD = guard_copy(empty, "block_production.py")
+with open(os.path.join(empty, "guards", "production-targets.txt"), "w") as f:
     f.write("# nothing listed yet\n")
-PROD = os.path.join(empty, "block_production.py")
 print("block_production.py, nothing listed yet (fail closed)")
 for cmd, expect in [
     ("supabase start", 0), ("supabase db reset", 0), ("supabase test db", 0), ("supabase migration new init", 0),
@@ -168,12 +177,9 @@ check("MCP Notion tool", PROD, {"tool_name": "mcp__claude_ai_Notion__notion-sear
 print("block_production.py, with a production ref listed")
 PRODREF, STAGEREF = "prodrefaaaaaaaaaaaaa", "stagerefbbbbbbbbbbbb"
 sandbox = os.path.join(SCRATCH_REAL, "hooktest_prod")
-os.makedirs(os.path.join(sandbox, "hooks"))
-shutil.copy(PROD_HOOK, os.path.join(sandbox, "hooks", "block_production.py"))
-shutil.copy(os.path.join(HOOKS, "shell_text.py"), os.path.join(sandbox, "hooks"))
-with open(os.path.join(sandbox, "hooks", "production-targets.txt"), "w") as f:
+PROD2 = guard_copy(os.path.join(sandbox, "hooks"), "block_production.py")
+with open(os.path.join(sandbox, "hooks", "guards", "production-targets.txt"), "w") as f:
     f.write(f"# test\n{PRODREF}\ncurio.example\n")
-PROD2 = os.path.join(sandbox, "hooks", "block_production.py")
 proj = os.path.join(sandbox, "project")
 os.makedirs(os.path.join(proj, "supabase", ".temp"))
 ref_file = os.path.join(proj, "supabase", ".temp", "project-ref")
@@ -233,7 +239,7 @@ check("MCP call naming staging", PROD2, {"tool_name": "mcp__supabase__execute_sq
 
 print("production-targets.txt, the real list")
 # A line the hook can't match, such as one with a comment after the ref, would let production through.
-with open(os.path.join(HOOKS, "production-targets.txt"), encoding="utf-8") as f:
+with open(os.path.join(HOOKS, "guards", "production-targets.txt"), encoding="utf-8") as f:
     listed = [line.strip().lower() for line in f if line.strip() and not line.strip().startswith("#")]
 for target in listed:
     shaped = re.fullmatch(r"[a-z]{20}|[a-z0-9-]+(?:\.[a-z0-9-]+)+", target) is not None
@@ -241,15 +247,13 @@ for target in listed:
     print(f"  {'ok  ' if shaped else 'FAIL'} [shape] {target!r} is a project ref or a domain")
     check(f"the real hook blocks a command naming {target}", PROD_HOOK, bash(f"echo {target}"), 2)
 
-# Without the shared shell_text.py beside them, both guards block everything rather than miss one.
-alone = os.path.join(SCRATCH_REAL, "hooktest_alone")
-os.makedirs(alone)
+# Without the shared lib/shell_text.py, both guards block everything rather than miss one.
+alone = os.path.join(SCRATCH_REAL, "hooktest_alone", "hooks")
 for hook in ("block_production.py", "protect_applied_migrations.py"):
-    shutil.copy(os.path.join(HOOKS, hook), alone)
-    check(f"{hook} without shell_text.py blocks", os.path.join(alone, hook), bash("ls"), 2)
+    check(f"{hook} without lib/shell_text.py blocks", guard_copy(alone, hook, with_lib=False), bash("ls"), 2)
 
 # ---------------------------------------------------------------- migrations
-MIG = os.path.join(HOOKS, "protect_applied_migrations.py")
+MIG = os.path.join(HOOKS, "guards", "protect_applied_migrations.py")
 print("protect_applied_migrations.py")
 repo = os.path.join(SCRATCH_REAL, "hooktest_repo")
 mig_dir = os.path.join(repo, "supabase", "migrations")

@@ -101,7 +101,7 @@ const eslintConfig = defineConfig([
       "boundaries/no-unknown-dependencies": "error",
     },
   },
-  // Supabase is reached through the data access layer (.claude/rules/web.md). src/proxy.ts
+  // Supabase is reached through the data access layer (.claude/rules/frontend/web.md). src/proxy.ts
   // refreshes the session with it (T13). The browser client, for Realtime and the chat insert,
   // gets its exemption in the task that adds it.
   {

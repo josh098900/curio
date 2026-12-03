@@ -1,7 +1,7 @@
 // The web app's security headers, from one place (WEB-ACT-12). src/proxy.ts sends
 // the Content Security Policy, which carries a fresh nonce for each request; next.config.ts sends
 // the fixed headers on every path, static files included. Adding an origin is a decision, so ask
-// (.claude/rules/web.md).
+// (.claude/rules/frontend/web.md).
 import { isLocalStack } from "./supabase-settings";
 
 /** Stripe.js, which shows the ID check in a modal on Curio's own page. */

@@ -18,14 +18,14 @@ import shlex
 import subprocess
 import sys
 
-# The shared reading of here-documents (shell_text.py, beside this file). python3 -I leaves this
-# folder off the import path, so it's added. A guard that can't load it blocks rather than letting
-# the command through.
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+# The shared reading of here-documents (../lib/shell_text.py). python3 -I leaves that folder off
+# the import path, so it's added. A guard that can't load it blocks rather than letting the
+# command through.
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "lib"))
 try:
     from shell_text import command_lines
 except Exception:
-    print("Blocked: the guard hook couldn't load shell_text.py, which sits beside it.", file=sys.stderr)
+    print("Blocked: the guard hook couldn't load .claude/hooks/lib/shell_text.py.", file=sys.stderr)
     sys.exit(2)
 
 REFS = ("main", "origin/main")
@@ -184,7 +184,7 @@ def check_bash(command, payload):
 def deny(target):
     print(
         f"Blocked: {target} is an applied migration (it's in main). Applied migrations never "
-        "change; write a new one with `pnpm supabase migration new <name>` (see .claude/rules/database.md).",
+        "change; write a new one with `pnpm supabase migration new <name>` (see .claude/rules/backend/database.md).",
         file=sys.stderr,
     )
     sys.exit(2)
