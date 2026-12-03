@@ -1,5 +1,5 @@
-// The landing page, the terms of use and the privacy notice (T19): S01, S05 and S06, signed out.
-import { expect, test } from "@playwright/test";
+// The landing page, the terms of use and the privacy notice (T19, T82): S01, S05 and S06, signed out.
+import { expect, type Page, test } from "@playwright/test";
 import { seriousIssues } from "./support";
 
 test("NF-PRIV-03 a first visit stores nothing, cookies or storage, before any consent", async ({
@@ -8,6 +8,12 @@ test("NF-PRIV-03 a first visit stores nothing, cookies or storage, before any co
 }) => {
   for (const path of ["/", "/sign-in", "/terms", "/privacy"]) {
     await page.goto(path);
+    // S01's controls keep their state in memory only: pausing and opening a plan store nothing.
+    if (path === "/") {
+      await page.getByRole("button", { name: "Pause motion" }).click();
+      await page.getByRole("button", { name: /Sunset walk/ }).click();
+      await page.keyboard.press("Escape");
+    }
     // Sign-in's Turnstile check runs, and its token enables Send code: nothing it needs is kept
     // on Curio's side either.
     if (path === "/sign-in")
@@ -48,8 +54,76 @@ test("S01 leads to sign-in, and to the terms and privacy notice, which lead back
   await expect(page).toHaveURL("/sign-in");
 });
 
+// Where a floating plan is now, to the tenth of a pixel.
+async function placeOf(page: Page) {
+  return page.getByRole("button", { name: /Sunset walk/ }).evaluate((plan) => {
+    const { x, y } = plan.getBoundingClientRect();
+    return `${x.toFixed(1)},${y.toFixed(1)}`;
+  });
+}
+
+test("NF-A11Y-04 S01's floating plans drift until paused, then hold still", async ({
+  page,
+}) => {
+  await page.goto("/");
+  // Past the entrance, which lasts about a second.
+  await page.waitForTimeout(1500);
+  const before = await placeOf(page);
+  await page.waitForTimeout(1000);
+  expect(await placeOf(page), "the plans drift").not.toBe(before);
+  await page.getByRole("button", { name: "Pause motion" }).click();
+  // The pause takes a frame to reach the compositor.
+  await page.waitForTimeout(200);
+  const paused = await placeOf(page);
+  await page.waitForTimeout(1000);
+  expect(await placeOf(page), "the plans hold still").toBe(paused);
+  await expect(page.getByRole("button", { name: "Play motion" })).toBeVisible();
+});
+
+test("NF-A11Y-04 with reduced motion S01's plans never move, and there's nothing to pause", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  const first = await placeOf(page);
+  await page.waitForTimeout(1500);
+  expect(await placeOf(page)).toBe(first);
+  await expect(page.getByRole("button", { name: "Pause motion" })).toBeHidden();
+});
+
+test("S01 opens a floating plan as its card and closes it, within its CSP (WEB-ACT-12)", async ({
+  page,
+}) => {
+  const violations: string[] = [];
+  await page.exposeFunction("cspViolation", (directive: string) =>
+    violations.push(directive),
+  );
+  await page.addInitScript(() =>
+    addEventListener("securitypolicyviolation", (event) =>
+      (window as unknown as { cspViolation(d: string): void }).cspViolation(
+        event.violatedDirective,
+      ),
+    ),
+  );
+  await page.goto("/");
+  // The pointer's lean writes the field's style from script, which the CSP must still allow.
+  await page.mouse.move(300, 300);
+  await page.mouse.move(900, 500);
+  // The plans drift, so they're never still enough for Playwright's own wait.
+  await page.getByRole("button", { name: /Quiz night/ }).click({ force: true });
+  const card = page.getByRole("dialog", {
+    name: "Quiz night at the hostel bar",
+  });
+  await expect(card).toBeVisible();
+  await expect(card).toContainText("12 going, 4 spaces left");
+  await page.keyboard.press("Escape");
+  await expect(card).toBeHidden();
+  await expect(page.getByRole("button", { name: /Quiz night/ })).toBeFocused();
+  expect(violations).toEqual([]);
+});
+
 for (const colorScheme of ["light", "dark"] as const) {
-  test(`axe finds no critical or serious issues on S01, S05 and S06 (${colorScheme})`, async ({
+  test(`NF-A11Y-01 axe finds no critical or serious issues on S01, S05 and S06 (${colorScheme})`, async ({
     page,
   }) => {
     await page.emulateMedia({ colorScheme });
@@ -62,5 +136,18 @@ for (const colorScheme of ["light", "dark"] as const) {
       await page.goto(path);
       expect(await seriousIssues(page), name).toEqual([]);
     }
+    await page.goto("/");
+    await page
+      .getByRole("button", { name: /Sunset walk/ })
+      .click({ force: true });
+    // Checked once the card has finished fading in, when its text is fully opaque.
+    await page
+      .getByRole("dialog")
+      .evaluate((card) =>
+        Promise.all(
+          card.getAnimations({ subtree: true }).map((a) => a.finished),
+        ),
+      );
+    expect(await seriousIssues(page), "S01 with a plan open").toEqual([]);
   });
 }
