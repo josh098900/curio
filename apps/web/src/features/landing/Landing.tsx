@@ -4,8 +4,9 @@ import { Wordmark } from "@/shared/shell/Wordmark";
 import { Banner } from "@/shared/ui/Banner";
 import { ButtonLink } from "@/shared/ui/Button";
 import { LegalLinks } from "@/shared/ui/LegalLinks";
-import { Link } from "@/shared/ui/Link";
-import { SampleCard } from "./SampleCard";
+import { MotionScope, PauseButton, PlanField } from "./LandingMotion";
+import { PosterCard } from "./PosterCard";
+import { SAMPLE_CITY, SAMPLE_PLANS } from "./samples";
 import styles from "./Landing.module.css";
 
 const STEPS = [
@@ -24,62 +25,69 @@ const STEPS = [
 ];
 
 /**
- * S01 Landing, for someone signed out: what Curio is, an example activity, how it works in three
- * steps, and the way in (FR-ACC-01). With `deleted`, it first says the account has been deleted;
- * deleting an account sends the person to /?deleted=1 (T46). Its links to the terms and privacy
- * notice are at the foot (NFR-PRI-02).
+ * S01 Landing, for someone signed out: what Curio is, sample plans floating round it that open as
+ * cards, how it works in three steps beside one example card, and the way in (FR-ACC-01). With
+ * `deleted`, it first says the account has been deleted; deleting an account sends the person to
+ * /?deleted=1 (T46). Its links to the terms and privacy notice are at the foot (NFR-PRI-02).
  */
 export function Landing({ deleted }: { deleted: boolean }) {
   return (
-    <div className={styles.page}>
+    <MotionScope className={styles.page}>
       <header className={styles.header}>
         <Wordmark />
-        <Link href={SIGN_IN_PATH} className={styles.signIn}>
+        <PauseButton />
+        <ButtonLink variant="secondary" href={SIGN_IN_PATH}>
           Sign in
-        </Link>
+        </ButtonLink>
       </header>
-      {deleted && (
-        <Banner tone="info" icon={IconCircleCheck}>
-          Your account has been deleted
-        </Banner>
-      )}
-      <div className={styles.content}>
-        <section className={styles.hero}>
-          <h1 className={styles.title}>
-            Find something to do tonight with other solo travellers
+      <section aria-labelledby="landing-title" className={styles.hero}>
+        <div className={styles.copy}>
+          {deleted && (
+            <Banner tone="info" icon={IconCircleCheck}>
+              Your account has been deleted
+            </Banner>
+          )}
+          <h1 id="landing-title" className={styles.title}>
+            Find something to do tonight with other solo travellers.
           </h1>
           <p className={styles.lead}>
-            Small, in-person plans near you, posted by travellers and hostels.
-            Everyone who joins or hosts has had their ID checked.
+            Small plans by travellers and hostels. Everyone who joins or hosts
+            is ID-checked.
           </p>
-          <div>
-            <ButtonLink href={SIGN_IN_PATH}>Get started</ButtonLink>
-          </div>
-        </section>
-        <div className={styles.sample}>
-          <SampleCard />
+          <ButtonLink href={SIGN_IN_PATH}>Get started</ButtonLink>
+          <p className={styles.note}>
+            Sample plans in {SAMPLE_CITY}. Open one to see it as a card.
+          </p>
         </div>
-        <section aria-labelledby="how-it-works" className={styles.how}>
+        <PlanField />
+      </section>
+      <section aria-labelledby="how-it-works" className={styles.how}>
+        <div>
           <h2 id="how-it-works" className={styles.heading}>
             How it works
           </h2>
           <ol className={styles.steps}>
             {STEPS.map(([step, detail]) => (
               <li key={step}>
-                <strong>{step}</strong> {detail}
+                <strong>{step}</strong>
+                <span>{detail}</span>
               </li>
             ))}
           </ol>
-        </section>
-      </div>
+        </div>
+        <figure aria-labelledby="sample-activity" className={styles.sample}>
+          <PosterCard plan={SAMPLE_PLANS[0]} city={SAMPLE_CITY} />
+          <figcaption id="sample-activity" className={styles.caption}>
+            Example
+          </figcaption>
+        </figure>
+      </section>
       <footer className={styles.footer}>
-        <p className={styles.tagline}>
-          curio · for solo travellers 18 and over
-        </p>
+        <p>For solo travellers aged 18 and over.</p>
         <div className={styles.links}>
           <LegalLinks />
         </div>
       </footer>
-    </div>
+    </MotionScope>
   );
 }

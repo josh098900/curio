@@ -1,8 +1,12 @@
-// S01 Landing: the way in, an example that can't be joined, and the deleted-account state only on
+// S01 Landing: the way in, sample plans that can't be joined, and the deleted-account state only on
 // the page deleting an account leads to.
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { Landing } from "./Landing";
+import { SAMPLE_PLANS } from "./samples";
+
+// jsdom has no matchMedia; the field asks it whether to follow the pointer.
+vi.stubGlobal("matchMedia", () => ({ matches: false }));
 
 describe("S01 Landing", () => {
   it("leads to sign-in, with the terms and privacy notice at its foot (NFR-PRI-02)", () => {
@@ -31,6 +35,17 @@ describe("S01 Landing", () => {
     expect(example).toHaveTextContent("18–24, 25–34");
     expect(screen.queryByRole("button", { name: /join/i })).toBeNull();
     expect(screen.queryByRole("link", { name: /join/i })).toBeNull();
+  });
+
+  it("floats every sample plan as a button, and keeps the decorative hosts from screen readers", () => {
+    render(<Landing deleted={false} />);
+    for (const plan of SAMPLE_PLANS)
+      expect(
+        screen.getByRole("button", { name: new RegExp(plan.short) }),
+      ).toBeVisible();
+    expect(
+      screen.getByText("MR").closest("[aria-hidden='true']"),
+    ).not.toBeNull();
   });
 
   it("says the account has been deleted only after deleting one", () => {

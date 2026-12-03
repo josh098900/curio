@@ -3,9 +3,10 @@
   flex: none;
   place-items: center;
   border-radius: var(--radius-pill);
-  background: var(--av-bg);
-  color: var(--av-text);
-  font-weight: var(--weight-semibold);
+  background: var(--well);
+  color: var(--text);
+  font-family: var(--font-display);
+  font-weight: var(--weight-bold);
   object-fit: cover;
 }
 

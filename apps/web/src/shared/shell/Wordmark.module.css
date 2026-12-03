@@ -3,8 +3,10 @@
   align-items: center;
   min-height: 44px;
   color: var(--text);
-  font-size: var(--text-22);
-  line-height: var(--leading-22);
-  font-weight: var(--weight-semibold);
+  font-family: var(--font-display);
+  font-size: 25px;
+  line-height: 1;
+  font-weight: 800;
+  letter-spacing: -0.05em;
   text-decoration: none;
 }

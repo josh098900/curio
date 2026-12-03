@@ -1,0 +1,25 @@
+/* Each kind of plan's colour and the text that reads on it, as --fld and --on. */
+.going_out {
+  --fld: var(--cat-going-out);
+  --on: var(--on-cat-going-out);
+}
+
+.food {
+  --fld: var(--cat-food);
+  --on: var(--on-cat-food);
+}
+
+.day_trips {
+  --fld: var(--cat-day-trips);
+  --on: var(--on-cat-day-trips);
+}
+
+.outdoors {
+  --fld: var(--cat-outdoors);
+  --on: var(--on-cat-outdoors);
+}
+
+.chilled {
+  --fld: var(--cat-chilled);
+  --on: var(--on-cat-chilled);
+}

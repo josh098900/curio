@@ -1,12 +1,17 @@
 import { appendFile, readFile } from "node:fs/promises";
 import { chromium, expect, test } from "@playwright/test";
 import lighthouse from "lighthouse";
+import { SESSION_COOKIE } from "../src/shared/supabase-settings";
 import { env, stateFile } from "./support";
 
 // The performance budget (NFR-PER-01). Lighthouse's default run is a mobile phone
 // on a slow 4G connection, simulated, as NF-PERF-01 asks. The budget is meant for Discover's
-// feed, which joins once it exists (T31), along with the build's chunk sizes.
-const pages = ["/"];
+// feed, which joins once it exists (T31), along with the build's chunk sizes. NF-PERF-03 holds the
+// signed-out landing page (S01) to the same budget, since it runs a script of its own.
+const pages = [
+  { id: "NF-PERF-01", path: "/", signedIn: true },
+  { id: "NF-PERF-03", path: "/", signedIn: false },
+];
 const budgets = [
   { label: "LCP", audit: "largest-contentful-paint", most: 2500, unit: " ms" },
   { label: "TBT", audit: "total-blocking-time", most: 200, unit: " ms" },
@@ -35,8 +40,9 @@ function scriptKB(report: Report) {
     : 0;
 }
 
-for (const path of pages) {
-  test(`${path} keeps within the Lighthouse budgets`, async () => {
+for (const { id, path, signedIn } of pages) {
+  const page = `${path} (${signedIn ? "signed in" : "signed out"})`;
+  test(`${id} ${page} keeps within the Lighthouse budgets`, async () => {
     test.setTimeout(240_000);
     // Lighthouse drives the browser through a debugging port. A persistent context is the
     // browser's default one, where Lighthouse opens its tab, so the bypass cookie reaches it.
@@ -48,6 +54,17 @@ for (const path of pages) {
     try {
       const { cookies } = JSON.parse(await readFile(stateFile, "utf8"));
       await context.addCookies(cookies);
+      // Signed out means the session cookie existed and is gone, so a renamed cookie can't leave
+      // this run quietly signed in.
+      if (!signedIn) {
+        expect(
+          (await context.cookies()).some(({ name }) =>
+            SESSION_COOKIE.test(name),
+          ),
+          "the stored state holds the session cookie",
+        ).toBe(true);
+        await context.clearCookies({ name: SESSION_COOKIE });
+      }
       // The median of three runs, as Lighthouse CI does, so one slow run doesn't fail the check.
       const reports: Report[] = [];
       const measure = () =>
@@ -94,11 +111,11 @@ for (const path of pages) {
           return `${label} ${shown}${unit} (at most ${most}${unit})`;
         })
         .join(", ");
-      console.log(`${path}: ${summary}`);
+      console.log(`${page}: ${summary}`);
       if (process.env.GITHUB_STEP_SUMMARY)
         await appendFile(
           process.env.GITHUB_STEP_SUMMARY,
-          `**Lighthouse on \`${path}\`:** ${summary}\n\n`,
+          `**Lighthouse on \`${page}\`:** ${summary}\n\n`,
         );
 
       for (const { label, value, most } of measured)

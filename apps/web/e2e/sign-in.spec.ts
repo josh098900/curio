@@ -163,7 +163,7 @@ test("DB-SCH-10 a password given through Auth's signup never signs anyone in", a
 
 // The accessibility budget (NFR-ACS-01) on S02, S03 and S04, in both themes.
 for (const colorScheme of ["light", "dark"] as const) {
-  test(`axe finds no critical or serious issues on S02, S03 and S04 (${colorScheme})`, async ({
+  test(`NF-A11Y-01 axe finds no critical or serious issues on S02, S03 and S04 (${colorScheme})`, async ({
     page,
   }) => {
     await page.emulateMedia({ colorScheme });

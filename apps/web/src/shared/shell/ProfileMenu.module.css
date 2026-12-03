@@ -9,11 +9,11 @@
   min-height: var(--icon-button);
   padding: var(--space-4) var(--space-8);
   border: 0;
-  border-radius: var(--radius-control);
+  border-radius: var(--radius-pill);
   background: none;
   color: var(--text);
   font: inherit;
-  font-weight: var(--weight-medium);
+  font-weight: var(--weight-semibold);
   cursor: pointer;
 }
 
@@ -49,5 +49,5 @@
 }
 
 .item:hover {
-  background: var(--tint);
+  background: color-mix(in srgb, var(--text) 8%, transparent);
 }

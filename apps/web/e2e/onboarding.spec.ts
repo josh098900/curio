@@ -138,7 +138,7 @@ test("E2E-20 a session that stops working while a form is filled in goes to sign
 });
 
 for (const colorScheme of ["light", "dark"] as const) {
-  test(`axe finds no critical or serious issues on S07, S08, S30 and S32 (${colorScheme})`, async ({
+  test(`NF-A11Y-01 axe finds no critical or serious issues on S07, S08, S30 and S32 (${colorScheme})`, async ({
     page,
   }) => {
     await page.emulateMedia({ colorScheme });

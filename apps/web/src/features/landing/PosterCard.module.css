@@ -1,0 +1,110 @@
+/* The time and title scale with the card's own width, so they fill it at any size. */
+.card {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  padding: var(--space-24);
+  border-radius: var(--radius-card);
+  background: var(--fld);
+  color: var(--on);
+}
+
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-8);
+  font-size: var(--text-14);
+  line-height: var(--leading-14);
+  font-weight: var(--weight-semibold);
+}
+
+.time {
+  margin: var(--space-20) 0 var(--space-24);
+  font-family: var(--font-display);
+  font-size: 33cqi;
+  line-height: 0.82;
+  font-weight: 800;
+  letter-spacing: -0.07em;
+  font-variant-numeric: tabular-nums;
+}
+
+.half {
+  margin-left: 0.25em;
+  font-size: 0.24em;
+  letter-spacing: -0.02em;
+}
+
+.title {
+  margin-bottom: var(--space-4);
+  font-family: var(--font-display);
+  font-size: clamp(34px, 12cqi, 48px);
+  line-height: 0.95;
+  font-weight: 800;
+  letter-spacing: -0.05em;
+  text-wrap: balance;
+}
+
+.counts {
+  font-variant-numeric: tabular-nums;
+}
+
+.counts,
+.host {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8) var(--space-12);
+}
+
+.bands {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-6);
+}
+
+/* Outlined rather than filled, so the text keeps the field's full contrast. */
+.outline {
+  padding: 1px var(--space-8);
+  border: 1px solid currentColor;
+  border-radius: var(--radius-pill);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
+}
+
+.avatar {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-pill);
+  background: var(--on);
+  color: var(--fld);
+  font-size: var(--text-14);
+  font-weight: var(--weight-bold);
+}
+
+.tick {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--fld);
+  border-radius: var(--radius-pill);
+  background: var(--on);
+  color: var(--fld);
+}
+
+.tick svg {
+  width: 9px;
+  height: 9px;
+  stroke-width: 3.5;
+}

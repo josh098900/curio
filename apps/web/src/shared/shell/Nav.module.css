@@ -8,7 +8,7 @@
   inset-inline: 0;
   bottom: 0;
   z-index: 10;
-  background: var(--surface);
+  background: var(--bg);
   border-top: 1px solid var(--div);
 }
 
@@ -22,7 +22,7 @@
     align-items: center;
     height: var(--desktop-top-bar-height);
     padding: 0 var(--space-32);
-    background: var(--surface);
+    background: var(--bg);
     border-bottom: 1px solid var(--div);
   }
 
@@ -81,14 +81,14 @@
   line-height: var(--leading-12);
 }
 
-/* The current tab: tinted, and named "current page" to screen readers, not by colour alone. */
+/* The current tab: a quiet pill and heavier text, named "current page" to screen readers. */
 .link[aria-current="page"] {
-  color: var(--on-tint);
+  color: var(--text);
   font-weight: var(--weight-semibold);
 }
 
 .topList .link[aria-current="page"] {
-  background: var(--tint);
+  background: var(--well);
 }
 
 /* S00's 56 by 30 pill behind the current tab's icon. */
@@ -96,7 +96,7 @@
   box-sizing: content-box;
   padding: var(--space-4) 17px;
   border-radius: var(--radius-pill);
-  background: var(--tint);
+  background: var(--well);
 }
 
 .bell {
@@ -105,6 +105,6 @@
   width: var(--icon-button);
   height: var(--icon-button);
   margin-left: auto;
-  border-radius: var(--radius-control);
+  border-radius: var(--radius-pill);
   color: var(--text);
 }

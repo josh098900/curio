@@ -54,9 +54,9 @@
 }
 
 .title {
-  font-size: var(--text-28);
+  font-size: var(--text-36);
   line-height: var(--leading-36);
-  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-display);
 }
 
 .subtitle {

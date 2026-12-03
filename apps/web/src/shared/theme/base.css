@@ -28,6 +28,16 @@ body {
   font-size: var(--text-16);
   line-height: var(--leading-16);
   font-weight: var(--weight-regular);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-title);
+  text-wrap: balance;
 }
 
 h1,
@@ -38,11 +48,13 @@ p {
 }
 
 a {
-  color: var(--accent);
+  color: var(--text);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
 }
 
 :focus-visible {
-  outline: var(--focus-ring-width) solid var(--accent);
+  outline: var(--focus-ring-width) solid var(--focus);
   outline-offset: var(--focus-ring-offset);
 }
 
@@ -59,12 +71,15 @@ a {
   border: 0;
 }
 
+/* Delays go too: an entrance held at its first frame through a delay would still pop into place. */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
+    animation-delay: 0s !important;
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
+    transition-delay: 0s !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
@@ -76,8 +91,8 @@ a {
   top: var(--space-8);
   left: var(--space-8);
   z-index: 30;
-  padding: var(--space-12) var(--space-16);
-  border-radius: var(--radius-control);
+  padding: var(--space-12) var(--space-20);
+  border-radius: var(--radius-pill);
   background: var(--accent);
   color: var(--on-accent);
   font-weight: var(--weight-semibold);
