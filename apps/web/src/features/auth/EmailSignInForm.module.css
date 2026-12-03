@@ -4,9 +4,9 @@
 }
 
 .title {
-  font-size: var(--text-22);
-  line-height: var(--leading-28);
-  font-weight: var(--weight-semibold);
+  font-size: var(--text-36);
+  line-height: var(--leading-36);
+  letter-spacing: var(--tracking-display);
 }
 
 .title:focus {

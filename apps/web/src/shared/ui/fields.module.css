@@ -4,7 +4,7 @@
 }
 
 .label {
-  font-weight: var(--weight-medium);
+  font-weight: var(--weight-semibold);
 }
 
 .control {

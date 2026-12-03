@@ -13,7 +13,7 @@ describe("WEB-ACT-11 proxy.ts's matcher", () => {
   it("WEB-ACT-11 skips Next's static files", () => {
     for (const url of [
       "/_next/static/chunks/main.js",
-      "/_next/static/media/plex-sans.woff2",
+      "/_next/static/media/icon.svg",
       "/_next/image?url=%2Fposter.png&w=640&q=75",
     ])
       expect(runsFor(url), url).toBe(false);

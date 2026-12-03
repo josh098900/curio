@@ -6,9 +6,8 @@
 }
 
 .name {
-  font-size: var(--text-22);
+  font-size: var(--text-28);
   line-height: var(--leading-28);
-  font-weight: var(--weight-semibold);
 }
 
 .facts {

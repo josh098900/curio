@@ -21,14 +21,14 @@
   width: var(--icon-button);
   height: var(--icon-button);
   margin-left: calc(-1 * var(--space-8));
-  border-radius: var(--radius-control);
-  color: var(--accent);
+  border-radius: var(--radius-pill);
+  color: var(--text);
 }
 
 .title {
-  font-size: var(--text-18);
-  line-height: var(--leading-18);
-  font-weight: var(--weight-semibold);
+  font-size: var(--text-36);
+  line-height: var(--leading-36);
+  letter-spacing: var(--tracking-display);
 }
 
 .version {
@@ -41,7 +41,6 @@
 .heading {
   font-size: var(--text-22);
   line-height: var(--leading-22);
-  font-weight: var(--weight-semibold);
   scroll-margin-top: var(--space-16);
 }
 

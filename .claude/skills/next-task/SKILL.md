@@ -18,7 +18,7 @@ Propose a plan for one task in `docs/TASKS.md`. This only plans: don't write cod
 ## 2. Read what it lists
 
 - The task's whole block: Builds, Requirements, Tests, Read and Done when.
-- Everything under "Read". `CLAUDE.md`'s docs map says which file holds each spec section. For a screen, check `docs/design/differences.md` first, then read its row in section 9 of the brief (`docs/design/wireframes/curio-wireframe-brief.md`) with the rules in sections 5 and 6, and find its frames through the README in `docs/design/wireframes/`.
+- Everything under "Read". `CLAUDE.md`'s docs map says which file holds each spec section. For a screen, check `docs/design/differences.md` first, then read its row in section 9 of the brief (`docs/design/wireframes/curio-wireframe-brief.md`) with the rules in sections 5 and 6, and find its frames through the README in `docs/design/wireframes/`. The frames give content and states only; the look is spec §16 (T82).
 - Each requirement ID, in spec §3–5.
 - Each test ID, in `docs/Test_specification.md`: its case, its pass condition and the fixtures it uses.
 - What already exists in the repo for this area, so the plan builds on it rather than beside it.

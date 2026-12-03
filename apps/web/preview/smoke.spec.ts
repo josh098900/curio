@@ -75,10 +75,10 @@ for (const width of [360, 1440]) {
   });
 }
 
-// Both themes match S00's tokens, following the device's setting (FR-ACC-08).
+// Both themes follow the device's setting (FR-ACC-08): white by day, black by night.
 for (const [colorScheme, background] of [
-  ["light", "rgb(247, 246, 242)"],
-  ["dark", "rgb(17, 18, 20)"],
+  ["light", "rgb(255, 255, 255)"],
+  ["dark", "rgb(0, 0, 0)"],
 ] as const) {
   test(`the ${colorScheme} device setting gives the ${colorScheme === "light" ? "day" : "night"} theme`, async ({
     page,
@@ -106,6 +106,7 @@ test("previews have no Vercel toolbar", async ({ page }) => {
 // page in both themes, on a phone (the tab bar) and on desktop (the top bar), signed in and, for
 // the pages people reach signed out, signed out too.
 const signedOutPages = [
+  "/",
   "/a-page-that-does-not-exist",
   "/signed-out",
   "/sign-in",
