@@ -20,7 +20,7 @@ continuations (read both joined and not, as a comment can end in a backslash),
 given to `bash -c` or `eval`, command substitutions, and heredocs that feed a
 shell. A line that won't parse is split on its operators instead, so nothing on
 it goes unread. A script file can't be seen into, so a remote command never goes
-in one (.claude/rules/database.md). If the hook itself fails, it blocks.
+in one (.claude/rules/backend/database.md). If the hook itself fails, it blocks.
 
 Exit code 2 blocks the tool call; the message on stderr goes back to Claude.
 """
@@ -33,14 +33,14 @@ import sys
 from collections import namedtuple
 from urllib.parse import urlparse
 
-# The shared reading of here-documents (shell_text.py, beside this file). python3 -I leaves this
-# folder off the import path, so it's added. A guard that can't load it blocks rather than letting
-# the command through.
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+# The shared reading of here-documents (../lib/shell_text.py). python3 -I leaves that folder off
+# the import path, so it's added. A guard that can't load it blocks rather than letting the
+# command through.
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "lib"))
 try:
     from shell_text import command_lines
 except Exception:
-    print("Blocked: the guard hook couldn't load shell_text.py, which sits beside it.", file=sys.stderr)
+    print("Blocked: the guard hook couldn't load .claude/hooks/lib/shell_text.py.", file=sys.stderr)
     sys.exit(2)
 
 TARGETS_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "production-targets.txt")
@@ -352,7 +352,7 @@ def check_bash(command, targets, payload):
     lowered = command.lower()
     hit = next((t for t in targets if t in lowered), None)
     if hit:
-        block(f"the command names the production target '{hit}' (.claude/hooks/production-targets.txt).")
+        block(f"the command names the production target '{hit}' (.claude/hooks/guards/production-targets.txt).")
 
     for match in re.finditer(r"\$\{?([A-Za-z_][A-Za-z0-9_]*)", command):
         if {"PROD", "PRODUCTION"} & set(match.group(1).upper().split("_")):
@@ -394,7 +394,7 @@ def check_bash(command, targets, payload):
             continue
         if not targets:
             block(
-                "no production Supabase ref is listed in .claude/hooks/production-targets.txt "
+                "no production Supabase ref is listed in .claude/hooks/guards/production-targets.txt "
                 "yet, so remote Supabase commands stay blocked (fail closed). Add the "
                 "production ref first (task T04)."
             )
@@ -424,7 +424,7 @@ def check_mcp(tool, args, targets):
     if not targets and re.search(r"supabase|vercel", tool, re.I):
         block(
             f"{tool} could reach production, and no production identifiers are listed in "
-            ".claude/hooks/production-targets.txt yet (fail closed)."
+            ".claude/hooks/guards/production-targets.txt yet (fail closed)."
         )
 
 

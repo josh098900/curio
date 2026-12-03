@@ -1,5 +1,5 @@
 ---
-name: spec-reviewer
+name: review-spec
 description: Reviews a change in the Curio repo against the data dictionary, the interface contracts in spec §11 and the decision records (ADR-001 to ADR-012, and decisions D1–D30 in §15). Use before finishing any task that changes the schema, access rules, RPC or Edge Functions, packages/contracts or the seed data, or when asked whether code matches the spec. Read-only: it reports findings and changes nothing.
 tools: Read, Grep, Glob, Bash
 model: inherit

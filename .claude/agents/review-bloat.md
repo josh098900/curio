@@ -1,5 +1,5 @@
 ---
-name: bloat-reviewer
+name: review-bloat
 description: Reviews a change in the Curio repo for code it doesn't need - abstractions with one caller, defensive try/catch blocks and checks that can't fire, helpers that duplicate existing ones, pass-through wrappers, options nobody uses, dead code and dependencies a few lines would replace - and says what the simpler version would be. Use before finishing every task, alongside the spec and security reviewers. Read-only: it reports findings and changes nothing.
 tools: Read, Grep, Glob, Bash
 model: inherit
@@ -15,7 +15,7 @@ You review changes to Curio, a Next.js and Supabase web app, for bloat: code tha
 
 ## Know what's required on purpose
 
-Curio's rules ask for some code that looks defensive. Read `CLAUDE.md`, `.claude/rules/web.md` and `.claude/rules/database.md` first, and don't report code a rule requires. Examples:
+Curio's rules ask for some code that looks defensive. Read `CLAUDE.md`, `.claude/rules/frontend/web.md` and `.claude/rules/backend/database.md` first, and don't report code a rule requires. Examples:
 
 - every server action checks the session itself, and `proxy.ts` never blocks a request, even when Supabase fails (§13.2);
 - a failure that isn't a Curio error code becomes `UNAVAILABLE`, with none of its text kept (§14.4), and a bug logs only its kind;

@@ -18,7 +18,7 @@ function refuse(description, selectors) {
 }
 
 // Every file in src/server starts with `import "server-only"`, so Next.js fails the build if
-// client code imports one (.claude/rules/web.md).
+// client code imports one (.claude/rules/frontend/web.md).
 const requireServerOnly = {
   meta: {
     type: "problem",
@@ -53,7 +53,7 @@ export const supabaseMessage =
   "Reach Supabase through the data access layer in src/server.";
 // Outside src/server, nothing reaches the Supabase client or the backend calls directly: a server
 // action gets its one call from action(), and a page reads through a data access function in
-// src/server (.claude/rules/web.md).
+// src/server (.claude/rules/frontend/web.md).
 export const dataAccessMessage =
   "Reach the backend through action() in a server action, or a data access function in src/server.";
 

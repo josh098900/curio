@@ -1,6 +1,6 @@
 ---
 name: finish-task
-description: Finish a task from Curio's docs/TASKS.md. Runs the checks, confirms every test the task lists passes, ticks the task, and adds an entry to docs/DEVLOG.md.
+description: Finish a task from Curio's docs/TASKS.md. Runs the checks, confirms every test the task lists passes, ticks the task, and adds an entry to the changelog, docs/logs/changelogs.md.
 argument-hint: "[task ID, such as T07]"
 disable-model-invocation: true
 ---
@@ -40,13 +40,14 @@ The plan says a task is ticked only when its tests pass in CI. Once CI exists (T
 
 ## 4. Reviews
 
-If the change touches `supabase/`, `packages/contracts`, or anything the data dictionary or spec §11 describes, run the `spec-reviewer` agent on it. If it touches sign-in, sessions, access rules, database or Edge Functions, secrets, headers, uploads, redirects or personal data, run the `security-reviewer` agent as well. Run the `bloat-reviewer` agent on every change, and remove what it finds unneeded unless the user prefers to keep it. Fix blocking findings first, or list them for the user. Don't tick while a blocking finding is open.
+If the change touches `supabase/`, `packages/contracts`, or anything the data dictionary or spec §11 describes, run the `review-spec` agent on it. If it touches sign-in, sessions, access rules, database or Edge Functions, secrets, headers, uploads, redirects or personal data, run the `review-security` agent as well. If it adds or updates dependencies, or changes the lockfile or the workflows, run the `audit-supply-chain` agent too. Run the `review-bloat` agent on every change, and remove what it finds unneeded unless the user prefers to keep it. Fix blocking findings first, or list them for the user. Don't tick while a blocking finding is open.
 
 ## 5. Tick and log
 
 - In `docs/TASKS.md`, change the task's `- [ ]` to `- [x]`, and change nothing else in the file.
 - In `docs/traceability.md` (it exists from T05), tick the task's requirement IDs and add the test evidence.
-- Add an entry at the end of `docs/DEVLOG.md`, in the format at the top of that file.
+- Add an entry at the end of `docs/logs/changelogs.md`, in the format at the top of that file, and a row to its index (date, task, pull requests, a one-line summary). Take the task out of its Unreleased section.
+- Bring `docs/handover/HANDOVER.md` up to date (the task as finished, and what's next), and `docs/handover/ISSUES.md` (close what the task resolved, add what it leaves).
 - Don't commit unless the user asks.
 
 Finish with a short report: whether the task was ticked, and if not why not; the evidence; and the next task in the plan.
