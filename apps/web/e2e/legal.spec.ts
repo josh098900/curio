@@ -122,8 +122,7 @@ test("S01 opens a floating plan as its card and closes it, within its CSP (WEB-A
   expect(violations).toEqual([]);
 });
 
-// Short phones squeeze the hero, so its floating plans must still keep off the text and stay on top
-// where they're tapped.
+// Short phones squeeze the hero.
 for (const [width, height] of [
   [320, 568],
   [360, 740],
@@ -137,42 +136,31 @@ for (const [width, height] of [
     await page.setViewportSize({ width, height });
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/");
-    const problems = await page.evaluate(() => {
+    const overlaps = await page.evaluate(() => {
       const copy = document.getElementById("landing-title")!.parentElement!;
       const text = [...copy.children].map((el) => el.getBoundingClientRect());
-      const items = [...copy.nextElementSibling!.children].filter(
-        (el) => getComputedStyle(el).display !== "none",
-      );
-      const found: string[] = [];
-      // First every overlap, measured before anything scrolls.
-      for (const item of items) {
-        const box = item.getBoundingClientRect();
-        if (
-          text.some(
+      return [...copy.nextElementSibling!.children]
+        .filter((el) => getComputedStyle(el).display !== "none")
+        .filter((item) => {
+          const box = item.getBoundingClientRect();
+          return text.some(
             (t) =>
               box.left < t.right &&
               t.left < box.right &&
               box.top < t.bottom &&
               t.top < box.bottom,
-          )
-        )
-          found.push(`overlaps the text: ${item.textContent}`);
-      }
-      // Then each plan is on top where it's tapped. elementFromPoint sees only the viewport, and
-      // short screens put some plans below it.
-      for (const plan of copy.nextElementSibling!.querySelectorAll("button")) {
-        if (!plan.checkVisibility()) continue;
-        plan.scrollIntoView({ block: "center" });
-        const b = plan.getBoundingClientRect();
-        const top = document.elementFromPoint(
-          b.x + b.width / 2,
-          b.y + b.height / 2,
-        );
-        if (!plan.contains(top)) found.push(`covered: ${plan.textContent}`);
-      }
-      return found;
+          );
+        })
+        .map((item) => item.textContent);
     });
-    expect(problems).toEqual([]);
+    expect(overlaps, "plans over the text").toEqual([]);
+    // A trial click fails if anything else would take the tap at the plan's centre.
+    const plans = await page
+      .getByRole("region", { name: /Find something to do tonight/ })
+      .getByRole("button")
+      .all();
+    expect(plans.length, "plans to tap").toBeGreaterThan(0);
+    for (const plan of plans) await plan.click({ trial: true, timeout: 2_000 });
   });
 
 for (const colorScheme of ["light", "dark"] as const) {
