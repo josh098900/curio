@@ -122,6 +122,59 @@ test("S01 opens a floating plan as its card and closes it, within its CSP (WEB-A
   expect(violations).toEqual([]);
 });
 
+// Short phones squeeze the hero, so its floating plans must still keep off the text and stay on top
+// where they're tapped.
+for (const [width, height] of [
+  [320, 568],
+  [360, 740],
+  [375, 667],
+  [390, 844],
+  [1440, 900],
+] as const)
+  test(`S01's floating plans keep clear of its text and can be tapped, at ${width} by ${height}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/");
+    const problems = await page.evaluate(() => {
+      const copy = document.getElementById("landing-title")!.parentElement!;
+      const text = [...copy.children].map((el) => el.getBoundingClientRect());
+      const items = [...copy.nextElementSibling!.children].filter(
+        (el) => getComputedStyle(el).display !== "none",
+      );
+      const found: string[] = [];
+      // First every overlap, measured before anything scrolls.
+      for (const item of items) {
+        const box = item.getBoundingClientRect();
+        if (
+          text.some(
+            (t) =>
+              box.left < t.right &&
+              t.left < box.right &&
+              box.top < t.bottom &&
+              t.top < box.bottom,
+          )
+        )
+          found.push(`overlaps the text: ${item.textContent}`);
+      }
+      // Then each plan is on top where it's tapped. elementFromPoint sees only the viewport, and
+      // short screens put some plans below it.
+      for (const plan of copy.nextElementSibling!.querySelectorAll("button")) {
+        if (!plan.checkVisibility()) continue;
+        plan.scrollIntoView({ block: "center" });
+        const b = plan.getBoundingClientRect();
+        const top = document.elementFromPoint(
+          b.x + b.width / 2,
+          b.y + b.height / 2,
+        );
+        if (!plan.contains(top)) found.push(`covered: ${plan.textContent}`);
+      }
+      return found;
+    });
+    expect(problems).toEqual([]);
+  });
+
 for (const colorScheme of ["light", "dark"] as const) {
   test(`NF-A11Y-01 axe finds no critical or serious issues on S01, S05 and S06 (${colorScheme})`, async ({
     page,

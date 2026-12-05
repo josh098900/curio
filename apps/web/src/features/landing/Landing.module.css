@@ -32,6 +32,14 @@
   overflow: hidden;
 }
 
+/* Phones: the padding is the floating plans' bands, above and below the headline. */
+@media (max-width: 700px) {
+  .hero {
+    min-height: max(640px, 100svh);
+    padding: 214px var(--space-16) 172px;
+  }
+}
+
 .copy {
   position: relative;
   z-index: 1;
