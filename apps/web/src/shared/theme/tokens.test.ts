@@ -55,6 +55,36 @@ const TEXT = [
   ["warn", "surface"],
   ["on-toast", "toast"],
   ...CATEGORIES.map((c) => [`on-cat-${c}`, `cat-${c}`]),
+  // The landing page's campfire, the same in both themes.
+  ...["camp-text", "camp-text2", "camp-text3", "camp-gold"].flatMap((fg) =>
+    ["camp-ink", "camp-sky", "camp-wood", "camp-wood-deep"].map((bg) => [
+      fg,
+      bg,
+    ]),
+  ),
+  ["camp-text", "camp-ground"],
+  ["camp-mint", "camp-wood"],
+  ["camp-mint", "camp-wood-deep"],
+  ["camp-muted", "camp-wood"],
+  ["camp-muted", "camp-wood-deep"],
+  ["on-camp-flame", "camp-flame"],
+  ["on-camp-rose", "camp-rose"],
+  ...["camp-note-text", "camp-note-text2"].flatMap((fg) =>
+    [
+      "camp-paper",
+      "camp-note-1",
+      "camp-note-2",
+      "camp-note-3",
+      "camp-note-4",
+    ].map((bg) => [fg, bg]),
+  ),
+  ["camp-note-accent", "camp-paper"],
+  // A count that has just changed, the button under the pointer and Sign in under it.
+  ["camp-mint", "camp-wood-edge"],
+  ["camp-gold", "camp-wood-edge"],
+  ["camp-muted", "camp-wood-edge"],
+  ["on-camp-flame", "camp-flame-light"],
+  ["camp-wood-edge", "camp-text"],
 ];
 const NON_TEXT = [
   ["text3", "bg"],

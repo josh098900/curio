@@ -3,6 +3,10 @@
 CLAUDE.md
 CLAUDE.local.md
 .claude/settings.local.json
+# Other assistants' copies of the instructions above (Codex), which would publish them
+/AGENTS.md
+/.agents/
+/.codex/
 
 # Secrets. Only the .env.example templates are committed
 .env*

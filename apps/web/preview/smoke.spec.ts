@@ -75,7 +75,8 @@ for (const width of [360, 1440]) {
   });
 }
 
-// Both themes follow the device's setting (FR-ACC-08): white by day, black by night.
+// Both themes follow the device's setting (FR-ACC-08): white by day, black by night. Sign-in shows
+// it; the landing page is its campfire at night in either.
 for (const [colorScheme, background] of [
   ["light", "rgb(255, 255, 255)"],
   ["dark", "rgb(0, 0, 0)"],
@@ -84,7 +85,7 @@ for (const [colorScheme, background] of [
     page,
   }) => {
     await page.emulateMedia({ colorScheme });
-    await page.goto("/");
+    await page.goto("/sign-in");
     expect(
       await page.evaluate(
         () => getComputedStyle(document.body).backgroundColor,

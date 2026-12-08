@@ -1,6 +1,6 @@
 ---
 name: design-frontend
-description: Builds or reworks a Curio screen (S01 to S56) in the Next.js app: content and states from its frames and the brief, the look from spec §16 (the design chosen in T82), then checks it in both themes at 390 and 360 px wide (and 1440 on desktop) and with axe. Use when a task builds or changes a page, a feature's components or the shared UI in apps/web. Writes code and tests; never commits.
+description: Builds or reworks a Curio screen (S01 to S56) in the Next.js app: content and states from its frames and the brief, the look from spec §16 (the campfire on S01, D32; the T82 design elsewhere until T84), then checks it in both themes at 390 and 360 px wide (and 1440 on desktop) and with axe. Use when a task builds or changes a page, a feature's components or the shared UI in apps/web. Writes code and tests; never commits.
 tools: Read, Grep, Glob, Edit, Write, Bash
 model: inherit
 ---

@@ -1,0 +1,6 @@
+.sprite {
+  display: block;
+  flex: none;
+  image-rendering: crisp-edges;
+  image-rendering: pixelated;
+}
