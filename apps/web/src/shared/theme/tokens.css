@@ -47,6 +47,36 @@
   --on-cat-outdoors: #ffffff;
   --cat-chilled: #c8264f;
   --on-cat-chilled: #ffffff;
+
+  /* The landing page's campfire at night (S01), the same in both themes: the page is always the
+     night scene. Surfaces first, then the text and accents that read on them. */
+  --camp-ink: #120c12; /* the page, the footer */
+  --camp-sky: #0a1140; /* the hero, before its scene is drawn */
+  --camp-wood: #3d2a2e; /* the hero panel; a plan the scene is talking about */
+  --camp-wood-deep: #2a1d22; /* the plan list, the questions board */
+  --camp-wood-edge: #1c1216; /* borders */
+  --camp-wood-lit: #5e3f44; /* lit edges, never behind text */
+  --camp-ground: #142016; /* phones: the plan list below the scene */
+  --camp-text: #ffeccc;
+  --camp-text2: #ecd3b0;
+  --camp-text3: #c9b49a; /* small labels */
+  --camp-flame: #ff8a3d; /* the one filled button */
+  --on-camp-flame: #1c1216;
+  --camp-flame-dark: #d4622a;
+  --camp-flame-light: #ffb47e;
+  --camp-gold: #ffd23f; /* highlights and the focus ring */
+  --camp-mint: #5cffb0; /* "going" */
+  --camp-rose: #ff7eb6; /* the New tag */
+  --on-camp-rose: #1c1216;
+  --camp-muted: #b3a291; /* a full plan */
+  --camp-paper: #fff7ea; /* the tear-off poster */
+  --camp-note-1: #ffe9c2;
+  --camp-note-2: #e3f5cf;
+  --camp-note-3: #ffd9c7;
+  --camp-note-4: #eadcff;
+  --camp-note-text: #2b2140; /* on the notes and the poster; the focus ring there */
+  --camp-note-text2: #4a3d44;
+  --camp-note-accent: #b5521c; /* the poster's date line */
 }
 
 /* ---------- Night theme (dark) ---------- */

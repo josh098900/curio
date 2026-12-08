@@ -1,0 +1,239 @@
+/* The plan list: a dark board with a row per plan. */
+.board {
+  border: 3px solid var(--camp-wood-edge);
+  background: var(--camp-wood-deep);
+}
+
+.boardHead {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-12);
+  padding: var(--space-8) 14px;
+  border-bottom: 3px solid var(--camp-wood-edge);
+  color: var(--camp-text3);
+  font: 400 var(--text-12) / 1.3 var(--font-camp-label);
+}
+
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rows li + li {
+  border-top: 2px dashed var(--camp-wood-lit);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: var(--control-height);
+  padding: 10px 14px;
+  border: 0;
+  background: transparent;
+  box-shadow: inset 4px 0 0 transparent;
+  color: var(--camp-text);
+  font: 400 17px / 1.3 var(--font-camp-body);
+  text-align: start;
+  cursor: pointer;
+  transition:
+    background-color 0.3s,
+    box-shadow 0.3s;
+}
+
+/* A plan someone in the scene is talking about, or one under the pointer. */
+.row:hover,
+.row[data-talked-about] {
+  background: var(--camp-wood);
+  box-shadow: inset 4px 0 0 var(--camp-gold);
+}
+
+.row > canvas {
+  width: 32px;
+  object-fit: none;
+}
+
+.rowTitle {
+  flex: 1;
+  min-width: 0;
+}
+
+.new {
+  flex: none;
+  padding: 3px 5px;
+  background: var(--camp-rose);
+  color: var(--on-camp-rose);
+  font: 400 var(--text-12) / 1 var(--font-camp-label);
+}
+
+.counts {
+  flex: none;
+  padding: 1px 4px;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+  transition: background-color 0.3s;
+}
+
+/* Someone has just joined. */
+.counts[data-changed] {
+  background: var(--camp-wood-edge);
+}
+
+.going {
+  color: var(--camp-mint);
+}
+
+.spaces {
+  color: var(--camp-gold);
+}
+
+.full {
+  color: var(--camp-muted);
+}
+
+/* A plan, open as its card. */
+.sheet {
+  width: min(420px, calc(100vw - 2 * var(--space-16)));
+  max-width: none;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  overflow: visible;
+}
+
+.sheet[open] {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-16);
+  animation: rise 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.sheet > :first-child {
+  width: 100%;
+}
+
+.sheet::backdrop {
+  background: var(--scrim);
+  backdrop-filter: blur(8px);
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.96);
+  }
+}
+
+/* Tear-off tabs: each hangs from the top and stretches as it's pulled, then rips and falls. */
+.tabs {
+  position: relative;
+  display: flex;
+  gap: 3px;
+  height: 104px;
+}
+
+.tabSlot {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+.tab {
+  --dir: -1;
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 0;
+  border: 0;
+  background: var(--camp-paper);
+  color: var(--camp-note-text2);
+  font: 400 var(--text-12) / 1 var(--font-camp-label);
+  writing-mode: vertical-rl;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  transform-origin: 50% 0;
+  transform: translateY(calc(var(--pull, 0) * 0.3px))
+    rotate(calc(var(--pull, 0) * var(--dir) * 0.22deg))
+    scaleY(calc(1 + var(--pull, 0) * 0.004));
+  transition: transform 0.45s cubic-bezier(0.3, 1.7, 0.5, 1);
+}
+
+.right {
+  --dir: 1;
+}
+
+.tab:hover {
+  background: var(--camp-note-1);
+}
+
+.tab[data-dragging] {
+  cursor: grabbing;
+  transition: none;
+}
+
+.tab[data-ripping],
+.tab[data-torn] {
+  clip-path: polygon(
+    0 6px,
+    10% 1px,
+    20% 5px,
+    30% 0,
+    40% 7px,
+    50% 2px,
+    60% 5px,
+    70% 0,
+    80% 6px,
+    90% 1px,
+    100% 5px,
+    100% 100%,
+    0 100%
+  );
+}
+
+.tab[data-torn] {
+  opacity: 0;
+  cursor: default;
+  transform: translate(calc(var(--dir) * 18px), 170px)
+    rotate(calc(var(--dir) * 28deg));
+  transition:
+    transform 0.95s cubic-bezier(0.45, 0, 0.8, 0.45),
+    opacity 0.95s ease-in;
+}
+
+/* The ragged stub a torn tab leaves. */
+.tabSlot:has([data-torn])::before {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 11px;
+  background: var(--camp-paper);
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    100% 5px,
+    90% 9px,
+    80% 4px,
+    70% 10px,
+    60% 5px,
+    50% 8px,
+    40% 3px,
+    30% 9px,
+    20% 5px,
+    10% 10px,
+    0 6px
+  );
+  content: "";
+}
+
+.allGone {
+  position: absolute;
+  inset: 38px 0 auto;
+  color: var(--camp-gold);
+  font: 400 var(--text-12) / 1.3 var(--font-camp-label);
+  text-align: center;
+}

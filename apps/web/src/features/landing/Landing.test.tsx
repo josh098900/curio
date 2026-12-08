@@ -1,24 +1,30 @@
-// S01 Landing: the way in, sample plans that can't be joined, and the deleted-account state only on
-// the page deleting an account leads to.
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+// S01 Landing: the way in, sample plans that can't be joined, answers that say only what Curio
+// does, and the deleted-account state only on the page deleting an account leads to.
+import { render, screen, within } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Landing } from "./Landing";
-import { SAMPLE_PLANS } from "./samples";
 
-// jsdom has no matchMedia; the field asks it whether to follow the pointer.
-vi.stubGlobal("matchMedia", () => ({ matches: false }));
+// next/font runs only under Next's compiler.
+vi.mock("./fonts", () => ({ campFonts: "" }));
+
+beforeEach(() => {
+  // jsdom has no matchMedia events and can't draw, so the scene and sprites draw nothing here.
+  vi.stubGlobal("matchMedia", () => ({
+    matches: false,
+    addEventListener() {},
+    removeEventListener() {},
+  }));
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
+});
 
 describe("S01 Landing", () => {
   it("leads to sign-in, with the terms and privacy notice at its foot (NFR-PRI-02)", () => {
     render(<Landing deleted={false} />);
-    expect(screen.getByRole("link", { name: "Get started" })).toHaveAttribute(
-      "href",
-      "/sign-in",
-    );
-    expect(screen.getByRole("link", { name: "Sign in" })).toHaveAttribute(
-      "href",
-      "/sign-in",
-    );
+    for (const name of ["Start exploring", "Sign in"])
+      expect(screen.getByRole("link", { name })).toHaveAttribute(
+        "href",
+        "/sign-in",
+      );
     expect(screen.getByRole("link", { name: "Terms of use" })).toHaveAttribute(
       "href",
       "/terms",
@@ -31,21 +37,35 @@ describe("S01 Landing", () => {
   it("shows an example activity that can't be joined, with age bands rather than ages", () => {
     render(<Landing deleted={false} />);
     const example = screen.getByRole("figure", { name: "Example" });
-    expect(example).toHaveTextContent("Sunset walk to the viewpoint");
+    expect(example).toHaveTextContent("Northern lights walk");
     expect(example).toHaveTextContent("18–24, 25–34");
     expect(screen.queryByRole("button", { name: /join/i })).toBeNull();
     expect(screen.queryByRole("link", { name: /join/i })).toBeNull();
   });
 
-  it("floats every sample plan as a button, and keeps the decorative hosts from screen readers", () => {
+  it("lists sample plans as buttons with their counts, and keeps the pixel art from screen readers", () => {
+    const { container } = render(<Landing deleted={false} />);
+    const list = screen.getByRole("list", { name: "Coming up near Reykjavík" });
+    const plans = within(list).getAllByRole("button");
+    const names = [
+      "Drinks at a harbour bar, 4 going",
+      "Carpool to a glacier hike, 2 spaces left",
+      "Northern lights walk, 6 going",
+    ];
+    expect(plans).toHaveLength(names.length);
+    plans.forEach((plan, i) => expect(plan).toHaveAccessibleName(names[i]));
+    for (const art of container.querySelectorAll("canvas"))
+      expect(art).toHaveAttribute("aria-hidden", "true");
+  });
+
+  it("answers its questions without promising what Curio doesn't do", () => {
     render(<Landing deleted={false} />);
-    for (const plan of SAMPLE_PLANS)
-      expect(
-        screen.getByRole("button", { name: new RegExp(plan.short) }),
-      ).toBeVisible();
-    expect(
-      screen.getByText("MR").closest("[aria-hidden='true']"),
-    ).not.toBeNull();
+    const faq = screen.getByRole("region", { name: "Questions people ask" });
+    expect(within(faq).getAllByRole("heading", { level: 3 })).toHaveLength(7);
+    expect(faq).toHaveTextContent("Curio is free, and it never takes payment");
+    expect(faq).toHaveTextContent("how many are going and their age bands");
+    // The same caveat as the terms: the ID check runs in Stripe's test mode.
+    expect(faq).toHaveTextContent("Stripe runs its checks in test mode");
   });
 
   it("says the account has been deleted only after deleting one", () => {

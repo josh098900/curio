@@ -1,4 +1,4 @@
-// The landing page, the terms of use and the privacy notice (T19, T82): S01, S05 and S06, signed out.
+// The landing page, the terms of use and the privacy notice (T19, T82, T83): S01, S05 and S06, signed out.
 import { expect, type Page, test } from "@playwright/test";
 import { seriousIssues } from "./support";
 
@@ -8,11 +8,13 @@ test("NF-PRIV-03 a first visit stores nothing, cookies or storage, before any co
 }) => {
   for (const path of ["/", "/sign-in", "/terms", "/privacy"]) {
     await page.goto(path);
-    // S01's controls keep their state in memory only: pausing and opening a plan store nothing.
+    // S01's controls keep their state in memory only: pausing, opening a plan and tearing a tab
+    // store nothing.
     if (path === "/") {
-      await page.getByRole("button", { name: "Pause motion" }).click();
-      await page.getByRole("button", { name: /Sunset walk/ }).click();
+      await page.getByRole("button", { name: "Pause scene" }).click();
+      await page.getByRole("button", { name: /Northern lights walk/ }).click();
       await page.keyboard.press("Escape");
+      await page.getByRole("button", { name: /tab 1 of 6/ }).click();
     }
     // Sign-in's Turnstile check runs, and its token enables Send code: nothing it needs is kept
     // on Curio's side either.
@@ -36,9 +38,7 @@ test("S01 leads to sign-in, and to the terms and privacy notice, which lead back
 }) => {
   await page.goto("/");
   await expect(
-    page.getByRole("heading", {
-      name: "Find something to do tonight with other solo travellers",
-    }),
+    page.getByRole("heading", { name: "Travel solo, never on your own." }),
   ).toBeVisible();
   await page.getByRole("link", { name: "Privacy notice" }).click();
   await expect(page).toHaveURL("/privacy");
@@ -50,48 +50,62 @@ test("S01 leads to sign-in, and to the terms and privacy notice, which lead back
     page.getByRole("heading", { level: 1, name: "Terms of use" }),
   ).toBeVisible();
   await page.goto("/");
-  await page.getByRole("link", { name: "Get started" }).click();
+  await page.getByRole("link", { name: "Start exploring" }).click();
   await expect(page).toHaveURL("/sign-in");
 });
 
-// Where a floating plan is now, to the tenth of a pixel.
-async function placeOf(page: Page) {
-  return page.getByRole("button", { name: /Sunset walk/ }).evaluate((plan) => {
-    const { x, y } = plan.getBoundingClientRect();
-    return `${x.toFixed(1)},${y.toFixed(1)}`;
-  });
+// A fingerprint of what the scene shows now, and what the plan list says.
+async function sceneOf(page: Page) {
+  return page
+    .getByRole("region", { name: /Travel solo/ })
+    .locator("canvas")
+    .first()
+    .evaluate((scene: HTMLCanvasElement) => {
+      let hash = 0;
+      for (const ch of scene.toDataURL())
+        hash = (hash * 31 + ch.charCodeAt(0)) | 0;
+      return hash;
+    });
 }
 
-test("NF-A11Y-04 S01's floating plans drift until paused, then hold still", async ({
+const listOf = (page: Page) =>
+  page.getByRole("list", { name: /Coming up near/ }).innerText();
+
+test("NF-A11Y-04 S01's scene and plan list move until paused, then hold still", async ({
   page,
 }) => {
   await page.goto("/");
-  // Past the entrance, which lasts about a second.
-  await page.waitForTimeout(1500);
-  const before = await placeOf(page);
-  await page.waitForTimeout(1000);
-  expect(await placeOf(page), "the plans drift").not.toBe(before);
-  await page.getByRole("button", { name: "Pause motion" }).click();
-  // The pause takes a frame to reach the compositor.
+  await page.waitForTimeout(500);
+  const before = await sceneOf(page);
+  await page.waitForTimeout(500);
+  expect(await sceneOf(page), "the scene moves").not.toBe(before);
+  await page.getByRole("button", { name: "Pause scene" }).click();
+  // The last frame drawn before the pause takes effect.
   await page.waitForTimeout(200);
-  const paused = await placeOf(page);
-  await page.waitForTimeout(1000);
-  expect(await placeOf(page), "the plans hold still").toBe(paused);
-  await expect(page.getByRole("button", { name: "Play motion" })).toBeVisible();
+  const scene = await sceneOf(page);
+  const list = await listOf(page);
+  // Longer than the list's gap between changes.
+  await page.waitForTimeout(3600);
+  expect(await sceneOf(page), "the scene holds still").toBe(scene);
+  expect(await listOf(page), "the list holds still").toBe(list);
+  await expect(page.getByRole("button", { name: "Play scene" })).toBeVisible();
 });
 
-test("NF-A11Y-04 with reduced motion S01's plans never move, and there's nothing to pause", async ({
+test("NF-A11Y-04 with reduced motion S01's scene and list never move, and there's nothing to pause", async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
-  const first = await placeOf(page);
-  await page.waitForTimeout(1500);
-  expect(await placeOf(page)).toBe(first);
-  await expect(page.getByRole("button", { name: "Pause motion" })).toBeHidden();
+  await page.waitForTimeout(200);
+  const scene = await sceneOf(page);
+  const list = await listOf(page);
+  await page.waitForTimeout(3600);
+  expect(await sceneOf(page)).toBe(scene);
+  expect(await listOf(page)).toBe(list);
+  await expect(page.getByRole("button", { name: "Pause scene" })).toBeHidden();
 });
 
-test("S01 opens a floating plan as its card and closes it, within its CSP (WEB-ACT-12)", async ({
+test("S01 opens a plan as its card and tears off a tab, within its CSP (WEB-ACT-12)", async ({
   page,
 }) => {
   const violations: string[] = [];
@@ -106,20 +120,56 @@ test("S01 opens a floating plan as its card and closes it, within its CSP (WEB-A
     ),
   );
   await page.goto("/");
-  // The pointer's lean writes the field's style from script, which the CSP must still allow.
-  await page.mouse.move(300, 300);
-  await page.mouse.move(900, 500);
-  // The plans drift, so they're never still enough for Playwright's own wait.
-  await page.getByRole("button", { name: /Quiz night/ }).click({ force: true });
-  const card = page.getByRole("dialog", {
-    name: "Quiz night at the hostel bar",
-  });
+  // Paused, so no one joins the plan while the card is checked.
+  await page.getByRole("button", { name: "Pause scene" }).click();
+  const plan = page.getByRole("button", { name: /Northern lights walk/ });
+  await plan.click();
+  const card = page.getByRole("dialog", { name: "Northern lights walk" });
   await expect(card).toBeVisible();
-  await expect(card).toContainText("12 going, 4 spaces left");
+  await expect(card).toContainText("6 going, 4 spaces left");
   await page.keyboard.press("Escape");
   await expect(card).toBeHidden();
-  await expect(page.getByRole("button", { name: /Quiz night/ })).toBeFocused();
+  await expect(plan).toBeFocused();
+  // Dragging a tab writes its stretch from script, which the CSP must still allow.
+  const tab = page.getByRole("button", { name: /tab 2 of 6/ });
+  await tab.scrollIntoViewIfNeeded();
+  const box = (await tab.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + 10);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2, box.y + 30, { steps: 4 });
+  await page.mouse.move(box.x + box.width / 2, box.y + 60, { steps: 4 });
+  await page.mouse.up();
+  // Torn, it leaves the page's controls, and the next tab still answers a key press.
+  await expect(tab).toHaveCount(0);
+  const next = page.getByRole("button", { name: /tab 3 of 6/ });
+  await next.press("Enter");
+  await expect(next).toHaveCount(0);
   expect(violations).toEqual([]);
+});
+
+test("S01's list holds still while a plan is open, so closing it gives the focus back to its row", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const plan = page.getByRole("button", { name: /Northern lights walk/ });
+  await plan.click();
+  const list = await listOf(page);
+  // Longer than the list's gap between changes.
+  await page.waitForTimeout(3600);
+  expect(await listOf(page)).toBe(list);
+  await page.keyboard.press("Escape");
+  await expect(plan).toBeFocused();
+});
+
+test("S01's tear-off tabs tear from the keyboard too, and focus moves to the next", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: /tab 6 of 6/ }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("button", { name: /tab 1 of 6/ })).toBeFocused();
+  for (let tab = 1; tab <= 5; tab++) await page.keyboard.press("Enter");
+  await expect(page.getByText("All taken. More rides on Curio.")).toBeFocused();
 });
 
 // Short phones squeeze the hero.
@@ -130,37 +180,26 @@ for (const [width, height] of [
   [390, 844],
   [1440, 900],
 ] as const)
-  test(`S01's floating plans keep clear of its text and can be tapped, at ${width} by ${height}`, async ({
+  test(`S01 fits the screen and its controls can be tapped, at ${width} by ${height}`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height });
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/");
-    const overlaps = await page.evaluate(() => {
-      const copy = document.getElementById("landing-title")!.parentElement!;
-      const text = [...copy.children].map((el) => el.getBoundingClientRect());
-      return [...copy.nextElementSibling!.children]
-        .filter((el) => getComputedStyle(el).display !== "none")
-        .filter((item) => {
-          const box = item.getBoundingClientRect();
-          return text.some(
-            (t) =>
-              box.left < t.right &&
-              t.left < box.right &&
-              box.top < t.bottom &&
-              t.top < box.bottom,
-          );
-        })
-        .map((item) => item.textContent);
-    });
-    expect(overlaps, "plans over the text").toEqual([]);
-    // A trial click fails if anything else would take the tap at the plan's centre.
-    const plans = await page
-      .getByRole("region", { name: /Find something to do tonight/ })
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+      "nothing runs off the side",
+    ).toBeLessThanOrEqual(width);
+    // A trial click fails if anything else would take the tap at the control's centre.
+    const controls = await page
+      .locator("header, section")
       .getByRole("button")
+      .or(page.locator("header, section").getByRole("link"))
       .all();
-    expect(plans.length, "plans to tap").toBeGreaterThan(0);
-    for (const plan of plans) await plan.click({ trial: true, timeout: 2_000 });
+    expect(controls.length, "controls to tap").toBeGreaterThan(5);
+    for (const control of controls)
+      if (await control.isVisible())
+        await control.click({ trial: true, timeout: 2_000 });
   });
 
 for (const colorScheme of ["light", "dark"] as const) {
@@ -178,9 +217,7 @@ for (const colorScheme of ["light", "dark"] as const) {
       expect(await seriousIssues(page), name).toEqual([]);
     }
     await page.goto("/");
-    await page
-      .getByRole("button", { name: /Sunset walk/ })
-      .click({ force: true });
+    await page.getByRole("button", { name: /Northern lights walk/ }).click();
     // Checked once the card has finished fading in, when its text is fully opaque.
     await page
       .getByRole("dialog")
