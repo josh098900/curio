@@ -189,12 +189,6 @@ jobs:
             echo "::error::Audit exceptions aren't allowed in the package settings."
             exit 1
           fi
-          # `pnpm audit --ignore` only records an exception, in this job's copy of the settings.
-          # GHSA-fc5q-39xc-vjpf: a ReDoS in picomatch <=4.0.7 when the glob pattern itself is
-          # crafted, with no fixed version yet. Only build tools reach it, matching patterns from
-          # our own config, never anything a user sends. Remove this once picomatch has a fix.
-          echo "::warning::The audit lets GHSA-fc5q-39xc-vjpf (picomatch) through until it has a fix. Check for one."
-          pnpm audit --ignore GHSA-fc5q-39xc-vjpf
           pnpm audit --audit-level high --registry https://registry.npmjs.org/
 
   workflows:
