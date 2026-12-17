@@ -100,34 +100,38 @@ Deno.test("UT-STR-01 a correctly signed Stripe event", async () => {
 });
 
 Deno.test("UT-STR-02 a changed body, the wrong secret or no signature", async () => {
+  // No refusal repeats the body, which names the event and its session.
+  const quiet = (e: Error) => !/evt_1QaZ|vs_1QaY/.test(e.message);
   const changed = body.replace('verified"}', 'verifiec"}');
   assert.notEqual(changed, body);
-  await assert.rejects(provider.parseEvent(changed, await header()));
+  await assert.rejects(provider.parseEvent(changed, await header()), quiet);
 
   await assert.rejects(
     provider.parseEvent(
       body,
       await header(body, nowSeconds, ["whsec_someone_else"]),
     ),
+    quiet,
   );
 
-  await assert.rejects(provider.parseEvent(body, null));
-  await assert.rejects(provider.parseEvent(body, ""));
+  await assert.rejects(provider.parseEvent(body, null), quiet);
+  await assert.rejects(provider.parseEvent(body, ""), quiet);
   // A signature with no timestamp, a timestamp with no signature, and one not in plain digits.
   const signature = await sign(body, SECRET, nowSeconds);
-  await assert.rejects(provider.parseEvent(body, `v1=${signature}`));
-  await assert.rejects(provider.parseEvent(body, `t=${nowSeconds}`));
+  await assert.rejects(provider.parseEvent(body, `v1=${signature}`), quiet);
+  await assert.rejects(provider.parseEvent(body, `t=${nowSeconds}`), quiet);
   await assert.rejects(
     provider.parseEvent(body, `t=${nowSeconds}.0,v1=${signature}`),
+    quiet,
   );
 
   // More signatures than Stripe ever sends, even with the right one among them.
   const crowded = `${await header()}${`,v1=${"0".repeat(64)}`.repeat(3)}`;
-  await assert.rejects(provider.parseEvent(body, crowded));
+  await assert.rejects(provider.parseEvent(body, crowded), quiet);
 
   // No secret configured.
   const unset = new StripeIdentityProvider({ apiKey: KEY, now: () => NOW });
-  await assert.rejects(unset.parseEvent(body, await header()));
+  await assert.rejects(unset.parseEvent(body, await header()), quiet);
 
   // Correctly signed, but not an event; the error doesn't repeat the body.
   for (const notAnEvent of ["{not json", '{"id":"evt_3"}']) {
@@ -248,11 +252,14 @@ Deno.test("UT-STR-06 Stripe's calls", async () => {
     ...session({ status: "requires_input" }),
     client_secret: "vs_1QaY_secret_x",
   };
+  const every: Call[] = [];
   await withStripe(
-    (call) =>
-      json(
+    (call) => {
+      every.push(call);
+      return json(
         call.url.endsWith("/ephemeral_keys") ? { secret: "ek_test_1" } : fresh,
-      ),
+      );
+    },
     async (calls) => {
       assert.deepEqual(
         await provider.createSession("user-1", "web", "start-1"),
@@ -319,6 +326,22 @@ Deno.test("UT-STR-06 Stripe's calls", async () => {
         "https://api.stripe.com/v1/identity/verification_sessions/vs_1QaY/redact",
       );
       assert.equal(redact.init.method, "POST");
+
+      // Every call goes to Stripe's fixed address with the restricted key, the pinned version
+      // (iOS keys their own), a timeout and no redirects.
+      assert.equal(every.length, 6);
+      for (const call of every) {
+        assert.equal(new URL(call.url).origin, "https://api.stripe.com");
+        assert.equal(headers(call).get("Authorization"), `Bearer ${KEY}`);
+        assert.equal(
+          headers(call).get("Stripe-Version"),
+          call.url.endsWith("/ephemeral_keys")
+            ? "2020-08-27"
+            : "2026-10-28.endive",
+        );
+        assert.equal(call.init.redirect, "error");
+        assert.ok(call.init.signal);
+      }
 
       // A session id that isn't Stripe's never reaches a request.
       for (

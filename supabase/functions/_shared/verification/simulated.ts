@@ -149,7 +149,6 @@ export class SimulatedVerificationProvider implements VerificationProvider {
       object: "identity.verification_session",
       status,
       last_error: error ? { code: error } : null,
-      verified_outputs: null,
       redaction: null,
     };
   }

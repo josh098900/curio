@@ -13,3 +13,9 @@ allowBuilds:
 minimumReleaseAge: 1440
 
 engineStrict: true
+
+# vite arrives only as a peer of vitest, @vitejs/plugin-react and @sentry/nextjs, which pnpm
+# won't move on update. GHSA-p4f5-76q4-ffq7 (critical, the dev server) covers 8.3.0 to 8.3.6, so
+# those versions resolve to 8.3.8 instead. Remove this once the lockfile is past them by itself.
+overrides:
+  "vite@>=8.3.0 <8.3.7": 8.3.8

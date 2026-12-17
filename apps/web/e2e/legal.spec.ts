@@ -147,6 +147,24 @@ test("S01 opens a plan as its card and tears off a tab, within its CSP (WEB-ACT-
   expect(violations).toEqual([]);
 });
 
+test("S01's tear-off tabs still answer a key press after a drag is cancelled", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const tab = page.getByRole("button", { name: /tab 4 of 6/ });
+  await tab.scrollIntoViewIfNeeded();
+  const box = (await tab.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + 10);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2, box.y + 20, { steps: 2 });
+  // As when a touch is interrupted: no release, so no click follows.
+  await tab.dispatchEvent("pointercancel");
+  const next = page.getByRole("button", { name: /tab 5 of 6/ });
+  await next.press("Enter");
+  await expect(next).toHaveCount(0);
+  await page.mouse.up();
+});
+
 test("S01's list holds still while a plan is open, so closing it gives the focus back to its row", async ({
   page,
 }) => {

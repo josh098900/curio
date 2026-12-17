@@ -17,7 +17,7 @@ export function onFrame(listener: Listener) {
   if (!frame) frame = requestAnimationFrame(loop);
   return () => {
     listeners.delete(listener);
-    if (!listeners.size && frame) {
+    if (!listeners.size) {
       cancelAnimationFrame(frame);
       frame = 0;
     }
