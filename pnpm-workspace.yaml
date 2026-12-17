@@ -19,7 +19,3 @@ engineStrict: true
 # those versions resolve to 8.3.8 instead. Remove this once the lockfile is past them by itself.
 overrides:
   "vite@>=8.3.0 <8.3.7": 8.3.8
-
-auditConfig:
-  ignoreGhsas:
-    - GHSA-fc5q-39xc-vjpf
