@@ -26,8 +26,7 @@ export function CampfireScene({ className }: { className: string }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const scene = useRef<CampScene | null>(null);
   const time = useRef(STILL_AT);
-  const { setBubble, icons } = useMotion();
-  const still = useStill();
+  const { setBubble, icons, paused } = useMotion();
   const reduced = useReducedMotion();
 
   useEffect(() => {
@@ -66,7 +65,7 @@ export function CampfireScene({ className }: { className: string }) {
       return;
     }
     // Paused, the last frame stays.
-    if (still) return;
+    if (paused) return;
     let onScreen = true;
     const visible = new IntersectionObserver(([entry]) => {
       onScreen = entry.isIntersecting;
@@ -89,7 +88,7 @@ export function CampfireScene({ className }: { className: string }) {
       stop();
       visible.disconnect();
     };
-  }, [still, reduced]);
+  }, [paused, reduced]);
 
   return <canvas ref={canvas} className={className} aria-hidden="true" />;
 }
@@ -300,14 +299,12 @@ export function TearOffTabs() {
     // Rendered at once, so the focus moves before another key press can arrive.
     flushSync(() => setTorn(after));
     if (!focused) return;
-    const next =
-      [...after.keys()].find((i) => !after[i] && i > tab) ??
-      after.findIndex((gone) => !gone);
+    let next = after.indexOf(false, tab + 1);
+    if (next < 0) next = after.indexOf(false);
     (next >= 0 ? tabs.current[next] : allGone.current)?.focus();
   };
 
   const release = (el: HTMLButtonElement) => {
-    dragged.current = drag.current?.moved ?? false;
     drag.current = null;
     el.style.removeProperty("--pull");
     delete el.dataset.dragging;
@@ -327,16 +324,17 @@ export function TearOffTabs() {
       if (distance > 3) held.moved = true;
       if (distance > 36) {
         release(event.currentTarget);
-        // A torn tab gets no click to clear this.
-        dragged.current = false;
         tear(tab);
         return;
       }
       event.currentTarget.style.setProperty("--pull", String(distance));
       if (distance > 22) event.currentTarget.dataset.ripping = "";
     },
+    // Only a release says whether a click follows a drag; a cancelled one leaves no click.
     onPointerUp(event: PointerEvent<HTMLButtonElement>) {
-      if (drag.current?.tab === tab) release(event.currentTarget);
+      if (drag.current?.tab !== tab) return;
+      dragged.current = drag.current.moved;
+      release(event.currentTarget);
     },
     onPointerCancel(event: PointerEvent<HTMLButtonElement>) {
       if (drag.current?.tab === tab) release(event.currentTarget);

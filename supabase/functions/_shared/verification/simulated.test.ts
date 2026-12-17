@@ -74,7 +74,7 @@ Deno.test("UT-SIM-01 each scripted outcome, in Stripe's shapes", async () => {
       assert.deepEqual(Object.keys(event).sort(), EVENT_FIELDS);
       assert.deepEqual(
         Object.keys(event.data.object).sort(),
-        SESSION_FIELDS.concat("verified_outputs").sort(),
+        SESSION_FIELDS,
       );
     }
     const parsed = await Promise.all(
@@ -126,4 +126,10 @@ Deno.test("UT-SIM-01 sessions and signatures behave as Stripe's do", async () =>
     first.sessionId,
   );
   await assert.rejects(provider.parseEvent(event.rawBody, null));
+  // With no secret it signs nothing.
+  await assert.rejects(
+    new SimulatedVerificationProvider({ now, outcome: "verified" }).events(
+      first.sessionId,
+    ),
+  );
 });
