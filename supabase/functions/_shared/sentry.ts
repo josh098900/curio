@@ -36,6 +36,14 @@ export function sentryOptions(settings: Settings) {
     environment: settings.get("SENTRY_ENVIRONMENT") ?? "development",
     release: settings.get("SENTRY_RELEASE"),
     defaultIntegrations: false as const,
+    // Client reports (Sentry's counts of dropped events) unref a timer, which crashes Supabase's
+    // hosted runtime at start-up: its timers are objects and its Deno.unrefTimer takes a number.
+    // The runtime-metrics integration does the same, so it stays out.
+    sendClientReports: false,
+    // Nothing reads what these set up: module hooks that rewrite third-party code as it loads,
+    // and a global tracer.
+    enableRuntimeChannelInjection: false,
+    enableOpenTelemetrySetup: false,
     dataCollection: {
       userInfo: false,
       cookies: false,

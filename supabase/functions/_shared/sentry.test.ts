@@ -137,6 +137,22 @@ Deno.test("the SDK collects what the web app's collects", () => {
   assert.equal(sentryOptions(new Map()).environment, "development");
 });
 
+// Supabase's hosted runtime gives timers as objects and its Deno.unrefTimer takes only a number
+// ("expected f64"), so starting the SDK must not unref a timer.
+Deno.test("the SDK starts where timers are objects, as on Supabase's hosted runtime", async () => {
+  const realUnrefTimer = Deno.unrefTimer;
+  Deno.unrefTimer = () => {
+    throw new TypeError("expected f64");
+  };
+  try {
+    initSentry(new Map([["SENTRY_DSN", "https://public@127.0.0.1/1"]]));
+    assert.ok(Sentry.isInitialized());
+  } finally {
+    Deno.unrefTimer = realUnrefTimer;
+    await Sentry.close(0);
+  }
+});
+
 Deno.test("without a DSN nothing starts and nothing is sent", async () => {
   initSentry(new Map());
   assert.ok(!Sentry.isInitialized());

@@ -43,4 +43,20 @@ if ! jq -e --arg stripe "$(digest stripe)" --arg local "$(digest whsec_local_sim
   echo "::error::VERIFICATION_PROVIDER must be stripe, and STRIPE_WEBHOOK_SECRET not the local stack's."
   exit 1
 fi
-echo "Deployed, and the verification settings are the project's own."
+
+# Each function starts on the hosted runtime: it answers its own refusal, not the runtime's 500.
+# A few tries, as a new deployment can take a moment to serve.
+answers() {
+  local status
+  for _ in 1 2 3 4 5 6; do
+    status=$(curl -sS --max-time 30 -o /dev/null -w '%{http_code}' -X POST \
+      "${URL%/}/functions/v1/$1" -H "Content-Type: application/json" -d '{}')
+    [ "$status" = "$2" ] && return 0
+    sleep 5
+  done
+  echo "::error::$1 answered HTTP $status, not $2, so it may not start on the hosted runtime."
+  exit 1
+}
+answers verification/start 401
+answers stripe-webhook 400
+echo "Deployed; the functions start, and the verification settings are the project's own."

@@ -76,12 +76,17 @@ jobs:
       # `functions serve` runs the Edge Functions with supabase/config.toml's settings and the
       # simulated provider. The runtime `supabase start` brings up answers a call without a JWT
       # but fails every request that reaches the database, so it isn't enough. The tests run after
-      # pgTAP, which needs the seed as it was made, and make their own users.
+      # pgTAP, which needs the seed as it was made, and make their own users. Sentry starts as it
+      # does on the hosted projects, with a DSN nothing listens on, so the SDK's start-up runs in an
+      # edge runtime: the image the pinned CLI runs, which can lag the hosted one, so a CLI bump is
+      # a runtime change too. The deploy checks each function starts on the hosted runtime itself.
       - name: Edge Function tests on the local stack
         id: functions
         if: ${{ !cancelled() && steps.stack.outcome == 'success' }}
         run: |
-          pnpm supabase functions serve > "$RUNNER_TEMP/functions.log" 2>&1 &
+          echo "SENTRY_DSN=https://public@127.0.0.1/1" > "$RUNNER_TEMP/functions-settings"
+          pnpm supabase functions serve --env-file "$RUNNER_TEMP/functions-settings" \
+            > "$RUNNER_TEMP/functions.log" 2>&1 &
           # The stack's own runtime already answers, so wait for serve's own line, not a 401.
           for _ in $(seq 60); do
             if grep -q 'Serving functions' "$RUNNER_TEMP/functions.log"; then break; fi
