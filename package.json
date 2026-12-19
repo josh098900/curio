@@ -16,7 +16,7 @@
     "test:functions:e2e": "eval \"$(pnpm --silent supabase status -o env | grep -E '^(API_URL|SECRET_KEY|DB_URL)=')\" && export API_URL SECRET_KEY DB_URL && cd supabase/functions && deno test --frozen --allow-net=127.0.0.1 --allow-env=API_URL,SECRET_KEY,DB_URL,PGAPPNAME,PGBACKOFF,PGCONNECT_TIMEOUT,PGDEBUG,PGFETCH_TYPES,PGIDLE_TIMEOUT,PGKEEP_ALIVE,PGMAX_LIFETIME,PGMAX_PIPELINE,PGPUBLICATIONS,PGSSL,PGSSLNEGOTIATION,PGTARGET_SESSION_ATTRS,PGTARGETSESSIONATTRS verification/function.e2e.ts verification/store.e2e.ts stripe-webhook/function.e2e.ts stripe-webhook/store.e2e.ts stripe-webhook/pooler.e2e.ts"
   },
   "devDependencies": {
-    "prettier": "3.10.1",
+    "prettier": "3.10.2",
     "supabase": "3.3.0"
   }
 }
