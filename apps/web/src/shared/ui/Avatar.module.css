@@ -1,23 +1,25 @@
+/* Square, in a pixel frame; an initial is set in Jersey 10. */
 .avatar {
   display: inline-grid;
   flex: none;
   place-items: center;
-  border-radius: var(--radius-pill);
+  border: 2px solid var(--input);
   background: var(--well);
   color: var(--text);
   font-family: var(--font-display);
-  font-weight: var(--weight-bold);
+  line-height: 1;
   object-fit: cover;
 }
 
 .small {
   width: 32px;
   height: 32px;
-  font-size: var(--text-14);
+  font-size: var(--text-22);
 }
 
 .large {
   width: 96px;
   height: 96px;
-  font-size: var(--text-36);
+  border-width: 3px;
+  font-size: var(--display-56);
 }

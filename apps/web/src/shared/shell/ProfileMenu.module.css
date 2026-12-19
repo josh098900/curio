@@ -9,27 +9,32 @@
   min-height: var(--icon-button);
   padding: var(--space-4) var(--space-8);
   border: 0;
-  border-radius: var(--radius-pill);
   background: none;
-  color: var(--text);
-  font: inherit;
-  font-weight: var(--weight-semibold);
+  color: inherit;
+  font: var(--weight-semibold) var(--text-16) / 1 var(--font-label);
   cursor: pointer;
 }
 
+/* A panel below the bar, in the page's colours and the page's focus ring. Placed through .box, so
+   the panel's own position can't win by stylesheet order. */
 .menu {
+  composes: panel from "../ui/Panel.module.css";
+}
+
+.box .menu {
   position: absolute;
   inset-inline-end: 0;
-  top: calc(100% + var(--space-4));
+  top: calc(100% + var(--space-8));
   z-index: 20;
-  min-width: 200px;
+  min-width: 220px;
   margin: 0;
   padding: var(--space-8);
   list-style: none;
-  border: 1px solid var(--div);
-  border-radius: var(--radius-control);
-  background: var(--surface);
-  box-shadow: var(--shadow-dialog);
+  color: var(--text);
+}
+
+.box .menu :focus-visible {
+  outline-color: var(--focus);
 }
 
 .item {
@@ -37,17 +42,16 @@
   align-items: center;
   gap: var(--space-8);
   width: 100%;
-  min-height: var(--control-height-sm);
+  min-height: var(--icon-button);
   padding: 0 var(--space-8);
   border: 0;
-  border-radius: var(--radius-control-sm);
   background: none;
   color: var(--text);
-  font: inherit;
+  font: var(--weight-medium) var(--text-16) / 1 var(--font-label);
   text-decoration: none;
   cursor: pointer;
 }
 
 .item:hover {
-  background: color-mix(in srgb, var(--text) 8%, transparent);
+  background: var(--well);
 }

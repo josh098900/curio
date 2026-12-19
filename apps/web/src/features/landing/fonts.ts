@@ -1,22 +1,12 @@
-import { Jersey_10, Pixelify_Sans, Silkscreen } from "next/font/google";
+import { Silkscreen } from "next/font/google";
 
-// S01's pixel type, served by next/font from Curio itself: the browser never asks Google, and
-// the CSP's font-src 'self' holds. Latin covers Icelandic place names, so it's the only subset.
-const display = Jersey_10({
-  weight: "400",
-  subsets: ["latin"],
-  variable: "--font-camp-display",
-});
-
-const body = Pixelify_Sans({
-  subsets: ["latin"],
-  variable: "--font-camp-body",
-});
-
+// S01's small labels, in a third pixel face only the landing page uses, served by next/font from
+// Curio itself like the app's other two (src/shared/theme/fonts.ts): the browser never asks Google,
+// and the CSP's font-src 'self' holds. Latin covers Icelandic place names, so it's the only subset.
 const label = Silkscreen({
   weight: "400",
   subsets: ["latin"],
   variable: "--font-camp-label",
 });
 
-export const campFonts = `${display.variable} ${body.variable} ${label.variable}`;
+export const campFonts = label.variable;

@@ -1,25 +1,26 @@
-/* Each kind of plan's colour and the text that reads on it, as --fld and --on. */
+/* Each kind of plan's colour and the text that reads on it, as --fld and --on: the night theme's,
+   since the landing page is always the campfire at night. */
 .going_out {
-  --fld: var(--cat-going-out);
-  --on: var(--on-cat-going-out);
+  --fld: var(--camp-going-out);
+  --on: var(--on-camp-going-out);
 }
 
 .food {
-  --fld: var(--cat-food);
-  --on: var(--on-cat-food);
+  --fld: var(--camp-food);
+  --on: var(--on-camp-food);
 }
 
 .day_trips {
-  --fld: var(--cat-day-trips);
-  --on: var(--on-cat-day-trips);
+  --fld: var(--camp-day-trips);
+  --on: var(--on-camp-day-trips);
 }
 
 .outdoors {
-  --fld: var(--cat-outdoors);
-  --on: var(--on-cat-outdoors);
+  --fld: var(--camp-outdoors);
+  --on: var(--on-camp-outdoors);
 }
 
 .chilled {
-  --fld: var(--cat-chilled);
-  --on: var(--on-cat-chilled);
+  --fld: var(--camp-chilled);
+  --on: var(--on-camp-chilled);
 }

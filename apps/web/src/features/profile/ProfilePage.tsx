@@ -5,8 +5,8 @@ import styles from "./ProfilePage.module.css";
 
 /**
  * S07, S08 and S32, drawn without the tab bar: a way back, the step and its progress
- * bar during onboarding, the heading and a line under it, then the form, whose button sits at the
- * foot of the screen.
+ * bar during onboarding, then a panel with the heading, a line under it and the form, whose button
+ * sits at the foot of the screen.
  */
 export function ProfilePage({
   back,
@@ -44,9 +44,11 @@ export function ProfilePage({
           ))}
         </div>
       )}
-      <h1 className={styles.title}>{title}</h1>
-      {subtitle && <p className={styles.subtitle}>{subtitle}</p>}
-      {children}
+      <div className={styles.panel}>
+        <h1 className={styles.title}>{title}</h1>
+        {subtitle && <p className={styles.subtitle}>{subtitle}</p>}
+        {children}
+      </div>
     </div>
   );
 }

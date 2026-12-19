@@ -21,11 +21,11 @@
   align-items: center;
   max-width: 480px;
   padding: var(--space-8) var(--space-8) var(--space-8) var(--space-16);
-  border-radius: var(--radius-pill);
+  border: 3px solid var(--edge);
   background: var(--toast);
   color: var(--on-toast);
-  box-shadow: var(--shadow-toast);
-  font-weight: var(--weight-medium);
+  box-shadow: var(--shadow-hard-sm);
+  font-weight: var(--weight-semibold);
   pointer-events: auto;
 }
 
@@ -35,14 +35,14 @@
   border: 0;
   background: transparent;
   color: inherit;
-  font: inherit;
-  font-weight: var(--weight-semibold);
+  font: var(--weight-semibold) var(--text-16) / 1 var(--font-label);
   text-decoration: underline;
+  text-underline-offset: 4px;
   cursor: pointer;
 }
 
-/* The focus colour is too faint on the night toast, so the toast's focus ring uses its text
-   colour (WCAG 1.4.11). */
+/* The focus colour can fade into the toast's own fill, so its ring uses its text colour
+   (WCAG 1.4.11). */
 .toast :focus-visible {
   outline-color: var(--on-toast);
 }

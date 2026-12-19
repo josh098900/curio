@@ -2,8 +2,8 @@ import styles from "./Avatar.module.css";
 
 /**
  * A person's photo, by its path, from /avatars/<path>, which shows it only to those the access
- * rules allow, or their initial when they have none. Round. It sits beside the name, so
- * it's decorative.
+ * rules allow, or their initial when they have none. Square, in a pixel frame. It sits beside the
+ * name, so it's decorative.
  */
 export function Avatar({
   photo,
