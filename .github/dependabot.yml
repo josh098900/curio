@@ -27,6 +27,13 @@ updates:
         update-types: ["version-update:semver-major"]
       - dependency-name: "@types/node"
         update-types: ["version-update:semver-major"]
+  # The Edge Functions' imports, pinned in deno.json and locked in deno.lock.
+  - package-ecosystem: deno
+    directory: /supabase/functions
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
   # The workflows, and the shared setup action they use.
   - package-ecosystem: github-actions
     directories: ["/", "/.github/actions/*"]

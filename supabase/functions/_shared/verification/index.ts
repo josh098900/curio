@@ -1,12 +1,9 @@
 // Picks the verification provider from VERIFICATION_PROVIDER, the one setting that switches
 // between Stripe and the simulated provider (QS-08). Handlers import only this and provider.ts.
+import { isLocalStack } from "../local.ts";
 import type { VerificationProvider } from "./provider.ts";
 import { SimulatedVerificationProvider } from "./simulated.ts";
 import { StripeIdentityProvider } from "./stripe.ts";
-
-// The local stack's functions reach Supabase through these hosts; a hosted project's never do,
-// and hosted projects don't let a secret replace SUPABASE_URL.
-const LOCAL_HOSTS = new Set(["kong", "localhost", "127.0.0.1"]);
 
 /**
  * Fails closed: an unknown provider, a key that isn't a sandbox restricted key, or the simulated
@@ -29,11 +26,10 @@ export function verificationProvider(
     }
     case "simulated": {
       // It would verify everyone, so it never runs on a hosted project.
-      const host = URL.parse(settings.get("SUPABASE_URL") ?? "")?.hostname;
-      if (!LOCAL_HOSTS.has(host ?? "")) {
+      if (!isLocalStack(settings)) {
         throw new Error("The simulated provider runs only on the local stack");
       }
-      // Every session passes until T22 decides how a local session picks its outcome.
+      // Every local check passes; T24 decides how one picks a decline.
       return new SimulatedVerificationProvider({
         webhookSecret,
         now,

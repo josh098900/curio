@@ -44,8 +44,10 @@ major_version = 17
 # OrioleDB version to use as the Postgres storage engine. Leave empty to use the default engine.
 orioledb_version = ""
 
+# On, in transaction mode as on the hosted projects, so the Edge Functions' connection settings
+# (no prepared statements) are tested through it: pooler.e2e.ts runs the webhook inbox over it.
 [db.pooler]
-enabled = false
+enabled = true
 # Port to use for the local connection pooler.
 port = 54329
 # Specifies when a server connection can be reused by other clients.
@@ -423,8 +425,26 @@ inspector_port = 8083
 # The Deno major version to use.
 deno_version = 2
 
-# [edge_runtime.secrets]
-# secret_key = "env(SECRET_VALUE)"
+# Local values only, and not secret: the hosted projects set their own as Edge Function secrets.
+# The simulated provider runs only on the local stack, which the functions check. No cron key is
+# set here, so the local stack's /reconcile refuses every call until one is.
+[edge_runtime.secrets]
+VERIFICATION_PROVIDER = "simulated"
+# The simulated provider signs its events with this; the end-to-end tests sign with it too.
+STRIPE_WEBHOOK_SECRET = "whsec_local_simulated"
+
+# verification answers two callers: /start takes a user JWT, /reconcile the cron key. Supabase
+# turns its JWT check on or off per function, so it's off here and the function checks each
+# route's credential itself, before anything else runs.
+[functions.verification]
+verify_jwt = false
+import_map = "./functions/deno.json"
+
+# Only Stripe calls stripe-webhook, with no JWT: its signature over the raw body is the credential,
+# checked by the function before anything is stored.
+[functions.stripe-webhook]
+verify_jwt = false
+import_map = "./functions/deno.json"
 
 [analytics]
 enabled = true
