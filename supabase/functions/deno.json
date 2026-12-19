@@ -4,13 +4,13 @@
   },
   "minimumDependencyAge": "P1D",
   "imports": {
-    "@sentry/deno": "npm:@sentry/deno@11.20.0",
+    "@sentry/deno": "npm:@sentry/deno@11.27.0",
     "postgres": "npm:postgres@3.4.11"
   },
   "scopes": {
     "../../apps/web/src/shared/": {
       "@curio/contracts": "../../packages/contracts/src/errors.ts",
-      "@sentry/nextjs": "npm:@sentry/deno@11.20.0"
+      "@sentry/nextjs": "npm:@sentry/deno@11.27.0"
     }
   },
   "lint": {
