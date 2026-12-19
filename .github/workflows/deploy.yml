@@ -1,6 +1,7 @@
-# Deployments. Once CI has passed on a push to main, this applies the migrations to staging, then
-# waits for your approval before migrating production and deploying the web app there through
-# Vercel's REST API, and checking it answers. Edge Functions join with the first one (T22).
+# Deployments. Once CI has passed on a push to main, this applies the migrations to staging, checks
+# the database, and deploys the Edge Functions there. It then waits for your approval before doing
+# the same on production, deploying the web app there through Vercel's REST API, and checking it
+# answers.
 name: Deploy
 
 # workflow_run is risky when a pull request's run can trigger it, and one can: `branches` matches
@@ -41,7 +42,7 @@ jobs:
     concurrency:
       group: deploy-staging
       cancel-in-progress: false
-    # Holds staging's database URL.
+    # Holds staging's database URL and the Supabase access token.
     environment: staging-deploy
     outputs:
       latest: ${{ steps.latest.outputs.latest }}
@@ -78,6 +79,26 @@ jobs:
           password=${DATABASE_URL#*://*:}
           echo "::add-mask::${password%%@*}"
           pnpm supabase db push --remote="$DATABASE_URL" --skip-vault
+      - name: Check the database
+        if: steps.latest.outputs.latest == 'true'
+        env:
+          DATABASE_URL: ${{ secrets.STAGING_DATABASE_URL }}
+          PGSSLMODE: require
+        run: bash .github/scripts/database-checks.sh
+      - name: Only public is exposed
+        if: steps.latest.outputs.latest == 'true'
+        env:
+          PROJECT: staging
+          URL: ${{ vars.STAGING_SUPABASE_URL }}
+          KEY: ${{ vars.STAGING_SUPABASE_PUBLISHABLE_KEY }}
+        run: bash .github/scripts/exposed-schemas.sh
+      - name: Deploy the Edge Functions
+        if: steps.latest.outputs.latest == 'true'
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_YES: "1"
+          URL: ${{ vars.STAGING_SUPABASE_URL }}
+        run: bash .github/scripts/deploy-functions.sh
 
   production:
     name: Migrate and deploy production
@@ -95,7 +116,8 @@ jobs:
     concurrency:
       group: deploy-production
       cancel-in-progress: false
-    # Runs only after your approval; holds production's database URL and the Vercel token.
+    # Runs only after your approval; holds production's database URL, the Supabase access token
+    # and the Vercel token.
     environment:
       name: production
       url: ${{ vars.PRODUCTION_SITE_URL }}
@@ -130,6 +152,27 @@ jobs:
           password=${DATABASE_URL#*://*:}
           echo "::add-mask::${password%%@*}"
           pnpm supabase db push --remote="$DATABASE_URL" --skip-vault
+      - name: Check the database
+        if: steps.latest.outputs.latest == 'true'
+        env:
+          DATABASE_URL: ${{ secrets.PRODUCTION_DATABASE_URL }}
+          PGSSLMODE: require
+        run: bash .github/scripts/database-checks.sh
+      - name: Only public is exposed
+        if: steps.latest.outputs.latest == 'true'
+        env:
+          PROJECT: production
+          URL: ${{ vars.PRODUCTION_SUPABASE_URL }}
+          KEY: ${{ vars.PRODUCTION_SUPABASE_PUBLISHABLE_KEY }}
+        run: bash .github/scripts/exposed-schemas.sh
+      # Before the web app, so a new page never calls a function that isn't there yet.
+      - name: Deploy the Edge Functions
+        if: steps.latest.outputs.latest == 'true'
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_YES: "1"
+          URL: ${{ vars.PRODUCTION_SUPABASE_URL }}
+        run: bash .github/scripts/deploy-functions.sh
       - name: Deploy the web app
         if: steps.latest.outputs.latest == 'true'
         env:

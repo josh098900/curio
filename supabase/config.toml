@@ -425,7 +425,8 @@ inspector_port = 8083
 # The Deno major version to use.
 deno_version = 2
 
-# Local values only, and not secret: the hosted projects set their own as Edge Function secrets.
+# Local values only, and not secret: the hosted projects set their own as Edge Function secrets,
+# in the dashboard. `supabase secrets set` uploads these too, so it's never run against them.
 # The simulated provider runs only on the local stack, which the functions check. No cron key is
 # set here, so the local stack's /reconcile refuses every call until one is.
 [edge_runtime.secrets]
