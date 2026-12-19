@@ -5,7 +5,7 @@
   "minimumDependencyAge": "P1D",
   "imports": {
     "@sentry/deno": "npm:@sentry/deno@11.20.0",
-    "postgres": "npm:postgres@3.4.11"
+    "postgres": "npm:postgres@4.3.0"
   },
   "scopes": {
     "../../apps/web/src/shared/": {
