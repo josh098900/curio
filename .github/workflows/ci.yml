@@ -48,17 +48,19 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # The root package only, for the Supabase CLI. Auth signs with an ES256 key, as the hosted
-      # projects do.
+      # The root package only, for the Supabase CLI, and Deno for the Edge Function tests. Auth
+      # signs with an ES256 key, as the hosted projects do.
       - uses: ./.github/actions/setup
         with:
           filter: curio
           signing-key: generate
-      # Only what the tests and the type generation need. Kong stays, because the CLI checks
-      # the other services' health through it.
+          deno: "true"
+      # Only what the tests, the type generation and the Edge Functions need: the pooler too, so the
+      # functions' connection settings are tested through transaction pooling, as on the hosted
+      # projects. Kong stays, because the CLI checks the other services' health through it.
       - name: Start a local Supabase stack
         id: stack
-        run: pnpm supabase start --exclude studio,imgproxy,mailpit,postgres-meta,edge-runtime,logflare,vector,supavisor
+        run: pnpm supabase start --exclude studio,imgproxy,mailpit,postgres-meta,logflare,vector
       - name: pgTAP, including the schema guards
         run: pnpm supabase test db
       # Contract sync: the committed types must match the migrations. It runs even when pgTAP
@@ -71,6 +73,26 @@ jobs:
             echo "::error::The generated types are out of date. Run: pnpm supabase gen types --lang typescript --schema public > packages/contracts/src/database.types.ts"
             exit 1
           }
+      # `functions serve` runs the Edge Functions with supabase/config.toml's settings and the
+      # simulated provider. The runtime `supabase start` brings up answers a call without a JWT
+      # but fails every request that reaches the database, so it isn't enough. The tests run after
+      # pgTAP, which needs the seed as it was made, and make their own users.
+      - name: Edge Function tests on the local stack
+        id: functions
+        if: ${{ !cancelled() && steps.stack.outcome == 'success' }}
+        run: |
+          pnpm supabase functions serve > "$RUNNER_TEMP/functions.log" 2>&1 &
+          # The stack's own runtime already answers, so wait for serve's own line, not a 401.
+          for _ in $(seq 60); do
+            if grep -q 'Serving functions' "$RUNNER_TEMP/functions.log"; then break; fi
+            sleep 2
+          done
+          grep -q 'Serving functions' "$RUNNER_TEMP/functions.log"
+          pnpm test:functions:e2e
+      # The functions' log holds ids, codes and statuses only.
+      - name: The functions' log, when their tests failed
+        if: ${{ failure() && steps.functions.outcome == 'failure' }}
+        run: cat "$RUNNER_TEMP/functions.log"
 
   build:
     name: Build the web app
@@ -143,6 +165,7 @@ jobs:
           printf 'sb_secret_%s\n' "$(random A-Za-z0-9 31)" > "$samples/supabase-secret-key"
           printf 'sbp_%s\n' "$(openssl rand -hex 20)" > "$samples/supabase-access-token"
           printf 're_%s_%s\n' "$(random A-Za-z0-9 8)" "$(random A-Za-z0-9 24)" > "$samples/resend-api-key"
+          printf 'whsec_%s\n' "$(random A-Za-z0-9 32)" > "$samples/stripe-webhook-secret"
           # Fixed, not random: gitleaks' generic rule skips a value with no digit, or with a word
           # from its stopword list inside it ("note", "dark"), so a random one was missed about one
           # run in 110. No word fits between these digits.
@@ -179,6 +202,7 @@ jobs:
       - uses: ./.github/actions/setup
         with:
           install: "false"
+          deno: "true"
       # Letting an advisory through takes a visible change to this file: no exceptions in the
       # package settings, and the advisories come from npm's own registry. None may be left at
       # release.
@@ -190,6 +214,12 @@ jobs:
             exit 1
           fi
           pnpm audit --audit-level high --registry https://registry.npmjs.org/
+      # The Edge Functions' dependencies, which pnpm doesn't see, from their committed lockfile.
+      - name: Fail on high or critical advisories in the Edge Functions
+        if: ${{ !cancelled() }}
+        env:
+          NPM_CONFIG_REGISTRY: https://registry.npmjs.org/
+        run: cd supabase/functions && deno audit --frozen --level high
 
   workflows:
     name: Workflow lint (actionlint and zizmor)

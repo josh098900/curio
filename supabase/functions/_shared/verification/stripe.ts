@@ -2,6 +2,7 @@
 import type { DateOfBirth } from "../age.ts";
 import {
   type Client,
+  ProviderError,
   type SessionHandle,
   VERIFICATION_STATUSES,
   type VerificationEvent,
@@ -270,7 +271,7 @@ export class StripeIdentityProvider implements VerificationProvider {
     );
     if (!response.ok) {
       await response.body?.cancel();
-      throw new Error(`Stripe answered ${response.status}`);
+      throw new ProviderError(response.status);
     }
     try {
       return await response.json();

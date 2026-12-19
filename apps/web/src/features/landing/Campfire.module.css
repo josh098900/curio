@@ -29,13 +29,13 @@
   align-items: center;
   gap: 14px;
   width: 100%;
-  min-height: var(--control-height);
+  min-height: 48px;
   padding: 10px 14px;
   border: 0;
   background: transparent;
   box-shadow: inset 4px 0 0 transparent;
   color: var(--camp-text);
-  font: 400 17px / 1.3 var(--font-camp-body);
+  font: 400 17px / 1.3 var(--font-pixelify);
   text-align: start;
   cursor: pointer;
   transition:

@@ -4,6 +4,15 @@ import type { DateOfBirth } from "../age.ts";
 
 export type Client = "web" | "ios";
 
+/** A provider's refusal, carrying only its HTTP status: the provider's answer can repeat input. */
+export class ProviderError extends Error {
+  override name = "ProviderError";
+
+  constructor(readonly status: number) {
+    super(`The provider answered ${status}`);
+  }
+}
+
 /** What an app needs to open the check: a client secret on the web, an ephemeral key on iOS. */
 export type SessionHandle = {
   sessionId: string;

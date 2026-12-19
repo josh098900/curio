@@ -116,6 +116,46 @@ $$;
 grant usage on schema tests to anon, authenticated;
 grant execute on all functions in schema tests to anon, authenticated;
 
+-- Race tests, run as the session's own role, so not granted above. A pgTAP test runs in one
+-- session, so two calls at once go through two more connections, first and second, which commit
+-- for real. Each test file creates dblink itself. They connect to the address this session arrived
+-- on, since the local stack trusts localhost without a password, which dblink refuses; the
+-- password is the local stack's well-known default.
+create function tests.connect_racers() returns void
+  language plpgsql
+as $$
+declare
+  address text := format('host=%s port=%s dbname=postgres user=postgres password=postgres',
+                         host(inet_server_addr()), inet_server_port());
+begin
+  perform extensions.dblink_connect('first', address);
+  perform extensions.dblink_connect('second', address);
+  perform extensions.dblink_exec('first', 'set statement_timeout = ''10s''');
+  perform extensions.dblink_exec('second', 'set statement_timeout = ''10s''');
+  perform set_config('tests.first_pid',
+    (select r.pid::text from extensions.dblink('first', 'select pg_backend_pid()') as r (pid integer)), true);
+  perform set_config('tests.second_pid',
+    (select r.pid::text from extensions.dblink('second', 'select pg_backend_pid()') as r (pid integer)), true);
+end;
+$$;
+
+-- Waits until the second connection is blocked by the first, so the calls really overlap. It waits
+-- for a lock, not for time to pass, and gives up after about five seconds.
+create function tests.second_waits_for_first() returns boolean
+  language plpgsql
+as $$
+begin
+  for attempt in 1..500 loop
+    if pg_blocking_pids(current_setting('tests.second_pid')::integer)
+        @> array[current_setting('tests.first_pid')::integer] then
+      return true;
+    end if;
+    perform pg_sleep(0.01);
+  end loop;
+  return false;
+end;
+$$;
+
 -- The test cast (the table and its note on how the fixtures connect).
 -- Times are relative to the seed's time, written R below.
 
@@ -218,14 +258,14 @@ values
 
 -- Activities A1 to A7, in Lisbon (UTC+0 in January). A7 stays live although sam is suspended,
 -- which suspend_user wouldn't leave (it cancels upcoming hosted activities): it's the fixture for
--- the rules that hide a suspended host's activities (DB-RLS-09, DB-NEAR-05). The public point is the exact one rounded to
--- 0.01 degrees, until T25 sets the grid.
+-- the rules that hide a suspended host's activities (DB-RLS-09, DB-NEAR-05). The public point is the exact one snapped
+-- to the grid, as create_activity snaps it.
 insert into public.activities (id, host_id, hostel_id, title, description, category, starts_at, ends_at,
                                timezone, area_label, approx_location, max_participants, cancelled_at,
                                cancel_reason, created_at)
 select tests.id(f.activity), tests.id(f.host), f.hostel, f.title, f.description, f.category::public.activity_category,
   f.starts_at, f.ends_at, 'Europe/Lisbon', f.area_label,
-  extensions.st_setsrid(extensions.st_makepoint(round(f.lon, 2), round(f.lat, 2)), 4326)::extensions.geography,
+  private.snap_to_grid(extensions.st_setsrid(extensions.st_makepoint(f.lon, f.lat), 4326)::extensions.geography),
   f.max_participants, f.cancelled_at, f.cancel_reason, tests.seed_time() - f.created_ago
 from (values
   ('A1', 'hal', null::uuid, 'Sunset walk in Alfama', 'An easy walk to the viewpoints.', 'outdoors',

@@ -384,6 +384,31 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"create_activity":
+{ Args: { "details": Json,"hostel_id": string,"id": string,"meeting_note": string,"meeting_point": Json }; Returns: {
+              "approx_location": unknown,
+"area_label": string,
+"cancel_reason": string | null,
+"cancelled_at": string | null,
+"category": Database["public"]['Enums']["activity_category"],
+"created_at": string,
+"description": string | null,
+"ends_at": string,
+"host_id": string,
+"hostel_id": string | null,
+"id": string,
+"max_participants": number,
+"starts_at": string,
+"time_changed_at": string | null,
+"timezone": string,
+"title": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "activities"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "health":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },

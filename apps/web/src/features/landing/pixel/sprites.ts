@@ -1,27 +1,7 @@
 // The landing page's pixel art: each sprite is rows of palette letters, baked once into small
-// canvases that are drawn scaled up with smoothing off. Decorative only.
-
-/** The art's palette. */
-export const PAL: Record<string, string> = {
-  k: "#2b2140",
-  w: "#fff7ea",
-  r: "#ff5a5f",
-  o: "#ff8a3d",
-  y: "#ffd23f",
-  b: "#4fb0ff",
-  B: "#3d6fd0",
-  c: "#a8ecf7",
-  n: "#b07a4f",
-  N: "#6e4632",
-  s: "#ffd3a8",
-  h: "#4a3028",
-  l: "#d6d0e0",
-  m: "#9a92b0",
-  H: "#4a3028",
-  F: "#ffd3a8",
-  T: "#4fb0ff",
-  X: "#3d6fd0",
-};
+// canvases that are drawn scaled up with smoothing off. Decorative only. The palette, the campfire
+// and the tent are shared with the app's SVG art.
+import { CAMPFIRE, PAL, TENT } from "@/shared/ui/sprites";
 
 const travellerTop = [
   "....kkkk....",
@@ -55,34 +35,7 @@ const SPRITES = {
       "..kk.....kk.",
     ],
   ],
-  campfire: [
-    [
-      ".....y......",
-      "....yo......",
-      "....yoo.y...",
-      "...yooo.o...",
-      "..yoorroo...",
-      "..yorrrro...",
-      "..oorryroo..",
-      "...orryro...",
-      ".NnNnNnNnN..",
-      "NnNnNnNnNnN.",
-      ".kkkkkkkkk..",
-    ],
-    [
-      "......y.....",
-      "......oy....",
-      "...y.ooy....",
-      "...o.oooy...",
-      "...oorrooy..",
-      "...orrrroy..",
-      "..oorwyrroo.",
-      "...orryro...",
-      ".NnNnNnNnN..",
-      "NnNnNnNnNnN.",
-      ".kkkkkkkkk..",
-    ],
-  ],
+  campfire: CAMPFIRE,
   heart: [[".kk.kk.", "kwrkrrk", "krrrrrk", ".krrrk.", "..krk..", "...k..."]],
   pin: [
     [
@@ -126,18 +79,7 @@ const SPRITES = {
       "kTTTTTTTTk",
     ],
   ],
-  tent: [
-    [
-      "......k......",
-      ".....kok.....",
-      "....kooyk....",
-      "...koooyyk...",
-      "..kookkyyyk..",
-      ".kookkkkyyyk.",
-      "kookkkkkkyyyk",
-      "kkkkkkkkkkkkk",
-    ],
-  ],
+  tent: TENT,
   sit: [["kFTTTTTTFk", ".kXXXXXXk.", "kXXXkkXXXk", ".kk....kk."]],
   van: [
     [

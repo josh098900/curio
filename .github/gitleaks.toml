@@ -31,3 +31,10 @@ id = "resend-api-key"
 description = "A Resend API key"
 regex = '''\bre_[A-Za-z0-9]{6,}_[A-Za-z0-9]{12,}\b'''
 entropy = 3.5
+
+# Signs Stripe's webhook events: with it, anyone could send events the function accepts. The
+# local stack's fixed value and the tests' values have underscores and are too short to match.
+[[rules]]
+id = "stripe-webhook-secret"
+description = "A Stripe webhook signing secret"
+regex = '''\bwhsec_[A-Za-z0-9]{32,}\b'''

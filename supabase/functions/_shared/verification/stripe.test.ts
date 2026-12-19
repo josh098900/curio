@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { type FetchCall, withStripe } from "../testing.ts";
 import {
   StripeIdentityProvider,
   type StripeSession,
@@ -218,41 +219,20 @@ Deno.test("UT-STR-05 a redacted session, and malformed ones", () => {
   }
 });
 
-type Call = { url: string; init: RequestInit };
-
-// Replaces fetch for one test: no network, and each request is recorded.
-async function withStripe(
-  answers: (call: Call) => Response,
-  run: (calls: Call[]) => Promise<void>,
-) {
-  const calls: Call[] = [];
-  const real = globalThis.fetch;
-  globalThis.fetch = (url, init) => {
-    const call = { url: String(url), init: init ?? {} };
-    calls.push(call);
-    return Promise.resolve(answers(call));
-  };
-  try {
-    await run(calls);
-  } finally {
-    globalThis.fetch = real;
-  }
-}
-
 const json = (value: unknown, status = 200) =>
   new Response(JSON.stringify(value), { status });
 
-const form = (call: Call) =>
+const form = (call: FetchCall) =>
   Object.fromEntries(call.init.body as URLSearchParams);
 
-const headers = (call: Call) => new Headers(call.init.headers);
+const headers = (call: FetchCall) => new Headers(call.init.headers);
 
 Deno.test("UT-STR-06 Stripe's calls", async () => {
   const fresh = {
     ...session({ status: "requires_input" }),
     client_secret: "vs_1QaY_secret_x",
   };
-  const every: Call[] = [];
+  const every: FetchCall[] = [];
   await withStripe(
     (call) => {
       every.push(call);

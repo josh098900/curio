@@ -8,11 +8,12 @@
   "scripts": {
     "dev": "pnpm --filter web dev",
     "lint": "pnpm -r --if-present lint && cd supabase/functions && deno lint --permit-no-files",
-    "typecheck": "pnpm -r --if-present typecheck && cd supabase/functions && deno check",
+    "typecheck": "pnpm -r --if-present typecheck && cd supabase/functions && deno check --frozen",
     "format": "prettier --write . && cd supabase/functions && deno fmt",
     "format:check": "prettier --check . && cd supabase/functions && deno fmt --check",
     "test": "pnpm -r --if-present test",
-    "test:functions": "cd supabase/functions && deno test --permit-no-files"
+    "test:functions": "cd supabase/functions && deno test --frozen --permit-no-files --allow-env=NEXT_PUBLIC_SENTRY_DSN,NEXT_PUBLIC_VERCEL_ENV --coverage=../../coverage/functions --clean --coverage-raw-data-only && deno coverage --include='/supabase/functions/' --exclude='test\\.ts$|/testing\\.ts$' --threshold=70 ../../coverage/functions",
+    "test:functions:e2e": "eval \"$(pnpm --silent supabase status -o env | grep -E '^(API_URL|SECRET_KEY|DB_URL)=')\" && export API_URL SECRET_KEY DB_URL && cd supabase/functions && deno test --frozen --allow-net=127.0.0.1 --allow-env=API_URL,SECRET_KEY,DB_URL,PGAPPNAME,PGBACKOFF,PGCONNECT_TIMEOUT,PGDEBUG,PGFETCH_TYPES,PGIDLE_TIMEOUT,PGKEEP_ALIVE,PGMAX_LIFETIME,PGMAX_PIPELINE,PGPUBLICATIONS,PGSSL,PGSSLNEGOTIATION,PGTARGET_SESSION_ATTRS,PGTARGETSESSIONATTRS verification/function.e2e.ts verification/store.e2e.ts stripe-webhook/function.e2e.ts stripe-webhook/store.e2e.ts stripe-webhook/pooler.e2e.ts"
   },
   "devDependencies": {
     "prettier": "3.10.1",

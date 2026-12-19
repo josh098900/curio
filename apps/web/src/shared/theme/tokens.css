@@ -2,61 +2,95 @@
   Curio's theme tokens. Components use these roles, never literal colours, so the day and night
   themes can't drift apart; tokens.test.ts checks every pair's contrast (NF-A11Y-03).
 
-  The look: white by day and true black by night, ink pill buttons, the device's own typeface, and
-  colour only from the kinds of plan. The theme follows the device's setting (FR-ACC-08) through
-  prefers-color-scheme, so it's right from the first paint, with no script and nothing stored.
+  The look is the campfire in pixel art. By day, dusk: an apricot page, warm-white panels outlined
+  in aubergine, a violet top bar over sunset bands, and a violet focus ring. By night, the landing
+  page's campfire carried into the app: an ink page, wood panels, cream type, a starry top bar and a
+  gold focus ring. Both have the flame button, square corners and hard shadows. The theme follows
+  the device's setting (FR-ACC-08) through prefers-color-scheme, so it's right from the first
+  paint, with no script and nothing stored.
 */
 
-/* ---------- Day theme (light) ---------- */
+/* ---------- Day theme (light): dusk ---------- */
 :root {
-  --bg: #ffffff;
-  --surface: #ffffff; /* raised: cards, sheets, menus; set apart by a divider or shadow */
-  --well: #f2f2f4; /* quiet fills: secondary buttons, chips, the sign-in pill */
-  --text: #141414;
-  --text2: #5f5f66; /* secondary text */
-  --text3: #86868c; /* large text only (24px and up): the grey second line of a headline */
-  --accent: #141414; /* ink: primary buttons and active controls */
-  --on-accent: #ffffff;
-  --focus: #1f5fd6; /* the focus ring */
-  --tint: #eaf0fd; /* tinted background: selected, info, verified badges */
-  --on-tint: #1f5fd6;
-  --verified: #1f5fd6; /* the verified tick's disc */
+  --bg: #fde8dc;
+  --surface: #fff7f1; /* raised: panels, cards, menus */
+  --well: #f7d9c9; /* quiet fills: secondary buttons, the current tab */
+  --field: #fffcf9; /* inside text fields */
+  --text: #2a1838;
+  --text2: #5e4466; /* secondary text */
+  --text3: #8f7290; /* large text only (24px and up) */
+  --edge: #2a1838; /* the pixel edge round panels, buttons and cards */
+  --edge-width: 3px;
+  --lit: #ffffff; /* a panel's lit top edge, never behind text */
+  --screw: transparent; /* the screws in a panel's corners, at night only */
+  --shade: rgba(62, 42, 99, 0.22); /* hard shadows */
+  --focus: #6236c9; /* the focus ring */
+  --tint: #e1f1ea; /* tinted background: info, verified badges, chips */
+  --on-tint: #1b5a43;
+  --verified: #1f7a5c; /* the verified tick's square */
   --on-verified: #ffffff;
-  --err: #c0281f; /* error, destructive */
+  --err: #b0241c; /* error, destructive */
   --on-err: #ffffff;
-  --warn: #8a5a00;
-  --input: #8e8e93; /* input border */
-  --div: #e5e5ea; /* divider */
-  --toast: #141414;
-  --on-toast: #ffffff;
-  --scrim: rgba(0, 0, 0, 0.42);
-  --skel: #ececf0; /* loading skeleton */
-  --shade: rgba(20, 20, 30, 0.1); /* the colour of shadows */
-  --shade-soft: rgba(20, 20, 30, 0.06);
-  --area: rgba(31, 95, 214, 0.16); /* an approximate area drawn on the map */
+  --warn: #874f00;
+  --input: #8a6f84; /* input border */
+  --div: #efcdbd; /* dashed dividers, never behind text */
+  --toast: #2a1838;
+  --on-toast: #fff7f1;
+  --scrim: rgba(42, 24, 56, 0.5);
+  --skel: #f3d6c8; /* loading skeleton, on its row */
+  --skel-row: #fff7f1;
+  --area: rgba(98, 54, 201, 0.16); /* an approximate area drawn on the map */
 
-  /* One colour per kind of plan, the same in both themes: poster cards, plan chips, the
-     category's icon disc. Each pairs with the text that reads on it. */
-  --cat-going-out: #7a3fd1;
-  --on-cat-going-out: #ffffff;
-  --cat-food: #ff9b26;
-  --on-cat-food: #141414;
-  --cat-day-trips: #2bc48a;
-  --on-cat-day-trips: #141414;
-  --cat-outdoors: #0e7c86;
+  /* The top bar, its sunset bands and sky; the focus ring takes the bar's text colour there. */
+  --bar: #3e2a63;
+  --on-bar: #fff1e0;
+  --bar-focus: #fff1e0;
+  --band-1: #8a3f7a;
+  --band-2: #d9566b;
+  --band-3: #f28a4b;
+  --sun: #ffc457;
+  --star: #ffd9a8;
+  --star-2: #ffd9a8;
+  --star-3: #ffd9a8;
+  --tab-bar: #fff7f1;
+  --tab-bar-edge: #2a1838;
+  /* The ground at the foot of signed-out pages, with its pines. */
+  --ground: #3e2a63;
+  --on-ground: #fff1e0;
+  --pine: #2a1838;
+  --pine-lit: #3e2a63;
+  --trunk: #2a1838;
+
+  /* One colour per kind of plan: cards, plan chips. Each pairs with the text that reads on it. */
+  --cat-going-out: #7140c4;
+  --on-cat-going-out: #fff7f1;
+  --cat-food: #ff9a3c;
+  --on-cat-food: #2a1838;
+  --cat-day-trips: #2fb27e;
+  --on-cat-day-trips: #2a1838;
+  --cat-outdoors: #137780;
   --on-cat-outdoors: #ffffff;
-  --cat-chilled: #c8264f;
+  --cat-chilled: #c9305b;
   --on-cat-chilled: #ffffff;
 
-  /* The landing page's campfire at night (S01), the same in both themes: the page is always the
-     night scene. Surfaces first, then the text and accents that read on them. */
+  /* The same in both themes: the flame button, and a card's bevel, lit and shaded. */
+  --accent: var(--camp-flame);
+  --on-accent: var(--on-camp-flame);
+  --accent-light: var(--camp-flame-light);
+  --accent-dark: var(--camp-flame-dark);
+  --hi: rgba(255, 255, 255, 0.22);
+  --lo: rgba(0, 0, 0, 0.2);
+
+  /* The campfire at night: the landing page (S01) in both themes, and the night theme's palette.
+     Surfaces first, then the text and accents that read on them. */
   --camp-ink: #120c12; /* the page, the footer */
-  --camp-sky: #0a1140; /* the hero, before its scene is drawn */
+  --camp-sky: #0a1140; /* the hero, before its scene is drawn; the night top bar */
   --camp-wood: #3d2a2e; /* the hero panel; a plan the scene is talking about */
   --camp-wood-deep: #2a1d22; /* the plan list, the questions board */
   --camp-wood-edge: #1c1216; /* borders */
   --camp-wood-lit: #5e3f44; /* lit edges, never behind text */
   --camp-ground: #142016; /* phones: the plan list below the scene */
+  --camp-tint: #173528; /* the deleted-account banner; verified at night */
   --camp-text: #ffeccc;
   --camp-text2: #ecd3b0;
   --camp-text3: #c9b49a; /* small labels */
@@ -77,71 +111,113 @@
   --camp-note-text: #2b2140; /* on the notes and the poster; the focus ring there */
   --camp-note-text2: #4a3d44;
   --camp-note-accent: #b5521c; /* the poster's date line */
+  /* The kinds of plan at night, as on the example card. */
+  --camp-going-out: #7a3fd1;
+  --on-camp-going-out: #ffffff;
+  --camp-food: #ff9b26;
+  --on-camp-food: #1c1216;
+  --camp-day-trips: #2bc48a;
+  --on-camp-day-trips: #1c1216;
+  --camp-outdoors: #0e7c86;
+  --on-camp-outdoors: #ffffff;
+  --camp-chilled: #c8264f;
+  --on-camp-chilled: #ffffff;
 }
 
-/* ---------- Night theme (dark) ---------- */
+/* ---------- Night theme (dark): the campfire ---------- */
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #000000;
-    --surface: #1c1c1e;
-    --well: #1c1c1e;
-    --text: #f5f5f7;
-    --text2: #a8a8ae;
-    --text3: #8a8a90;
-    --accent: #f5f5f7;
-    --on-accent: #000000;
-    --focus: #7aa7ff;
-    --tint: #0f1d3a;
-    --on-tint: #a9c4ff;
-    --verified: #4c8dff;
-    --on-verified: #000000;
-    --err: #ff6b5e;
-    --on-err: #000000;
+    --bg: var(--camp-ink);
+    --surface: var(--camp-wood);
+    --well: var(--camp-wood-deep);
+    --field: var(--camp-wood-edge);
+    --text: var(--camp-text);
+    --text2: var(--camp-text2);
+    --text3: var(--camp-muted);
+    --edge: var(--camp-wood-edge);
+    --edge-width: 4px;
+    --lit: var(--camp-wood-lit);
+    --screw: var(--camp-text3);
+    --shade: rgba(0, 0, 0, 0.45);
+    --focus: var(--camp-gold);
+    --tint: var(--camp-tint);
+    --on-tint: var(--camp-mint);
+    --verified: var(--camp-mint);
+    --on-verified: var(--camp-ink);
+    --err: #ff7f72;
+    --on-err: var(--camp-wood-edge);
     --warn: #ffb547;
-    --input: #6e6e73;
-    --div: #2c2c2e;
-    --toast: #f5f5f7;
-    --on-toast: #000000;
-    --scrim: rgba(0, 0, 0, 0.62);
-    --skel: #2c2c2e; /* lighter than the night surface its rows sit on */
-    --shade: rgba(0, 0, 0, 0.6);
-    --shade-soft: rgba(0, 0, 0, 0.4);
-    --area: rgba(122, 167, 255, 0.18);
+    --input: var(--camp-muted);
+    --div: var(--camp-wood-lit);
+    --toast: var(--camp-text);
+    --on-toast: var(--camp-wood-edge);
+    --scrim: rgba(5, 3, 8, 0.66);
+    --skel: #4a3438;
+    --skel-row: var(--camp-wood-deep);
+    --area: rgba(255, 210, 63, 0.18);
+
+    /* A starry sky over a dark edge, in place of the sunset. */
+    --bar: var(--camp-sky);
+    --on-bar: var(--camp-text);
+    --bar-focus: var(--camp-gold);
+    --band-1: var(--camp-sky);
+    --band-2: var(--camp-sky);
+    --band-3: var(--camp-wood-edge);
+    --sun: transparent;
+    --star: var(--camp-text);
+    --star-2: var(--camp-mint);
+    --star-3: var(--camp-gold);
+    --tab-bar: var(--camp-wood-edge);
+    --tab-bar-edge: var(--camp-wood);
+    --ground: var(--camp-ground);
+    --on-ground: var(--camp-text);
+    --pine: #1f4a34;
+    --pine-lit: #2f6b4a;
+    --trunk: #4a3028;
+
+    --cat-going-out: var(--camp-going-out);
+    --on-cat-going-out: var(--on-camp-going-out);
+    --cat-food: var(--camp-food);
+    --on-cat-food: var(--on-camp-food);
+    --cat-day-trips: var(--camp-day-trips);
+    --on-cat-day-trips: var(--on-camp-day-trips);
+    --cat-outdoors: var(--camp-outdoors);
+    --on-cat-outdoors: var(--on-camp-outdoors);
+    --cat-chilled: var(--camp-chilled);
+    --on-cat-chilled: var(--on-camp-chilled);
   }
 }
 
 /* ---------- Type, spacing and shape (the same in both themes) ---------- */
 :root {
-  /* The device's own typeface: SF on Apple devices, Segoe UI on Windows, Roboto on Android.
-     Nothing is downloaded. Sentence case everywhere; times and counts use tabular figures. */
+  /* Body text and inputs in the device's own typeface: SF on Apple devices, Segoe UI on Windows,
+     Roboto on Android. Headings in Jersey 10, labels and buttons in Pixelify Sans, both served from
+     Curio (fonts.ts), which sets their variables on the root element with a size-matched Arial to
+     show until they load. Sentence case everywhere; times and counts use tabular figures. */
   --font-sans:
     -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto,
     "Helvetica Neue", Arial, sans-serif;
-  --font-display:
-    -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto,
-    "Helvetica Neue", Arial, sans-serif;
+  --font-display: var(--font-jersey);
+  --font-label: var(--font-pixelify);
   --weight-regular: 400;
   --weight-medium: 500;
   --weight-semibold: 600;
   --weight-bold: 700;
-  --tracking-display: -0.035em; /* headings set tight */
-  --tracking-title: -0.02em;
 
   /* Type scale, as size and line height. */
   --text-12: 12px;
-  --leading-12: 16px; /* tab and rail labels only */
   --text-14: 14px;
-  --leading-14: 20px; /* secondary lines, chips, hints */
+  --leading-14: 20px; /* secondary lines, chips, hints, tab labels */
   --text-16: 16px;
   --leading-16: 24px; /* body, the minimum for reading */
   --text-18: 18px;
-  --leading-18: 26px; /* top bar titles */
   --text-22: 22px;
-  --leading-22: 28px; /* section headers, counts */
-  --text-28: 28px;
-  --leading-28: 32px; /* card and page titles */
-  --text-36: 36px;
-  --leading-36: 38px; /* screen headings */
+  /* Jersey 10 is small for its size, so headings are set large and tight. */
+  --display-32: 32px; /* section headings */
+  --display-40: 40px; /* a message's heading, as on S53 */
+  --display-46: 46px; /* a profile's name */
+  --display-56: 56px; /* screen headings */
+  --leading-display: 0.9;
 
   /* Spacing. */
   --space-2: 2px;
@@ -155,34 +231,20 @@
   --space-32: 32px; /* the page gutter on desktop */
   --space-48: 48px;
 
-  /* Shape. Controls are pills; panels and cards are softly rounded. */
-  --radius-pill: 999px; /* buttons, chips, tab pills, avatars */
-  --radius-control: 16px; /* banners, panels, menus, toasts */
-  --radius-control-sm: 12px; /* small panels */
-  --radius-input: 12px; /* text fields */
-  --radius-card: 28px; /* poster cards */
-  --radius-bubble: 18px; /* chat bubbles, with a 4px corner on the sender's side */
-  --radius-bubble-tail: 4px;
-  --radius-sheet: 28px; /* bottom sheets (top corners) and dialogs */
-
-  /* Sizes. Every target is at least 24 by 24 px (WCAG 2.2); most are 44 or more. */
-  --control-height: 48px; /* buttons, text fields, radio rows */
-  --control-height-lg: 54px; /* large buttons, Join on the poster card */
+  /* Sizes. Every target is at least 24 by 24 px (WCAG 2.2); most are 44 or more. Corners are
+     square throughout. */
+  --control-height: 52px; /* buttons, text fields */
+  --control-height-lg: 54px; /* the landing page's Start exploring */
   --control-height-sm: 36px;
   --icon-button: 44px;
-  --segment-height: 40px; /* each option in the Feed/Map/List switch */
   --chip-height: 28px;
-  --chip-pick-height: 40px; /* chips used as choices, as in Filters */
-  --top-bar-height: 56px;
-  --desktop-top-bar-height: 64px;
+  --top-bar-height: 64px;
   --tab-bar-height: 72px;
 
   --focus-ring-width: 3px;
   --focus-ring-offset: 2px;
 
-  /* Elevation. */
-  --shadow-float: 0 1px 2px var(--shade-soft), 0 14px 34px var(--shade);
-  --shadow-sheet: 0 -8px 32px var(--shade);
-  --shadow-dialog: 0 1px 2px var(--shade-soft), 0 24px 60px var(--shade);
-  --shadow-toast: 0 8px 24px var(--shade);
+  /* Hard pixel shadows, offset down and right. */
+  --shadow-hard: 5px 5px 0 var(--shade);
+  --shadow-hard-sm: 4px 4px 0 var(--shade);
 }

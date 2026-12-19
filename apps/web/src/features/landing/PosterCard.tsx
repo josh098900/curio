@@ -1,5 +1,5 @@
-import { IconCheck } from "@tabler/icons-react";
 import { Fragment } from "react";
+import { PixelIcon } from "@/shared/ui/pixel";
 import type { Category, SamplePlan } from "./samples";
 import categories from "./categories.module.css";
 import styles from "./PosterCard.module.css";
@@ -13,9 +13,10 @@ const CATEGORY_NAMES: Record<Category, string> = {
 };
 
 /**
- * A plan as the feed's card: no picture, the time and the title set huge on the category's colour,
- * then the counts with age bands in place of ages, and the host. The category is named in words
- * too, so its colour is never the only sign. It has no Join: a sample can't be joined.
+ * A plan as the feed's card, as it looks at night: no picture, the area in the top line, the time
+ * and the title set large in Jersey 10 on the category's colour inside a pixel edge, then the
+ * counts with age bands in place of ages, and the host. The category is named in words too, so
+ * its colour is never the only sign. It has no Join: a sample can't be joined.
  */
 export function PosterCard({
   plan,
@@ -59,7 +60,7 @@ export function PosterCard({
         <span aria-hidden="true" className={styles.avatar}>
           {plan.host[0]}
           <span className={styles.tick}>
-            <IconCheck />
+            <PixelIcon name="tick" />
           </span>
         </span>
         Hosted by {plan.host}

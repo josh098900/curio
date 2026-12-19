@@ -330,7 +330,7 @@ select throws_ok(
   'Seed cast: an unknown fixture name is refused'
 );
 
--- The schema guards cover only public and private, so this keeps the helpers to these five,
+-- The schema guards cover only public and private, so this keeps the helpers to these seven,
 -- none of which runs as its owner: a test acting as a fixture could otherwise do what no client can.
 select set_eq(
   $$
@@ -339,8 +339,8 @@ select set_eq(
     where n.nspname = 'tests'
   $$,
   $$ values ('act_as(text)'), ('id(text)'), ('seed_time()'), ('set_clock(timestamp with time zone)'),
-            ('stop_acting()') $$,
-  'Seed cast: the tests schema holds exactly the five helpers'
+            ('stop_acting()'), ('connect_racers()'), ('second_waits_for_first()') $$,
+  'Seed cast: the tests schema holds exactly the seven helpers'
 );
 select is_empty(
   $$

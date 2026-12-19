@@ -1,6 +1,7 @@
-import { IconBrandApple, IconBrandGoogle } from "@tabler/icons-react";
+import { IconBrandApple } from "@tabler/icons-react";
 import { withNext } from "@/shared/navigation";
 import { ButtonLink } from "@/shared/ui/Button";
+import { PixelIcon } from "@/shared/ui/pixel";
 
 /**
  * Continue with Google, and with Apple only when APPLE_SIGN_IN is on (ADR-010, FR-ACC-06). Each is a
@@ -14,7 +15,7 @@ export function SignInButtons({ next }: { next: string | null }) {
         variant="secondary"
         wide
         reload
-        icon={<IconBrandGoogle aria-hidden="true" />}
+        icon={<PixelIcon name="google" />}
         href={withNext("/auth/google", next)}
       >
         Continue with Google

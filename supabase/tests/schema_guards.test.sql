@@ -14,6 +14,7 @@ insert into allow_list (signature) values
   ('public.my_profile()'),
   ('public.complete_onboarding(text, boolean, boolean, text)'),
   ('public.update_profile(text, text, text, text[], text)'),
+  ('public.create_activity(uuid, jsonb, jsonb, text, uuid)'),
   ('private.is_participant(uuid)'),
   ('private.is_admin()'),
   ('private.is_active()'),

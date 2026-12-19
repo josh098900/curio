@@ -1,7 +1,8 @@
 // S01's hero: a campfire at night under the northern lights, drawn in pixels on a canvas. A van
 // drops a traveller off, who walks to the fire and sits with the others; speech bubbles show the
 // plans in the list beside it. Decorative: the page says everything it shows in words.
-import { frames, PAL } from "./sprites";
+import { PAL } from "@/shared/ui/sprites";
+import { frames } from "./sprites";
 
 const hex = (h: string) =>
   [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
