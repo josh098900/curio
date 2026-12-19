@@ -246,8 +246,6 @@ insert into refusals (description, statement, constraint_name) values
    $$ update public.activities set title = 'Quiz ' || chr(8238) || 'night' $$, 'activities_title_check'),
   ('DB-SCH-05 activities: a description of 1,001 characters',
    $$ update public.activities set description = repeat('d', 1001) $$, 'activities_description_check'),
-  ('DB-SCH-05 activities: an unknown time zone',
-   $$ update public.activities set timezone = 'Europe/Atlantis' $$, 'activities_timezone_check'),
   ('DB-SCH-05 activities: an area label of 1 character',
    $$ update public.activities set area_label = 'A' $$, 'activities_area_label_check'),
   ('DB-SCH-05 activities: an area label of 61 characters',

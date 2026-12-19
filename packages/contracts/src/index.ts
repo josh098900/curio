@@ -37,6 +37,21 @@ export {
 } from "./profile";
 export type { PhotoType } from "./profile";
 export {
+  ACTIVITY_MESSAGES,
+  AREA_LABEL,
+  CATEGORIES,
+  checkActivity,
+  DESCRIPTION,
+  GROUP_SIZE,
+  MEETING_NOTE,
+  TITLE,
+} from "./activity";
+export type {
+  ActivityInput,
+  ActivityProblem,
+  CreateActivityArgs,
+} from "./activity";
+export {
   checkText,
   countCharacters,
   hasNoHiddenCharacters,

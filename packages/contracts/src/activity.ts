@@ -1,0 +1,335 @@
+// The input rules for a new activity (activities, activity_locations), which create_activity
+// checks again in the same order, naming the first field that fails. checkActivity lists every
+// problem in that order, so its first is the one the database would name, with the same rule id.
+//
+// Times: the form holds a local date and time in the activity's time zone. One the clocks skip
+// doesn't happen and is refused; one that happens twice, as the clocks go back, is the first of the
+// two. Each goes to create_activity as the local time with the zone's UTC offset then, which the
+// database checks fits the zone, so it refuses a skipped time too and never has to guess which of
+// two was meant. A hostel id must be a uuid; whether the caller may post for it, only the database
+// can say, after every field.
+
+import { Constants } from "./database.types";
+import { FIELD_RULE_MESSAGES, type FieldRule } from "./errors";
+import type { Point } from "./location";
+import { checkText, type TextRule, type TextVerdict } from "./text";
+
+export const TITLE: TextRule = { min: 3, max: 80, refuseHidden: true };
+export const DESCRIPTION: TextRule = { min: 0, max: 1000 };
+export const AREA_LABEL: TextRule = { min: 2, max: 60 };
+export const MEETING_NOTE: TextRule = { min: 0, max: 200 };
+/** Places for people joining, not counting the host. */
+export const GROUP_SIZE = { min: 1, max: 20 } as const;
+export const CATEGORIES = Constants.public.Enums.activity_category;
+
+const MINUTE = 60_000;
+const HOUR = 60 * MINUTE;
+const DAY = 24 * HOUR;
+/** A start from 15 minutes to 60 days ahead; the database counts the 60 days as 1,440 hours. */
+export const EARLIEST_START = 15 * MINUTE;
+export const LATEST_START = 60 * DAY;
+export const LONGEST = 12 * HOUR;
+
+/**
+ * The time rules' messages: their rule id is `invalid`, whose own message ("Check this") doesn't
+ * say what to change.
+ */
+export const ACTIVITY_MESSAGES = {
+  too_soon: "Start at least 15 minutes from now.",
+  too_far: "Start within the next 60 days.",
+  skipped:
+    "The clocks go forward then, so that time doesn't happen. Choose another time.",
+  not_after_start: "End after the start.",
+  too_long: "End within 12 hours of the start.",
+} as const;
+
+export type ActivityField =
+  | "id"
+  | "title"
+  | "description"
+  | "category"
+  | "timezone"
+  | "starts_at"
+  | "ends_at"
+  | "area_label"
+  | "max_participants"
+  | "meeting_point"
+  | "meeting_note"
+  | "hostel_id";
+
+export interface ActivityProblem {
+  field: ActivityField;
+  rule: FieldRule;
+  message: string;
+}
+
+/** What the form holds. `start` and `end` are local, as a datetime-local input gives them. */
+export interface ActivityInput {
+  id: unknown;
+  title: unknown;
+  description: unknown;
+  category: unknown;
+  timezone: unknown;
+  start: unknown;
+  end: unknown;
+  area_label: unknown;
+  max_participants: unknown;
+  meeting_point: unknown;
+  meeting_note: unknown;
+  hostel_id: unknown;
+}
+
+/** create_activity's arguments. A type, not an interface, so it passes as JSON. */
+export type ActivityDetails = {
+  title: string;
+  description: string | null;
+  category: (typeof CATEGORIES)[number];
+  timezone: string;
+  starts_at: string;
+  ends_at: string;
+  area_label: string;
+  max_participants: number;
+};
+
+export type CreateActivityArgs = {
+  id: string;
+  details: ActivityDetails;
+  meeting_point: Point;
+  meeting_note: string | null;
+  hostel_id: string | null;
+};
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+// IANA writes each part of a name with a capital, as the database's list does; Intl ignores case.
+const ZONE_NAME = /^[A-Z][A-Za-z0-9_+-]*(\/[A-Z][A-Za-z0-9_+-]*)*$/;
+const LOCAL_TIME = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?$/;
+
+/** An IANA time zone, such as Europe/Lisbon, written as the database knows it. */
+export function isTimeZone(zone: unknown): zone is string {
+  if (typeof zone !== "string" || !ZONE_NAME.test(zone)) return false;
+  try {
+    new Intl.DateTimeFormat("en-US", { timeZone: zone });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+// The wall-clock time in a zone at an instant, as milliseconds in a UTC calendar.
+function wallClock(instant: number, timeZone: string): number {
+  const format = new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    hourCycle: "h23",
+    year: "numeric",
+    month: "numeric",
+    day: "numeric",
+    hour: "numeric",
+    minute: "numeric",
+    second: "numeric",
+  });
+  const part = Object.fromEntries(
+    format.formatToParts(instant).map(({ type, value }) => [type, value]),
+  );
+  return Date.UTC(
+    Number(part.year),
+    Number(part.month) - 1,
+    Number(part.day),
+    Number(part.hour),
+    Number(part.minute),
+    Number(part.second),
+  );
+}
+
+function offsetText(offset: number): string {
+  const minutes = Math.round(Math.abs(offset) / MINUTE);
+  const hh = String(Math.floor(minutes / 60)).padStart(2, "0");
+  const mm = String(minutes % 60).padStart(2, "0");
+  return `${offset < 0 ? "-" : "+"}${hh}:${mm}`;
+}
+
+/**
+ * A local date and time in a time zone, as an instant and as ISO 8601 with its UTC offset, such as
+ * 2027-10-31T01:30:00+01:00. `skipped` when the clocks skip that time; with two, the first.
+ */
+export function zonedTime(
+  local: string,
+  timeZone: string,
+): { instant: Date; iso: string } | "skipped" | null {
+  const match = LOCAL_TIME.exec(local);
+  if (!match) return null;
+  const [year, month, day, hour, minute, second] = match
+    .slice(1)
+    .map((field) => Number(field ?? 0));
+  const asUtc = Date.UTC(year, month - 1, day, hour, minute, second);
+  // Date.UTC rolls 30 February over to March, and 12:30:75 to 12:31:15; such a time isn't one.
+  const check = new Date(asUtc);
+  if (
+    [
+      check.getUTCFullYear(),
+      check.getUTCMonth() + 1,
+      check.getUTCDate(),
+      check.getUTCHours(),
+      check.getUTCMinutes(),
+      check.getUTCSeconds(),
+    ].join() !== [year, month, day, hour, minute, second].join()
+  )
+    return null;
+  // The offsets a day either side cover any change of the clocks that night. Each gives a
+  // candidate instant, which counts only if the zone's clock really reads the local time then.
+  const offsets = new Set(
+    [asUtc - DAY, asUtc + DAY].map((at) => wallClock(at, timeZone) - at),
+  );
+  const instants = [...offsets]
+    .map((offset) => asUtc - offset)
+    .filter((instant) => wallClock(instant, timeZone) === asUtc)
+    .sort((a, b) => a - b);
+  if (instants.length === 0) return "skipped";
+  const [first] = instants;
+  const seconds = String(second).padStart(2, "0");
+  return {
+    instant: new Date(first),
+    iso: `${local.slice(0, 16)}:${seconds}${offsetText(asUtc - first)}`,
+  };
+}
+
+function isPoint(raw: unknown): raw is Point {
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw))
+    return false;
+  const { lat, lng } = raw as Record<string, unknown>;
+  return (
+    typeof lat === "number" &&
+    typeof lng === "number" &&
+    lat >= -90 &&
+    lat <= 90 &&
+    lng >= -180 &&
+    lng <= 180
+  );
+}
+
+/**
+ * Checks a new activity against the time given, as create_activity will. Gives its arguments, or
+ * every problem in the order the database checks them.
+ */
+export function checkActivity(
+  input: ActivityInput,
+  now: Date,
+): { value: CreateActivityArgs } | { problems: ActivityProblem[] } {
+  const problems: ActivityProblem[] = [];
+  const refuse = (
+    field: ActivityField,
+    rule: FieldRule,
+    message: string = FIELD_RULE_MESSAGES[rule],
+  ) => problems.push({ field, rule, message });
+  // A text field's value as stored, or "" once refused. Missing is empty; anything not text is
+  // invalid.
+  const text = (field: ActivityField, raw: unknown, rule: TextRule) => {
+    const verdict: TextVerdict =
+      raw === undefined || raw === null
+        ? checkText("", rule)
+        : typeof raw === "string"
+          ? checkText(raw, rule)
+          : { rule: "invalid" };
+    if ("rule" in verdict) {
+      refuse(field, verdict.rule);
+      return "";
+    }
+    return verdict.value;
+  };
+  const missing = (raw: unknown) =>
+    raw === undefined || raw === null || raw === "";
+
+  const id = input.id;
+  if (missing(id)) refuse("id", "required");
+  else if (typeof id !== "string" || !UUID.test(id)) refuse("id", "invalid");
+
+  const title = text("title", input.title, TITLE);
+  const description = text("description", input.description, DESCRIPTION);
+
+  const category = input.category;
+  if (missing(category)) refuse("category", "required");
+  else if (!(CATEGORIES as readonly unknown[]).includes(category))
+    refuse("category", "invalid");
+
+  const zone = input.timezone;
+  if (missing(zone)) refuse("timezone", "required");
+  else if (!isTimeZone(zone)) refuse("timezone", "invalid");
+
+  // The times mean something only in a valid zone, so they're checked only with one.
+  let start: { instant: Date; iso: string } | undefined;
+  let end: { instant: Date; iso: string } | undefined;
+  if (isTimeZone(zone)) {
+    const read = (field: "starts_at" | "ends_at", raw: unknown) => {
+      if (missing(raw)) return void refuse(field, "required");
+      const time = typeof raw === "string" ? zonedTime(raw, zone) : null;
+      if (time === "skipped")
+        return void refuse(field, "invalid", ACTIVITY_MESSAGES.skipped);
+      if (time === null) return void refuse(field, "invalid");
+      return time;
+    };
+    start = read("starts_at", input.start);
+    if (start) {
+      const lead = start.instant.getTime() - now.getTime();
+      if (lead < EARLIEST_START)
+        refuse("starts_at", "invalid", ACTIVITY_MESSAGES.too_soon);
+      else if (lead > LATEST_START)
+        refuse("starts_at", "invalid", ACTIVITY_MESSAGES.too_far);
+    }
+    end = read("ends_at", input.end);
+    if (start && end) {
+      const length = end.instant.getTime() - start.instant.getTime();
+      if (length <= 0)
+        refuse("ends_at", "invalid", ACTIVITY_MESSAGES.not_after_start);
+      else if (length > LONGEST)
+        refuse("ends_at", "invalid", ACTIVITY_MESSAGES.too_long);
+    }
+  }
+
+  const area = text("area_label", input.area_label, AREA_LABEL);
+
+  const size = input.max_participants;
+  if (size === undefined || size === null)
+    refuse("max_participants", "required");
+  else if (
+    typeof size !== "number" ||
+    !Number.isInteger(size) ||
+    size < GROUP_SIZE.min ||
+    size > GROUP_SIZE.max
+  )
+    refuse("max_participants", "invalid");
+
+  const point = input.meeting_point;
+  if (point === undefined || point === null)
+    refuse("meeting_point", "required");
+  else if (!isPoint(point)) refuse("meeting_point", "invalid");
+
+  const note = text("meeting_note", input.meeting_note, MEETING_NOTE);
+
+  // create_activity takes it as a uuid; whether the caller may post for it is the database's check.
+  const hostel = input.hostel_id;
+  if (
+    hostel !== undefined &&
+    hostel !== null &&
+    (typeof hostel !== "string" || !UUID.test(hostel))
+  )
+    refuse("hostel_id", "invalid");
+
+  if (problems.length > 0 || !start || !end) return { problems };
+  return {
+    value: {
+      id: id as string,
+      details: {
+        title,
+        description: description || null,
+        category: category as ActivityDetails["category"],
+        timezone: zone as string,
+        starts_at: start.iso,
+        ends_at: end.iso,
+        area_label: area,
+        max_participants: size as number,
+      },
+      meeting_point: point as Point,
+      meeting_note: note || null,
+      hostel_id: (hostel as string | null | undefined) ?? null,
+    },
+  };
+}

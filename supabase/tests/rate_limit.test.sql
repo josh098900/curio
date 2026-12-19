@@ -206,45 +206,12 @@ select throws_ok(
   'DB-RATE-05 an action that isn''t one of the six is refused'
 );
 
--- DB-RATE-04: two calls at once for the last token. A pgTAP test runs in one session, so two
--- more connections race through dblink, which commits for real; they clean up after themselves,
--- and use nova's export bucket, which no other test uses. They connect to the address this
--- session arrived on, since the local stack trusts localhost without a password, which dblink
--- refuses. The password is the local stack's well-known default.
+-- DB-RATE-04: two calls at once for the last token, through the two connections of
+-- tests.connect_racers(), which commit for real; they clean up after themselves, and use nova's
+-- export bucket, which no other test uses.
 create extension if not exists dblink with schema extensions;
 
-create function pg_temp.connection() returns text
-  language sql
-  as $$
-    select format('host=%s port=%s dbname=postgres user=postgres password=postgres',
-                  host(inet_server_addr()), inet_server_port())
-  $$;
-
-select extensions.dblink_connect('first', pg_temp.connection());
-select extensions.dblink_connect('second', pg_temp.connection());
-select extensions.dblink_exec('first', 'set statement_timeout = ''10s''');
-select extensions.dblink_exec('second', 'set statement_timeout = ''10s''');
-
-create temporary table racers as
-select
-  (select pid from extensions.dblink('first', 'select pg_backend_pid()') as r (pid integer)) as first_pid,
-  (select pid from extensions.dblink('second', 'select pg_backend_pid()') as r (pid integer)) as second_pid;
-
--- Waits until the second connection is blocked by the first, so the calls really overlap. This
--- waits for a lock, not for time to pass, and gives up after about five seconds.
-create function pg_temp.second_waits_for_first() returns boolean
-  language plpgsql
-as $$
-begin
-  for attempt in 1..500 loop
-    if exists (select 1 from racers where pg_blocking_pids(second_pid) @> array[first_pid]) then
-      return true;
-    end if;
-    perform pg_sleep(0.01);
-  end loop;
-  return false;
-end;
-$$;
+select tests.connect_racers();
 
 -- Gives nova's export bucket one token left, committed, so both connections see it.
 create function pg_temp.one_token_left() returns text
@@ -275,7 +242,7 @@ select lives_ok(
   'DB-RATE-04 the first call takes the last token, and holds the bucket until it commits'
 );
 select pg_temp.second_tries();
-select ok(pg_temp.second_waits_for_first(), 'DB-RATE-04 the second call waits for the first');
+select ok(tests.second_waits_for_first(), 'DB-RATE-04 the second call waits for the first');
 select extensions.dblink_exec('first', 'commit');
 select throws_ok(
   $$ select * from extensions.dblink_get_result('second') as r (result text) $$,
@@ -295,7 +262,7 @@ select * from extensions.dblink('first', format(
   'select tokens from private.rate_limit_buckets where user_id = %L and action = ''export'' for update',
   tests.id('nova'))) as r (tokens integer);
 select pg_temp.second_tries();
-select ok(pg_temp.second_waits_for_first(), 'DB-RATE-04 a second call waits while the first has read the bucket');
+select ok(tests.second_waits_for_first(), 'DB-RATE-04 a second call waits while the first has read the bucket');
 select extensions.dblink_exec('first', format(
   'update private.rate_limit_buckets set tokens = 0 where user_id = %L and action = ''export''', tests.id('nova')));
 select extensions.dblink_exec('first', 'commit');
