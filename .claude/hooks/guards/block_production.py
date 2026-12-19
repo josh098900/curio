@@ -20,7 +20,8 @@ continuations (read both joined and not, as a comment can end in a backslash),
 given to `bash -c` or `eval`, command substitutions, and heredocs that feed a
 shell. A line that won't parse is split on its operators instead, so nothing on
 it goes unread. A script file can't be seen into, so a remote command never goes
-in one (.claude/rules/backend/database.md). If the hook itself fails, it blocks.
+in one (.claude/rules/backend/database.md), except CI's deploy script, which needs
+a token only GitHub's deploy environments hold. If the hook itself fails, it blocks.
 
 Exit code 2 blocks the tool call; the message on stderr goes back to Claude.
 """

@@ -38,6 +38,9 @@ jobs:
       URL: ${{ vars[matrix.url] }}
       KEY: ${{ vars[matrix.key] }}
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Ask the database
         run: |
           if [ -z "$URL" ] || [ -z "$KEY" ]; then
@@ -51,23 +54,9 @@ jobs:
             exit 1
           fi
           echo "$PROJECT's database answered."
-      # Only public is exposed (OWASP A02). Asked for the private schema, PostgREST refuses
-      # with PGRST106 and lists the schemas it does expose, which must be public alone.
       - name: Only public is exposed
         if: ${{ !cancelled() }}
-        run: |
-          status=$(curl -sS --max-time 20 -o body -w '%{http_code}' -X POST "$URL/rest/v1/rpc/health" \
-            -H "apikey: $KEY" -H "Content-Type: application/json" -H "Content-Profile: private" -d '{}')
-          exposed=$(jq -r 'select(.code == "PGRST106") | .hint' body 2> /dev/null || true)
-          if [ "$exposed" = "Only the following schemas are exposed: public" ]; then
-            echo "$PROJECT exposes public only."
-          elif [ -n "$exposed" ]; then
-            echo "::error::$PROJECT's Data API exposes more than public: ${exposed#Only the following schemas are exposed: }."
-            exit 1
-          else
-            echo "::error::$PROJECT's exposed-schema check didn't get the expected refusal (HTTP $status)."
-            exit 1
-          fi
+        run: bash .github/scripts/exposed-schemas.sh
       # An anonymous user would get the authenticated role (T03). This reads the
       # setting rather than trying a sign-up, so it can't create a user if the setting changed.
       - name: Anonymous sign-up is off

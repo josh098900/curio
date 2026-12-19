@@ -24,7 +24,7 @@ regex = '''\bsb_secret_[A-Za-z0-9_-]{20,}'''
 [[rules]]
 id = "supabase-access-token"
 description = "A Supabase personal access token"
-regex = '''\bsbp_[a-f0-9]{40}\b'''
+regex = '''\bsbp_[A-Za-z0-9_]{36,}\b'''
 
 [[rules]]
 id = "resend-api-key"
