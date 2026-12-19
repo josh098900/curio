@@ -7,19 +7,34 @@
   font-weight: var(--weight-semibold);
 }
 
+/* Inputs keep the device's typeface, inside a square pixel border. */
 .control {
   min-height: var(--control-height);
   width: 100%;
   padding: var(--space-12);
-  border: 1px solid var(--input);
-  border-radius: var(--radius-input);
-  background: var(--surface);
+  border: 3px solid var(--input);
+  border-radius: 0;
+  background: var(--field);
   color: var(--text);
   font: inherit;
 }
 
 .control[aria-invalid="true"] {
-  border: 2px solid var(--err);
+  border-color: var(--err);
+}
+
+/* The select's arrow, drawn in its text colour. */
+select.control {
+  appearance: none;
+  padding-inline-end: var(--space-48);
+  background-image:
+    linear-gradient(45deg, transparent 50%, currentColor 50%),
+    linear-gradient(135deg, currentColor 50%, transparent 50%);
+  background-position:
+    calc(100% - 26px) 50%,
+    calc(100% - 20px) 50%;
+  background-size: 6px 6px;
+  background-repeat: no-repeat;
 }
 
 .long {
@@ -40,7 +55,7 @@
   color: var(--err);
   font-size: var(--text-14);
   line-height: var(--leading-14);
-  font-weight: var(--weight-medium);
+  font-weight: var(--weight-semibold);
 }
 
 .error svg {
@@ -57,11 +72,44 @@
   min-height: 44px;
 }
 
-.check input {
-  width: 24px;
-  height: 24px;
+/* A square box; ticked, it fills with the flame and shows the pixel tick laid over it. */
+.box {
+  position: relative;
+  display: grid;
+  flex: none;
+}
+
+.box input {
+  width: 28px;
+  height: 28px;
   margin: 0;
-  accent-color: var(--accent);
+  border: 3px solid var(--input);
+  background: var(--field);
+  appearance: none;
+  cursor: pointer;
+}
+
+.box input:checked {
+  border-color: var(--edge);
+  background: var(--accent);
+}
+
+.box input[aria-invalid="true"] {
+  border-color: var(--err);
+}
+
+.box svg {
+  position: absolute;
+  inset: 6px;
+  width: 16px;
+  height: 16px;
+  color: var(--on-accent);
+  pointer-events: none;
+  visibility: hidden;
+}
+
+.box input:checked + svg {
+  visibility: visible;
 }
 
 .optional {

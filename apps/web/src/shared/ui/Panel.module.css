@@ -1,0 +1,29 @@
+/* A raised panel: the surface inside a pixel edge, lit along its top, with a hard shadow. At night
+   it's a plank of wood, screwed at its top corners. Other modules compose it. */
+.panel {
+  position: relative;
+  border: var(--edge-width) solid var(--edge);
+  background: var(--surface);
+  box-shadow:
+    inset 0 var(--edge-width) 0 var(--lit),
+    var(--shadow-hard);
+}
+
+.panel::before,
+.panel::after {
+  position: absolute;
+  top: var(--space-8);
+  width: 6px;
+  height: 6px;
+  background: var(--screw);
+  content: "";
+  pointer-events: none;
+}
+
+.panel::before {
+  left: var(--space-8);
+}
+
+.panel::after {
+  right: var(--space-8);
+}

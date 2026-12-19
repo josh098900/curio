@@ -1,46 +1,115 @@
+/* Without the shell, the page cancels the plain frame's padding, so the bar and the ground reach
+   the screen's edges. */
 .page {
   display: grid;
   grid-template-rows: auto 1fr auto;
-  min-height: calc(100dvh - 2 * var(--space-16));
-}
-
-/* In the shell, the page sits above the tab bar on phones and below the top bar on desktop. */
-:global([data-shell]) .page {
-  min-height: calc(100dvh - var(--tab-bar-height) - 2 * var(--space-16));
+  min-height: 100dvh;
+  margin: calc(-1 * var(--space-16));
 }
 
 @media (min-width: 900px) {
   .page {
-    min-height: calc(100dvh - 2 * var(--space-32));
-  }
-
-  :global([data-shell]) .page {
-    min-height: calc(
-      100dvh - var(--desktop-top-bar-height) - 2 * var(--space-32)
-    );
-  }
-
-  :global([data-shell]) .header {
-    display: none;
+    margin: calc(-1 * var(--space-32));
   }
 }
 
+/* In the shell, the page sits between the bars, and the shell's own bar shows the wordmark. */
+:global([data-shell]) .page {
+  min-height: calc(
+    100dvh - var(--top-bar-height) - var(--tab-bar-height) - 2 * var(--space-16)
+  );
+  margin: 0;
+}
+
+:global([data-shell]) .header {
+  display: none;
+}
+
+@media (min-width: 900px) {
+  :global([data-shell]) .page {
+    min-height: calc(100dvh - var(--top-bar-height) - 2 * var(--space-32));
+  }
+}
+
+/* The middle row, even where the header is hidden. */
 .body {
+  grid-row: 2;
   display: grid;
-  align-content: center;
-  padding: var(--space-32) 0;
+  place-items: center;
+  padding: var(--space-32) var(--space-16);
+}
+
+:global([data-shell]) .body {
+  padding-inline: 0;
+}
+
+.panel {
+  composes: panel from "../ui/Panel.module.css";
+  width: 100%;
+  max-width: 440px;
+  padding: var(--space-24) var(--space-20);
 }
 
 .footer {
+  grid-row: 3;
+  display: grid;
+}
+
+/* Pines at either end, the tent and the fire in the middle, standing on the ground. */
+.camp {
   display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  padding: 0 var(--space-16);
+}
+
+.camp > span {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-20);
+}
+
+.camp > span:first-child,
+.camp > span:last-child {
+  gap: var(--space-2);
+}
+
+.pine {
+  width: 27px;
+  height: 33px;
+}
+
+.tent {
+  width: 39px;
+  height: 24px;
+}
+
+.fire {
+  width: 36px;
+  height: 33px;
+}
+
+.ground {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   justify-content: center;
-  gap: var(--space-16);
+  gap: 0 var(--space-32);
+  min-height: 56px;
+  padding: var(--space-4) var(--space-16);
+  background: var(--ground);
+  color: var(--on-ground);
   font-size: var(--text-14);
   line-height: var(--leading-14);
 }
 
-.footer a {
+.ground a {
   display: inline-flex;
   align-items: center;
-  min-height: 24px;
+  min-height: 44px;
+  color: inherit;
+}
+
+.ground :focus-visible {
+  outline-color: var(--bar-focus);
 }

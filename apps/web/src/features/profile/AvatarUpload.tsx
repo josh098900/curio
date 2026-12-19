@@ -61,13 +61,13 @@ export function AvatarUpload({
         {choice.kind === "new" ? (
           // A blob: address the browser made, which next/image can't load.
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={choice.preview} alt="" className={styles.circle} />
+          <img src={choice.preview} alt="" className={styles.square} />
         ) : showing ? (
           <Avatar photo={current} name={name} size="large" />
         ) : (
           <span
             aria-hidden="true"
-            className={`${styles.circle} ${styles.empty} ${shown ? styles.refused : ""}`}
+            className={`${styles.square} ${styles.empty} ${shown ? styles.refused : ""}`}
           >
             <IconCamera />
           </span>

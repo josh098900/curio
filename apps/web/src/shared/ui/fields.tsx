@@ -1,6 +1,7 @@
 import { IconAlertCircle } from "@tabler/icons-react";
 import { useId, type ComponentProps, type ReactNode } from "react";
 import styles from "./fields.module.css";
+import { PixelIcon } from "./pixel";
 
 type Described = {
   /** Words, or words with markup such as <Optional /> or a link. */
@@ -129,7 +130,10 @@ export function Checkbox({
   return (
     <div className={styles.field}>
       <label htmlFor={id} className={styles.check}>
-        <input {...input} {...control} type="checkbox" />
+        <span className={styles.box}>
+          <input {...input} {...control} type="checkbox" />
+          <PixelIcon name="tick" />
+        </span>
         {label}
       </label>
       {messages}

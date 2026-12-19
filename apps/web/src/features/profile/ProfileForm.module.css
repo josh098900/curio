@@ -30,18 +30,17 @@
   list-style: none;
 }
 
+/* A language chosen, which a press removes. */
 .chip {
   display: inline-flex;
   align-items: center;
   gap: var(--space-6);
-  min-height: var(--chip-height);
-  padding: 0 var(--space-12);
-  border: 0;
-  border-radius: var(--radius-pill);
+  min-height: 32px;
+  padding: 0 var(--space-8) 0 var(--space-12);
+  border: 2px solid var(--on-tint);
   background: var(--tint);
   color: var(--on-tint);
-  font: inherit;
-  font-weight: var(--weight-medium);
+  font: var(--weight-medium) var(--text-14) / 1 var(--font-label);
   cursor: pointer;
 }
 
@@ -51,20 +50,15 @@
 }
 
 .add {
-  min-height: var(--chip-height);
-  padding: 0 var(--space-12);
-  border: 1px solid var(--div);
-  border-radius: var(--radius-pill);
-  background: var(--surface);
-  color: var(--text);
-  font: inherit;
+  composes: control from "../../shared/ui/fields.module.css";
+  width: auto;
 }
 
 .note {
   display: flex;
   gap: var(--space-8);
   padding: var(--space-12) var(--space-16);
-  border-radius: var(--radius-control);
+  border: 2px dashed var(--on-tint);
   background: var(--tint);
   color: var(--text);
 }

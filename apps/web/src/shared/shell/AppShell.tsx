@@ -4,8 +4,8 @@ import { BottomNav, TopNav } from "./Nav";
 import { OfflineNotice } from "./online";
 
 /**
- * The frame around every page someone signed in sees: the top bar on desktop, the tab bar on
- * phones, and the offline notice.
+ * The frame around every page someone signed in sees: the top bar (the wordmark alone on phones),
+ * the tab bar on phones, and the offline notice.
  */
 export function AppShell({
   children,

@@ -75,11 +75,11 @@ for (const width of [360, 1440]) {
   });
 }
 
-// Both themes follow the device's setting (FR-ACC-08): white by day, black by night. Sign-in shows
-// it; the landing page is its campfire at night in either.
+// Both themes follow the device's setting (FR-ACC-08): dusk's apricot by day, the campfire's ink
+// by night. Sign-in shows it; the landing page is its campfire at night in either.
 for (const [colorScheme, background] of [
-  ["light", "rgb(255, 255, 255)"],
-  ["dark", "rgb(0, 0, 0)"],
+  ["light", "rgb(253, 232, 220)"],
+  ["dark", "rgb(18, 12, 18)"],
 ] as const) {
   test(`the ${colorScheme} device setting gives the ${colorScheme === "light" ? "day" : "night"} theme`, async ({
     page,

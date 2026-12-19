@@ -3,8 +3,7 @@
   gap: var(--space-12);
   align-items: flex-start;
   padding: var(--space-12) var(--space-16);
-  border: 1px solid;
-  border-radius: var(--radius-control);
+  border: 3px solid;
   background: var(--surface);
   color: var(--text);
   font-size: var(--text-14);
@@ -22,7 +21,7 @@
 }
 
 .info {
-  border-color: transparent;
+  border-color: var(--on-tint);
   background: var(--tint);
 }
 

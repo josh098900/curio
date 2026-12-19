@@ -7,12 +7,13 @@
   text-align: center;
 }
 
+/* The icon in a square pixel frame. */
 .icon {
   display: grid;
   place-items: center;
   width: 72px;
   height: 72px;
-  border-radius: var(--radius-pill);
+  border: 3px solid;
 }
 
 .icon svg {
@@ -26,21 +27,15 @@
 }
 
 .error {
-  border: 2px solid var(--err);
+  background: var(--surface);
   color: var(--err);
 }
 
 .title {
-  font-size: var(--text-28);
-  line-height: var(--leading-28);
+  font-size: var(--display-40);
 }
 
 .text {
   color: var(--text2);
   margin-bottom: var(--space-12);
-}
-
-/* S53, S54 and S56 use the large button. */
-.message > :is(a, button) {
-  min-height: var(--control-height-lg);
 }

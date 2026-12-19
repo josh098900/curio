@@ -9,23 +9,24 @@
   align-items: center;
 }
 
-.circle {
+.square {
   width: 96px;
   height: 96px;
   flex: none;
-  border-radius: var(--radius-pill);
+  border: 3px solid var(--input);
   object-fit: cover;
 }
 
 .empty {
   display: grid;
   place-items: center;
-  border: 2px dashed var(--div);
+  border-style: dashed;
+  background: var(--field);
   color: var(--text2);
 }
 
 .refused {
-  border: 2px solid var(--err);
+  border: 3px solid var(--err);
   color: var(--err);
 }
 
@@ -39,15 +40,15 @@
   composes: label from "../../shared/ui/fields.module.css";
 }
 
+/* The file input's label, drawn as a small secondary button. */
 .choose {
   display: inline-flex;
   align-items: center;
   min-height: var(--control-height-sm);
-  padding: 0 var(--space-16);
-  border-radius: var(--radius-pill);
+  padding: 0 var(--space-12);
+  border: 3px solid var(--text);
   background: var(--well);
-  font-size: var(--text-14);
-  font-weight: var(--weight-semibold);
+  font: var(--weight-semibold) var(--text-16) / 1 var(--font-label);
   cursor: pointer;
 }
 

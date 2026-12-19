@@ -1,14 +1,14 @@
+/* Square pixel buttons, labelled in Pixelify Sans. */
 .button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: var(--space-8);
   min-height: var(--control-height);
-  padding: 0 var(--space-24);
-  border: 1px solid transparent;
-  border-radius: var(--radius-pill);
-  font: inherit;
-  font-weight: var(--weight-semibold);
+  padding: 0 var(--space-20);
+  border: 3px solid var(--edge);
+  font: var(--weight-semibold) var(--text-18) / 1.1 var(--font-label);
+  text-align: center;
   text-decoration: none;
   cursor: pointer;
 }
@@ -24,33 +24,44 @@
   opacity: 0.6;
 }
 
+/* The flame, lit top left and shaded bottom right, as on the landing page. */
 .primary {
   background: var(--accent);
+  box-shadow:
+    inset -3px -3px 0 var(--accent-dark),
+    inset 3px 3px 0 var(--accent-light);
   color: var(--on-accent);
 }
 
 .primary:hover:not(:disabled) {
-  opacity: 0.86;
+  background: var(--accent-light);
 }
 
 .secondary {
+  border-color: var(--text);
   background: var(--well);
   color: var(--text);
 }
 
+.secondary:hover:not(:disabled) {
+  background: var(--surface);
+}
+
 .destructive {
-  background: transparent;
   border-color: var(--err);
+  background: transparent;
   color: var(--err);
 }
 
 .text {
   min-height: 44px;
   padding: 0 var(--space-8);
+  border-color: transparent;
   background: transparent;
   color: var(--text);
+  font-size: var(--text-16);
   text-decoration: underline;
-  text-underline-offset: 3px;
+  text-underline-offset: 4px;
 }
 
 .wide {

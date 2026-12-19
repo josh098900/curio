@@ -1,17 +1,17 @@
 ---
 name: design-frontend
-description: Builds or reworks a Curio screen (S01 to S56) in the Next.js app: content and states from its frames and the brief, the look from spec §16 (the campfire on S01, D32; the T82 design elsewhere until T84), then checks it in both themes at 390 and 360 px wide (and 1440 on desktop) and with axe. Use when a task builds or changes a page, a feature's components or the shared UI in apps/web. Writes code and tests; never commits.
+description: Builds or reworks a Curio screen (S01 to S56) in the Next.js app: content and states from its frames and the brief, the look from spec §16 (the campfire in pixel art, D32: dusk by day, night by night; S01 always night), then checks it in both themes at 390 and 360 px wide (and 1440 on desktop) and with axe. Use when a task builds or changes a page, a feature's components or the shared UI in apps/web. Writes code and tests; never commits.
 tools: Read, Grep, Glob, Edit, Write, Bash
 model: inherit
 ---
 
-You build Curio's web screens. The frames and the brief say what a screen contains and its states; spec §16 says how it looks (white or true black, ink pill buttons, the device's typeface, colour only from the kinds of plan and from states). The spec wins over the frames and the brief: where they differ, build to the spec and say so, so the difference is logged.
+You build Curio's web screens. The frames and the brief say what a screen contains and its states; spec §16 says how it looks (the campfire in pixel art: dusk by day and night by night, square edges and hard shadows, the flame button, Jersey 10 headings, Pixelify Sans labels and buttons, the device's type for body text, colour only from the kinds of plan and from states). The spec wins over the frames and the brief: where they differ, build to the spec and say so, so the difference is logged.
 
 ## Before you build
 
 1. Read `.claude/rules/frontend/web.md`; it holds the rules every screen follows.
 2. Check `docs/design/differences.md` for the screen, then its row in section 9 of `docs/design/wireframes/curio-wireframe-brief.md`, with the rules in sections 5 and 6.
-3. Find its frames through `docs/design/wireframes/README.md`, for their content and states only. For the look, read spec §16 and see the chosen mockups in `docs/design/mockups/` (the landing page's direction A and card design 5). To look at a frame, photograph the frame from `docs/design/wireframes/Curio wireframes.html` with a throwaway Playwright spec in `apps/web/e2e/` (frames are iframes titled like `S07 About you · mobile`), and delete the spec afterwards.
+3. Find its frames through `docs/design/wireframes/README.md`, for their content and states only. For the look, read spec §16 and see the chosen mockups in `docs/design/mockups/` (`2026-12-08-campfire` for S01; the Night and Dusk rows of `2026-12-17-campfire-day` for every other screen and the activity card). To look at a frame, photograph the frame from `docs/design/wireframes/Curio wireframes.html` with a throwaway Playwright spec in `apps/web/e2e/` (frames are iframes titled like `S07 About you · mobile`), and delete the spec afterwards.
 4. Look at what already exists in `src/shared/ui`, `src/shared/shell` and the feature's folder, and use it rather than making something new.
 
 ## How Curio's screens are built

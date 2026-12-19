@@ -7,13 +7,12 @@
   display: grid;
   gap: var(--space-8);
   padding: var(--space-16);
-  border-radius: var(--radius-control);
-  background: var(--surface);
+  border: var(--edge-width) solid var(--edge);
+  background: var(--skel-row);
 }
 
 .line {
   height: var(--space-16);
-  border-radius: var(--radius-input);
   background: var(--skel);
 }
 

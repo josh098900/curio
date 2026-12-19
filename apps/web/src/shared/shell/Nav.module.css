@@ -1,5 +1,6 @@
-/* Phones use the bottom tab bar, desktop the top bar; only one is ever shown. */
-.top {
+/* Phones use the bottom tab bar, desktop the top bar's destinations; only one is ever shown. */
+.desktop,
+.bell {
   display: none;
 }
 
@@ -8,22 +9,17 @@
   inset-inline: 0;
   bottom: 0;
   z-index: 10;
-  background: var(--bg);
-  border-top: 1px solid var(--div);
+  border-top: 3px solid var(--tab-bar-edge);
+  background: var(--tab-bar);
 }
 
 @media (min-width: 900px) {
-  .top {
-    position: sticky;
-    top: 0;
-    z-index: 10;
-    display: flex;
-    gap: var(--space-32);
-    align-items: center;
-    height: var(--desktop-top-bar-height);
-    padding: 0 var(--space-32);
-    background: var(--bg);
-    border-bottom: 1px solid var(--div);
+  .desktop {
+    display: block;
+  }
+
+  .bell {
+    display: grid;
   }
 
   .bottom {
@@ -55,56 +51,72 @@
   display: flex;
   align-items: center;
   gap: var(--space-8);
-  color: var(--text2);
-  font-weight: var(--weight-medium);
+  font: var(--weight-medium) var(--text-16) / 1 var(--font-label);
   text-decoration: none;
 }
 
-.icon {
-  width: 22px;
-  height: 22px;
-  flex: none;
+.link[aria-current="page"] {
+  font-weight: var(--weight-bold);
 }
 
+.mark {
+  display: grid;
+  place-items: center;
+}
+
+/* Desktop: the destinations on the bar, the current one boxed in the bar's text colour. */
 .topList .link {
   min-height: 44px;
-  padding: 0 var(--space-16);
-  border-radius: var(--radius-pill);
+  padding: 0 var(--space-12);
+  border: 2px solid transparent;
+  color: var(--on-bar);
 }
 
+.topList .link[aria-current="page"] {
+  border-color: var(--on-bar);
+}
+
+/* Phones: an icon over its word, the current tab's icon in a quiet box outlined in the text
+   colour, and its word heavier, named "current page" to screen readers. */
 .bottomList .link {
   flex-direction: column;
   justify-content: center;
   gap: var(--space-4);
   height: 100%;
-  font-size: var(--text-12);
-  line-height: var(--leading-12);
+  color: var(--text2);
+  font-size: var(--text-14);
+  line-height: var(--leading-14);
 }
 
-/* The current tab: a quiet pill and heavier text, named "current page" to screen readers. */
-.link[aria-current="page"] {
+/* Inside the tab, so the screen's edge never cuts the ring off. */
+.bottomList .link:focus-visible {
+  outline-offset: -6px;
+}
+
+.bottomList .mark {
+  width: 52px;
+  height: 30px;
+  border: 2px solid transparent;
+}
+
+.bottomList .link[aria-current="page"] {
   color: var(--text);
-  font-weight: var(--weight-semibold);
 }
 
-.topList .link[aria-current="page"] {
-  background: var(--well);
-}
-
-/* S00's 56 by 30 pill behind the current tab's icon. */
-.bottomList .link[aria-current="page"] .icon {
-  box-sizing: content-box;
-  padding: var(--space-4) 17px;
-  border-radius: var(--radius-pill);
+.bottomList .link[aria-current="page"] .mark {
+  border-color: var(--text);
   background: var(--well);
 }
 
 .bell {
-  display: grid;
   place-items: center;
   width: var(--icon-button);
   height: var(--icon-button);
   margin-left: auto;
-  border-radius: var(--radius-pill);
-  color: var(--text);
+  color: var(--on-bar);
+}
+
+.bell svg {
+  width: 22px;
+  height: 22px;
 }

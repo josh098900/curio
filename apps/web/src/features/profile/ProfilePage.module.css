@@ -1,4 +1,5 @@
-/* The page fills the screen inside the plain page's padding, so the form's button reaches the foot. */
+/* The page fills the screen inside the plain page's padding, and its panel the rest of it, so the
+   form's button reaches the foot. */
 .page {
   display: flex;
   flex-direction: column;
@@ -27,16 +28,16 @@
   width: var(--icon-button);
   height: var(--icon-button);
   margin-left: calc(-1 * var(--space-8));
-  border-radius: var(--radius-control);
-  color: var(--accent);
+  color: var(--text);
 }
 
 .step {
   margin-left: auto;
   color: var(--text2);
-  font-size: var(--text-14);
+  font: var(--weight-medium) var(--text-16) / 1 var(--font-label);
 }
 
+/* The steps as pixel blocks: done ones in the flame. Decorative; "1 of 2" says it in words. */
 .progress {
   display: flex;
   gap: var(--space-6);
@@ -44,23 +45,31 @@
 
 .progress span {
   flex: 1;
-  height: 4px;
-  border-radius: var(--radius-pill);
-  background: var(--div);
+  height: 10px;
+  border: 2px solid var(--edge);
+  background: var(--well);
 }
 
 .progress .done {
   background: var(--accent);
 }
 
+.panel {
+  composes: panel from "../../shared/ui/Panel.module.css";
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-16);
+  margin-bottom: var(--space-4);
+  padding: var(--space-24) var(--space-20);
+}
+
 .title {
-  font-size: var(--text-36);
-  line-height: var(--leading-36);
-  letter-spacing: var(--tracking-display);
+  font-size: var(--display-56);
 }
 
 .subtitle {
-  margin-top: calc(-1 * var(--space-8));
+  margin-top: calc(-1 * var(--space-4));
   color: var(--text2);
 }
 
@@ -80,8 +89,14 @@
   padding: 0;
   border: 0;
   background: none;
-  color: var(--accent);
-  font: inherit;
+  color: var(--text);
+  font: var(--weight-semibold) var(--text-16) / 1 var(--font-label);
   text-decoration: underline;
+  text-underline-offset: 4px;
   cursor: pointer;
+}
+
+.signOut svg {
+  width: 18px;
+  height: 18px;
 }

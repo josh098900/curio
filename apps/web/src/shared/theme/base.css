@@ -15,7 +15,7 @@ html {
 
 @media (min-width: 900px) {
   html {
-    scroll-padding-top: calc(var(--desktop-top-bar-height) + var(--space-16));
+    scroll-padding-top: calc(var(--top-bar-height) + var(--space-16));
     scroll-padding-bottom: var(--space-16);
   }
 }
@@ -31,12 +31,14 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/* Jersey 10 has one weight, so headings never get a synthesised bold. */
 h1,
 h2,
 h3 {
   font-family: var(--font-display);
-  font-weight: var(--weight-bold);
-  letter-spacing: var(--tracking-title);
+  font-weight: 400;
+  line-height: var(--leading-display);
+  letter-spacing: 0;
   text-wrap: balance;
 }
 
@@ -92,10 +94,10 @@ a {
   left: var(--space-8);
   z-index: 30;
   padding: var(--space-12) var(--space-20);
-  border-radius: var(--radius-pill);
+  border: 3px solid var(--edge);
   background: var(--accent);
   color: var(--on-accent);
-  font-weight: var(--weight-semibold);
+  font: var(--weight-semibold) var(--text-18) / 1 var(--font-label);
   transform: translateY(-200%);
 }
 

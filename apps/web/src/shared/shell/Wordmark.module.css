@@ -1,12 +1,14 @@
 .wordmark {
   display: inline-flex;
   align-items: center;
+  gap: var(--space-8);
   min-height: 44px;
-  color: var(--text);
-  font-family: var(--font-display);
-  font-size: 25px;
-  line-height: 1;
-  font-weight: 800;
-  letter-spacing: -0.05em;
+  color: inherit;
+  font: 400 38px / 1 var(--font-display);
   text-decoration: none;
+}
+
+.fire {
+  width: 24px;
+  height: 22px;
 }

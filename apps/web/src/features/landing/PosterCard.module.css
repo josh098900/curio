@@ -1,13 +1,19 @@
-/* The time and title scale with the card's own width, so they fill it at any size. */
+/* The night card: the kind's colour inside a pixel edge, bevelled light and dark, with a hard
+   shadow. The time and title scale with the card's own width, so they fill it at any size. */
 .card {
   container-type: inline-size;
   display: flex;
   flex-direction: column;
-  gap: var(--space-8);
-  padding: var(--space-24);
-  border-radius: var(--radius-card);
+  gap: var(--space-6);
+  padding: var(--space-16) var(--space-16) var(--space-20);
+  border: 3px solid var(--camp-wood-edge);
   background: var(--fld);
+  box-shadow:
+    inset 3px 3px 0 var(--hi),
+    inset -3px -3px 0 var(--lo),
+    6px 6px 0 var(--shadow);
   color: var(--on);
+  font-family: var(--font-sans);
 }
 
 .top {
@@ -22,32 +28,25 @@
 }
 
 .time {
-  margin: var(--space-20) 0 var(--space-24);
-  font-family: var(--font-display);
-  font-size: 33cqi;
-  line-height: 0.82;
-  font-weight: 800;
-  letter-spacing: -0.07em;
+  margin-top: var(--space-8);
+  font: 400 clamp(54px, 33cqi, 140px) / 0.75 var(--font-display);
   font-variant-numeric: tabular-nums;
 }
 
 .half {
-  margin-left: 0.25em;
-  font-size: 0.24em;
-  letter-spacing: -0.02em;
+  margin-left: 0.08em;
+  font-size: 0.36em;
 }
 
 .title {
   margin-bottom: var(--space-4);
-  font-family: var(--font-display);
-  font-size: clamp(34px, 12cqi, 48px);
-  line-height: 0.95;
-  font-weight: 800;
-  letter-spacing: -0.05em;
+  font: 400 clamp(29px, 11cqi, 46px) / 0.9 var(--font-display);
   text-wrap: balance;
 }
 
 .counts {
+  font-size: var(--text-14);
+  line-height: var(--leading-14);
   font-variant-numeric: tabular-nums;
 }
 
@@ -56,7 +55,12 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-8) var(--space-12);
+  gap: var(--space-6) var(--space-8);
+}
+
+.host {
+  font-size: var(--text-14);
+  line-height: var(--leading-14);
 }
 
 .bands {
@@ -67,44 +71,39 @@
 
 /* Outlined rather than filled, so the text keeps the field's full contrast. */
 .outline {
-  padding: 1px var(--space-8);
-  border: 1px solid currentColor;
-  border-radius: var(--radius-pill);
-  font-size: 13px;
-  line-height: 18px;
-  font-weight: var(--weight-semibold);
+  padding: 1px var(--space-6);
+  border: 2px solid currentColor;
+  font: var(--weight-medium) 13px / 16px var(--font-pixelify);
   white-space: nowrap;
 }
 
+/* The host's initial on a square, with the verified tick at its corner. */
 .avatar {
   position: relative;
   display: grid;
   place-items: center;
-  width: 34px;
-  height: 34px;
-  border-radius: var(--radius-pill);
+  width: 24px;
+  height: 24px;
+  margin-right: var(--space-4);
   background: var(--on);
   color: var(--fld);
-  font-size: var(--text-14);
-  font-weight: var(--weight-bold);
+  font: 400 20px / 1 var(--font-display);
 }
 
 .tick {
   position: absolute;
-  right: -4px;
-  bottom: -4px;
+  right: -6px;
+  bottom: -6px;
   display: grid;
   place-items: center;
-  width: 16px;
-  height: 16px;
+  width: 13px;
+  height: 13px;
   border: 2px solid var(--fld);
-  border-radius: var(--radius-pill);
   background: var(--on);
   color: var(--fld);
 }
 
 .tick svg {
-  width: 9px;
-  height: 9px;
-  stroke-width: 3.5;
+  width: 7px;
+  height: 7px;
 }

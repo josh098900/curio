@@ -8,25 +8,26 @@
 .page {
   --focus: var(--camp-gold);
   --shadow: color-mix(in srgb, var(--camp-wood-edge) 70%, transparent);
+  /* The shared pieces S01 shows, the deleted-account banner and a plan's Close button (its hover
+     included), take the night theme's colours whatever the device's theme. */
+  --text: var(--camp-text);
+  --well: var(--camp-wood-deep);
+  --surface: var(--camp-wood);
+  --tint: var(--camp-tint);
+  --on-tint: var(--camp-mint);
   position: relative;
   margin: calc(-1 * var(--space-16));
   overflow-x: clip;
   color-scheme: dark;
   background: var(--camp-ink);
   color: var(--camp-text);
-  font-family: var(--font-camp-body), var(--font-sans);
+  font-family: var(--font-pixelify), var(--font-sans);
 }
 
 @media (min-width: 900px) {
   .page {
     margin: calc(-1 * var(--space-32));
   }
-}
-
-.page :is(h1, h2, h3) {
-  font-family: var(--font-camp-display), var(--font-display);
-  font-weight: 400;
-  letter-spacing: 0;
 }
 
 .page a {
@@ -50,7 +51,7 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-8);
-  font: 400 40px / 1 var(--font-camp-display);
+  font: 400 40px / 1 var(--font-jersey);
   text-decoration: none;
 }
 
@@ -75,7 +76,7 @@
   min-height: var(--icon-button);
   padding: var(--space-8) 14px;
   border: 3px solid var(--camp-text);
-  font: 500 17px / 1 var(--font-camp-body);
+  font: 500 17px / 1 var(--font-pixelify);
   text-decoration: none;
 }
 
@@ -167,7 +168,7 @@
   box-shadow:
     inset -4px -4px 0 var(--camp-flame-dark),
     inset 4px 4px 0 var(--camp-flame-light);
-  font: 600 22px / 1 var(--font-camp-body);
+  font: 600 22px / 1 var(--font-pixelify);
   text-decoration: none;
 }
 
@@ -327,7 +328,7 @@
 .steps li::before {
   grid-row: span 2;
   color: var(--camp-gold);
-  font: 400 40px / 0.9 var(--font-camp-display);
+  font: 400 40px / 0.9 var(--font-jersey);
   content: counter(step);
 }
 
@@ -521,7 +522,7 @@
 }
 
 .footerMark {
-  font: 400 48px / 0.9 var(--font-camp-display);
+  font: 400 48px / 0.9 var(--font-jersey);
 }
 
 .footerLine {

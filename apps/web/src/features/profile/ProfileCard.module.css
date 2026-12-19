@@ -1,46 +1,73 @@
-.card {
+.stack {
   display: grid;
-  gap: var(--space-12);
-  justify-items: start;
+  gap: var(--space-20);
   max-width: 560px;
 }
 
+.card,
+.verify {
+  composes: panel from "../../shared/ui/Panel.module.css";
+  display: grid;
+  gap: var(--space-12);
+  justify-items: start;
+  padding: var(--space-20) var(--space-20) var(--space-24);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-16);
+}
+
+.who {
+  display: grid;
+  gap: var(--space-8);
+}
+
 .name {
-  font-size: var(--text-28);
-  line-height: var(--leading-28);
+  font-size: var(--display-46);
+  overflow-wrap: anywhere;
 }
 
 .facts {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-8);
+  gap: var(--space-6);
 }
 
-.badge,
 .chip {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-4);
+  gap: var(--space-6);
   min-height: var(--chip-height);
-  padding: 0 var(--space-12);
-  border-radius: var(--radius-pill);
+  padding: 0 var(--space-8);
   background: var(--tint);
   color: var(--on-tint);
-  font-size: var(--text-14);
-  font-weight: var(--weight-medium);
+  font: var(--weight-medium) var(--text-14) / 1 var(--font-label);
+  white-space: nowrap;
+}
+
+/* The verified tick: a square in the verified colour. */
+.tick {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  background: var(--verified);
+  color: var(--on-verified);
+}
+
+.tick svg {
+  width: 10px;
+  height: 10px;
 }
 
 .bio {
   white-space: pre-line;
 }
 
-.verify {
-  display: grid;
-  gap: var(--space-8);
-  justify-items: start;
-  width: 100%;
-  padding: var(--space-16);
-  border: 1px solid var(--div);
-  border-radius: var(--radius-control);
-  background: var(--surface);
+.shield {
+  width: 28px;
+  height: 28px;
+  color: var(--on-tint);
 }
