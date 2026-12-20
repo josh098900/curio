@@ -7,6 +7,7 @@ import type { ErrorContext } from "../_shared/sentry.ts";
 import {
   assertError,
   type FetchCall,
+  mentionsYear,
   NOW,
   withStripe,
 } from "../_shared/testing.ts";
@@ -498,10 +499,7 @@ Deno.test("EF-VER-04 a start the rate limit refuses reaches neither Stripe nor t
 
 Deno.test("EF-VER-04 every start, a resumed one included, uses a token", async () => {
   const t = setup({
-    provider: new SimulatedVerificationProvider({
-      now: () => NOW,
-      outcome: "requires_input",
-    }),
+    provider: new SimulatedVerificationProvider({ now: () => NOW }),
     name: "simulated",
   });
   await withStripe(noNetwork, async () => {
@@ -919,26 +917,18 @@ Deno.test("EF-VER-12 a redacted or unreadable result is never applied", async ()
     },
   );
   assert.deepEqual(t.store.applied, []);
-  assert.ok(!t.lines.join("\n").includes("1990"));
+  assert.ok(!mentionsYear(t.lines.join("\n"), 1990));
 });
 
 Deno.test("EF-VER-13 the simulated provider", async () => {
-  // Its checks pass with no network: reconciling an open one verifies the person.
+  // Reconciling an open check nobody has reported on leaves it waiting, with no network.
   const t = setup({
-    provider: new SimulatedVerificationProvider({
-      now: () => NOW,
-      outcome: "verified",
-    }),
+    provider: new SimulatedVerificationProvider({ now: () => NOW }),
     name: "simulated",
   });
   t.store.open("vs_sim1", new Date(NOW.getTime() - 2 * HOUR));
   await withStripe(noNetwork, async () => {
-    assert.deepEqual(await (await t.reconcile()).json(), {
-      checked: 1,
-      updated: 1,
-    });
+    assert.equal((await (await t.reconcile()).json()).checked, 1);
   });
-  assert.equal(t.store.profiles.get(USER)?.verificationStatus, "verified");
-  // The sandbox's date of birth, 12 January 1970.
-  assert.equal(t.store.applied[0].result.age_band, "55+");
+  assert.equal(t.store.profiles.get(USER)?.verificationStatus, "pending");
 });

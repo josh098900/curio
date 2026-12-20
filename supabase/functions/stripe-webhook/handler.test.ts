@@ -4,7 +4,12 @@ import assert from "node:assert/strict";
 import { logger } from "../_shared/log.ts";
 import type { ApplyOutcome, Result } from "../_shared/results.ts";
 import type { ErrorContext } from "../_shared/sentry.ts";
-import { type FetchCall, NOW, withStripe } from "../_shared/testing.ts";
+import {
+  type FetchCall,
+  mentionsYear,
+  NOW,
+  withStripe,
+} from "../_shared/testing.ts";
 import type {
   VerificationEvent,
   VerificationProvider,
@@ -247,10 +252,9 @@ Deno.test("EF-WH-01 events the simulated provider signs are processed with its r
   const simulated = new SimulatedVerificationProvider({
     webhookSecret: SECRET,
     now: () => NOW,
-    outcome: "verified",
   });
   const t = setup(() => simulated);
-  const deliveries = await simulated.events(KNOWN);
+  const deliveries = await simulated.events(KNOWN, "verified");
   await withStripe(noNetwork, async () => {
     for (const { rawBody, signature } of deliveries) {
       const response = await t.handle(
@@ -718,8 +722,35 @@ Deno.test("EF-WH-10 the date of birth appears in no column, log line or report",
     t.lines.join("\n"),
     JSON.stringify(reported),
   ].join("\n");
-  assert.ok(!everything.includes("1990"));
+  assert.ok(!mentionsYear(everything, 1990));
   assert.ok(!/"(year|month|day|dob)"/.test(everything));
+});
+
+Deno.test("EF-WH-10 the year is looked for in any form, and not in a random id", () => {
+  for (
+    const leak of [
+      '{"year":1990}',
+      "1990-05-04",
+      "30-2-1990",
+      "04.05.1990",
+      "19900504",
+      "year_1990",
+      "\\n1990",
+    ]
+  ) {
+    assert.ok(mentionsYear(leak, 1990), leak);
+  }
+  for (
+    const chance of [
+      "7dc2e98f-886c-4e7f-87ae-aed3b2cf1990",
+      "7dc2e98f-1990-4e7f-87ae-aed3b2cf0000",
+      "evt_sim01990b2cf",
+      "vs_sim0a1990",
+      "2027-01-10T12:00:00.199041+00:00",
+    ]
+  ) {
+    assert.ok(!mentionsYear(chance, 1990), chance);
+  }
 });
 
 Deno.test("EF-WH-11 the restricted key is missing a permission", async () => {

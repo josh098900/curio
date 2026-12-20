@@ -2,62 +2,47 @@
 // functions served), sent events signed as Stripe signs them by the simulated provider. Each test
 // makes its own user and removes the inbox rows it caused.
 import assert from "node:assert/strict";
-import { SimulatedVerificationProvider } from "../_shared/verification/simulated.ts";
-import { API_URL, callFunction, database, withUser } from "../_shared/stack.ts";
-
-// The local stack's signing secret, which supabase/config.toml gives the served functions. It
-// signs nothing outside the local stack: the hosted projects have their own.
-const SECRET = "whsec_local_simulated";
-
-const WEBHOOK_URL = `${API_URL}/functions/v1/stripe-webhook`;
+import { assertError, mentionsYear } from "../_shared/testing.ts";
+import {
+  type Outcome,
+  SimulatedVerificationProvider,
+} from "../_shared/verification/simulated.ts";
+import {
+  callFunction,
+  database,
+  deliverEvent as deliver,
+  finishCheck,
+  LOCAL_WEBHOOK_SECRET,
+  processedEvent,
+  withUser,
+} from "../_shared/stack.ts";
 
 const sql = database();
 const stripe = new SimulatedVerificationProvider({
-  webhookSecret: SECRET,
+  webhookSecret: LOCAL_WEBHOOK_SECRET,
   now: () => new Date(),
-  outcome: "verified",
 });
-
-const deliver = (
-  { rawBody, signature }: { rawBody: string; signature: string | null },
-) =>
-  fetch(WEBHOOK_URL, {
-    method: "POST",
-    headers: {
-      "content-type": "application/json; charset=utf-8",
-      ...(signature !== null && { "stripe-signature": signature }),
-    },
-    body: rawBody,
-  });
 
 const eventId = (rawBody: string): string => JSON.parse(rawBody).id;
 
-/** The inbox row once the background processing has finished with it, waiting up to 10 seconds. */
-async function processed(id: string) {
-  for (let tries = 0; tries < 50; tries++) {
-    const [row] = await sql`
-      select status, attempts, last_error from private.webhook_events where id = ${id}
-    `;
-    if (row && row.status !== "received") return { ...row };
-    await new Promise((resolve) => setTimeout(resolve, 200));
-  }
-  throw new Error(`${id} wasn't processed`);
-}
+const processed = (id: string) => processedEvent(sql, id);
+
+const start = (token: string) =>
+  callFunction("start", { token, body: { client: "web" } });
 
 /** A user with an open check, started through the verification function as the app starts one. */
 async function withOpenCheck(
-  test: (user: { id: string; sessionId: string }) => Promise<void>,
+  test: (
+    user: { id: string; token: string; sessionId: string },
+  ) => Promise<void>,
 ) {
   await withUser(sql, async ({ id, token }) => {
-    const response = await callFunction("start", {
-      token,
-      body: { client: "web" },
-    });
+    const response = await start(token);
     assert.equal(response.status, 200);
     const { clientSecret } = await response.json();
     const sessionId = clientSecret.split("_secret_")[0];
     try {
-      await test({ id, sessionId });
+      await test({ id, token, sessionId });
     } finally {
       await sql`
         delete from private.webhook_events where id like ${`%${
@@ -70,7 +55,7 @@ async function withOpenCheck(
 
 Deno.test("EF-WH-01 a valid signed event", async () => {
   await withOpenCheck(async ({ id, sessionId }) => {
-    const verified = (await stripe.events(sessionId)).at(-1)!;
+    const verified = (await stripe.events(sessionId, "verified")).at(-1)!;
     const response = await deliver(verified);
     assert.equal(response.status, 200);
     await response.body?.cancel();
@@ -107,19 +92,58 @@ Deno.test("EF-WH-01 a valid signed event", async () => {
       where w.id = ${eventId(verified.rawBody)}
     `;
     assert.equal(rows.length, 3);
-    assert.ok(!JSON.stringify(rows).includes("1970"));
+    assert.ok(!mentionsYear(JSON.stringify(rows), 1970));
+  });
+});
+
+/** Finishes one try at a check, and gives the person's status. */
+async function statusAfter(id: string, sessionId: string, outcome: Outcome) {
+  await finishCheck(sql, sessionId, outcome);
+  const [profile] = await sql`
+    select verification_status as status from public.profiles where id = ${id}::uuid
+  `;
+  return profile.status;
+}
+
+Deno.test("EF-VER-13 an expired document can be retried on the same check until the tries run out", async () => {
+  await withOpenCheck(async ({ id, token, sessionId }) => {
+    for (let tries = 1; tries <= 3; tries++) {
+      assert.equal(
+        await statusAfter(id, sessionId, "document_expired"),
+        "requires_input",
+        `try ${tries}`,
+      );
+      const again = await start(token);
+      if (tries === 3) return await assertError(again, 429, "RATE_LIMITED");
+      assert.equal(again.status, 200, `start ${tries + 1}`);
+      const { clientSecret } = await again.json();
+      assert.ok(clientSecret.startsWith(`${sessionId}_secret_`));
+    }
+  });
+});
+
+Deno.test("EF-VER-13 a declined check is final, and one nobody finishes stays open", async () => {
+  await withOpenCheck(async ({ id, token, sessionId }) => {
+    const again = await start(token);
+    assert.equal(again.status, 200);
+    await again.body?.cancel();
+
+    assert.equal(
+      await statusAfter(id, sessionId, "consent_declined"),
+      "refused",
+    );
+    await assertError(await start(token), 403, "VERIFICATION_FINAL");
   });
 });
 
 Deno.test("EF-WH-02 a bad or missing signature", async () => {
   await withOpenCheck(async ({ sessionId }) => {
-    const [created] = await stripe.events(sessionId);
+    const [created] = await stripe.events(sessionId, "verified");
     const other = new SimulatedVerificationProvider({
       webhookSecret: "whsec_another_secret",
       now: () => new Date(),
-      outcome: "verified",
     });
-    const [forged] = await other.events(sessionId);
+    const [forged] = await other.events(sessionId, "verified");
     for (
       const [what, delivery] of [
         ["another secret", forged],
@@ -141,7 +165,7 @@ Deno.test("EF-WH-02 a bad or missing signature", async () => {
 
 Deno.test("EF-WH-03 the same event delivered twice", async () => {
   await withOpenCheck(async ({ sessionId }) => {
-    const processing = (await stripe.events(sessionId))[1];
+    const processing = (await stripe.events(sessionId, "verified"))[1];
     for (const delivery of [processing, processing]) {
       const response = await deliver(delivery);
       assert.equal(response.status, 200);
@@ -159,7 +183,7 @@ Deno.test("EF-WH-06 an event for a session Curio doesn't know", async () => {
   const sessionId = `vs_sim${
     crypto.randomUUID().replaceAll("-", "").slice(0, 24)
   }`;
-  const verified = (await stripe.events(sessionId)).at(-1)!;
+  const verified = (await stripe.events(sessionId, "verified")).at(-1)!;
   try {
     const response = await deliver(verified);
     assert.equal(response.status, 200);

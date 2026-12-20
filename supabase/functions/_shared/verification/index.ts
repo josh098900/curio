@@ -25,16 +25,12 @@ export function verificationProvider(
       return new StripeIdentityProvider({ apiKey, webhookSecret, now });
     }
     case "simulated": {
-      // It would verify everyone, so it never runs on a hosted project.
+      // Its signing secret is public, so anyone could send it a pass: it never runs on a hosted
+      // project.
       if (!isLocalStack(settings)) {
         throw new Error("The simulated provider runs only on the local stack");
       }
-      // Every local check passes; T24 decides how one picks a decline.
-      return new SimulatedVerificationProvider({
-        webhookSecret,
-        now,
-        outcome: "verified",
-      });
+      return new SimulatedVerificationProvider({ webhookSecret, now });
     }
     default:
       throw new Error("VERIFICATION_PROVIDER must be stripe or simulated");

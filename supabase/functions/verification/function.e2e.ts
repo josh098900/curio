@@ -140,32 +140,6 @@ Deno.test("EF-VER-02 /start from iOS", async () => {
   });
 });
 
-Deno.test("EF-VER-13 the simulated provider", async () => {
-  // The served function has no Stripe key: the simulated check passes, so the start after it
-  // re-reads the session, applies the result and finds the person verified.
-  await withUser(sql, async ({ id, token }) => {
-    assert.equal(
-      (await callFunction("start", { token, body: { client: "web" } })).status,
-      200,
-    );
-    await assertError(
-      await callFunction("start", { token, body: { client: "web" } }),
-      409,
-      "ALREADY_VERIFIED",
-    );
-    const [profile] = await sql`
-      select verification_status, age_band, is_over_18
-      from public.profiles where id = ${id}::uuid
-    `;
-    // The sandbox's date of birth, 12 January 1970.
-    assert.deepEqual({ ...profile }, {
-      verification_status: "verified",
-      age_band: "55+",
-      is_over_18: true,
-    });
-  });
-});
-
 Deno.test("EF-VER-04 a fourth start straight after three, and another before 8 hours have passed", async () => {
   await withUser(sql, async ({ id, token }) => {
     const start = () =>
