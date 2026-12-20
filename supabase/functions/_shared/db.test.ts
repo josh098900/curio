@@ -3,7 +3,7 @@ import { connectionOptions } from "./db.ts";
 
 const settings = (url: string) => new Map([["SUPABASE_URL", url]]);
 
-Deno.test("the database connection needs TLS everywhere but the local stack", () => {
+Deno.test("UT-CONN-01 the database connection needs TLS everywhere but the local stack", () => {
   for (
     const url of [
       "http://kong:8000",
@@ -33,7 +33,7 @@ Deno.test("the database connection needs TLS everywhere but the local stack", ()
   assert.equal(connectionOptions(new Map(), "verification").ssl, "require");
 });
 
-Deno.test("the database connection keeps no prepared statements, for the transaction pooler", () => {
+Deno.test("UT-CONN-01 the database connection keeps no prepared statements, for the transaction pooler", () => {
   const options = connectionOptions(
     settings("http://kong:8000"),
     "verification",

@@ -29,7 +29,7 @@ const pooled = functionDatabase(
 );
 const inbox = new PostgresInbox(pooled);
 
-Deno.test("the inbox and private.apply_verification_result work through the transaction pooler", async () => {
+Deno.test("EF-WH-17 the inbox and private.apply_verification_result work through the transaction pooler", async () => {
   await withUser(direct, async ({ id }) => {
     const sessionId = `vs_e2e${id.slice(0, 8)}pooler`;
     const eventId = `evt_e2e${id.replaceAll("-", "")}`;

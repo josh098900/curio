@@ -41,7 +41,7 @@ Deno.test("EF-VER-07 sam", async () => {
   );
 });
 
-Deno.test("nova, who hasn't finished onboarding, gets NOT_ALLOWED", async () => {
+Deno.test("EF-VER-15 nova, who hasn't finished onboarding, gets NOT_ALLOWED", async () => {
   const token = await signIn("nova@curio.test");
   await assertError(
     await callFunction("start", { token, body: { client: "web" } }),
@@ -50,7 +50,7 @@ Deno.test("nova, who hasn't finished onboarding, gets NOT_ALLOWED", async () => 
   );
 });
 
-Deno.test("pia, whose check is processing, gets NOT_VERIFIED", async () => {
+Deno.test("EF-VER-16 pia, whose check is processing, gets NOT_VERIFIED", async () => {
   const token = await signIn("pia@curio.test");
   await assertError(
     await callFunction("start", { token, body: { client: "web" } }),

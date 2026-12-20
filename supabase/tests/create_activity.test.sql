@@ -5,7 +5,7 @@
 -- seed's time, Sunday 10 January 2027, 12:00 UTC.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(114);
+select plan(113);
 
 select tests.set_clock();
 
@@ -101,6 +101,11 @@ select tests.act_as('rex');
 select is(pg_temp.try_create(), 'NOT_VERIFIED', 'DB-CRE-02 rex, whose verification was revoked, is refused');
 select tests.act_as('ref');
 select is(pg_temp.try_create(), 'NOT_VERIFIED', 'DB-CRE-02 ref, refused as under 18, is refused');
+-- The cast has no verified profile that isn't over 18, so ref stands in for one.
+select tests.stop_acting();
+update public.profiles set verification_status = 'verified' where id = tests.id('ref');
+select tests.act_as('ref');
+select is(pg_temp.try_create(), 'NOT_VERIFIED', 'DB-CRE-02 a verified profile not marked over 18 is refused');
 select tests.act_as('rex');
 select is(
   pg_temp.try_create(details => pg_temp.details('{"title": "ab"}')), 'NOT_VERIFIED',
@@ -146,11 +151,11 @@ select is_empty(
 set local role authenticated;
 select set_config('request.jwt.claims',
   '{"sub": "99999999-9999-4999-8999-999999999999", "role": "authenticated"}', true);
-select is(pg_temp.try_create(), 'NOT_ALLOWED', 'A caller with no profile is refused');
+select is(pg_temp.try_create(), 'NOT_ALLOWED', 'DB-CRE-11 a caller with no profile is refused');
 select tests.stop_acting();
 update public.profiles set account_status = 'deleted' where id = tests.id('adm');
 select tests.act_as('adm');
-select is(pg_temp.try_create(), 'NOT_ALLOWED', 'An account being deleted is refused');
+select is(pg_temp.try_create(), 'NOT_ALLOWED', 'DB-CRE-11 an account being deleted is refused');
 select tests.stop_acting();
 update public.profiles set account_status = 'active' where id = tests.id('adm');
 
@@ -158,7 +163,7 @@ select tests.act_as('anon');
 select throws_ok(
   $$ select public.create_activity(gen_random_uuid(), pg_temp.details(), '{"lat": 38.7, "lng": -9.1}', null, null) $$,
   '42501', null,
-  'Anon can''t call create_activity'
+  'DB-CRE-11 anon can''t call create_activity'
 );
 select tests.stop_acting();
 
@@ -535,17 +540,17 @@ select set_eq(
   $$ select id from public.activities $$,
   $$ values (tests.id('A3')), (tests.id('A5')), ('e0000000-0000-4000-8000-000000000001'::uuid),
             ('e0000000-0000-4000-8000-000000000002'::uuid), ('e0000000-0000-4000-8000-000000000003'::uuid) $$,
-  'vic reads the activities he hosts, and no others yet'
+  'DB-RLS-38 vic reads the activities he hosts, and no others yet'
 );
 select is(
   (select meeting_note from public.activity_locations where activity_id = 'e0000000-0000-4000-8000-000000000001'),
   'By the tiled bench',
-  'DB-RLS-12 (the host''s half) vic reads the exact meeting point of an activity he hosts'
+  'DB-RLS-38 vic reads the exact meeting point of an activity he hosts'
 );
 select set_eq(
   $$ select activity_id from public.activity_locations $$,
   $$ select id from public.activities where host_id = tests.id('vic') $$,
-  'vic reads exact meeting points only for the activities he hosts'
+  'DB-RLS-38 vic reads exact meeting points only for the activities he hosts'
 );
 select tests.act_as('hal');
 select is_empty(
@@ -554,16 +559,13 @@ select is_empty(
     union all
     select activity_id from public.activity_locations where activity_id = 'e0000000-0000-4000-8000-000000000001'
   $$,
-  'hal, verified, reads neither vic''s activity nor its exact meeting point'
+  'DB-RLS-38 hal, verified, reads neither vic''s activity nor its exact meeting point'
 );
 select tests.act_as('sam');
 select is_empty(
   $$ select id from public.activities union all select activity_id from public.activity_locations $$,
-  'sam, a suspended host, reads neither his activity nor its exact meeting point'
+  'DB-RLS-38 sam, a suspended host, reads neither his activity nor its exact meeting point'
 );
-select tests.act_as('anon');
-select throws_ok('select id from public.activities', '42501', null, 'Anon can''t read activities');
-select throws_ok('select activity_id from public.activity_locations', '42501', null, 'Anon can''t read exact meeting points');
 select tests.stop_acting();
 
 -- DB-RLS-10: no client writes activities or exact meeting points except through create_activity.

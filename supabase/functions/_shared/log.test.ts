@@ -7,7 +7,7 @@ import { NOW } from "./testing.ts";
 const UUID =
   /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
-Deno.test("a request keeps the web app's id, and gets its own without one", () => {
+Deno.test("UT-LOG-01 a request keeps the web app's id, and gets its own without one", () => {
   const id = "3F0C8A3E-2B1D-4C5E-9F7A-6B8C0D1E2F3A";
   assert.equal(
     requestId(new Headers({ "x-request-id": id })),
@@ -23,7 +23,7 @@ Deno.test("a request keeps the web app's id, and gets its own without one", () =
   }
 });
 
-Deno.test("a log line is JSON with the request id, the function and the event", () => {
+Deno.test("UT-LOG-02 a log line is JSON with the request id, the function and the event", () => {
   const lines: Record<string, string[]> = { info: [], warn: [], error: [] };
   const log = logger("verification", "req-1", () => NOW, {
     info: (line) => lines.info.push(line),

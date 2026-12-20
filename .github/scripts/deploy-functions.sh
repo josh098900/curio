@@ -39,8 +39,8 @@ digest() { printf '%s' "$1" | sha256sum | cut -d' ' -f1; }
 secrets=$(secrets_api)
 if ! jq -e --arg stripe "$(digest stripe)" --arg local "$(digest whsec_local_simulated)" '
   any(.[]; .name == "VERIFICATION_PROVIDER" and .value == $stripe)
-  and all(.[]; .name != "STRIPE_WEBHOOK_SECRET" or .value != $local)' <<< "$secrets" > /dev/null; then
-  echo "::error::VERIFICATION_PROVIDER must be stripe, and STRIPE_WEBHOOK_SECRET not the local stack's."
+  and any(.[]; .name == "STRIPE_WEBHOOK_SECRET" and .value != $local)' <<< "$secrets" > /dev/null; then
+  echo "::error::VERIFICATION_PROVIDER must be stripe, and STRIPE_WEBHOOK_SECRET set and not the local stack's."
   exit 1
 fi
 
@@ -49,8 +49,9 @@ fi
 answers() {
   local status
   for _ in 1 2 3 4 5 6; do
+    # A failed connection prints 000 and is retried, rather than ending the script.
     status=$(curl -sS --max-time 30 -o /dev/null -w '%{http_code}' -X POST \
-      "${URL%/}/functions/v1/$1" -H "Content-Type: application/json" -d '{}')
+      "${URL%/}/functions/v1/$1" -H "Content-Type: application/json" -d '{}' || true)
     [ "$status" = "$2" ] && return 0
     sleep 5
   done
