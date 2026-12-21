@@ -104,6 +104,13 @@ describe("import boundaries", () => {
     expect(await rulesBroken(code, "src/proxy.ts")).not.toContain(
       "no-restricted-imports",
     );
+    // The browser's live connection, the one module that loads it outside the server.
+    expect(
+      await rulesBroken(
+        'export const load = () => import("@supabase/supabase-js");\n',
+        "src/shared/realtime.ts",
+      ),
+    ).not.toContain("curio/data-access-imports");
   });
 
   // A server action gets its one backend call from action(), and a page reads through a data

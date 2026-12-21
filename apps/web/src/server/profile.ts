@@ -14,6 +14,9 @@ export type MyProfile = {
   homeCountry: string | null;
   languages: string[];
   verified: boolean;
+  /** Refused for good, under 18 or having declined consent: no new check is offered. */
+  refused: boolean;
+  suspended: boolean;
   ageBand: string | null;
   /** Both declarations made (S08), so others can see the profile. */
   onboarded: boolean;
@@ -38,6 +41,8 @@ export const myProfile = cache(async (): Promise<MyProfile | null> => {
     homeCountry: row.home_country,
     languages: row.languages,
     verified: row.verification_status === "verified",
+    refused: row.verification_status === "refused",
+    suspended: row.account_status === "suspended",
     ageBand: row.age_band,
     onboarded: row.terms_accepted_at !== null,
   };

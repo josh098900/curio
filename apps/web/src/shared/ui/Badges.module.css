@@ -1,0 +1,26 @@
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-6);
+  min-height: var(--chip-height);
+  padding: 0 var(--space-8);
+  background: var(--tint);
+  color: var(--on-tint);
+  font: var(--weight-medium) var(--text-14) / 1 var(--font-label);
+  white-space: nowrap;
+}
+
+/* The verified tick: a square in the verified colour. */
+.tick {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  background: var(--verified);
+  color: var(--on-verified);
+}
+
+.tick svg {
+  width: 10px;
+  height: 10px;
+}

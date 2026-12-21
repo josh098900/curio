@@ -10,12 +10,13 @@ import {
   SIGNED_OUT_PATH,
   withNext,
 } from "@/shared/navigation";
+import type { LiveToken } from "@/shared/realtime";
 import {
   holdsForeignToken,
   SESSION_COOKIE,
-  TIMED_OUT,
-  withinSupabaseTimeout,
-} from "@/shared/supabase-settings";
+  storedAccessToken,
+} from "@/shared/session-cookie";
+import { TIMED_OUT, withinSupabaseTimeout } from "@/shared/supabase-settings";
 import { createSupabase, type ServerSupabase } from "./supabase";
 
 /** The signed-in user, as the rest of the app sees them: their id and nothing else. */
@@ -94,6 +95,23 @@ const checkedSession = cache(async () => checkSession(await createSupabase()));
 export async function signedInAddress(): Promise<string | null> {
   const session = await checkedSession();
   return "user" in session ? session.email : null;
+}
+
+/**
+ * The session's access token, for the browser's live connection: the session cookie is HttpOnly, so page scripts can't read it themselves. It lasts 15
+ * minutes at most, and the refresh token never leaves the server. The token read from the cookie is
+ * itself verified, so what's handed over is what was checked. For a server action, whose session
+ * action() has checked and, if it was about to expire, refreshed.
+ */
+export async function verifiedAccessToken(): Promise<LiveToken> {
+  const token = storedAccessToken((await cookies()).getAll());
+  if (!token) throw new Error("The session has no access token.");
+  const answer = await withinSupabaseTimeout(
+    (await createSupabase()).auth.getClaims(token),
+  );
+  if (answer === TIMED_OUT || !answer.data)
+    throw new Error("The access token couldn't be verified.");
+  return { token, expiresAt: answer.data.claims.exp * 1000 };
 }
 
 /**

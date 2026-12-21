@@ -1,12 +1,12 @@
 // Onboarding and the profile on the local stack (T18): S07, S08, S30 and S32, signed up with a
 // code from the local inbox.
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import {
-  askForCode,
+  declare,
   expectSignedIn,
   newAddress,
   seriousIssues,
-  signInEmail,
+  signInWithCode,
 } from "./support";
 
 /** A photo: one pixel, as a PNG. */
@@ -14,27 +14,6 @@ const PNG = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
   "base64",
 );
-
-async function signInWithCode(
-  page: Page,
-  address: string,
-  start?: string,
-  emails = 1,
-) {
-  await askForCode(page, address, start);
-  const { code } = await signInEmail(address, emails);
-  await page.getByLabel("Code").fill(code);
-  await page.getByRole("button", { name: "Sign in" }).click();
-}
-
-async function declare(page: Page) {
-  await page.getByLabel("I'm 18 or over").check();
-  await page.getByLabel("I accept the terms of use and privacy notice").check();
-  await page.getByRole("button", { name: "Start exploring" }).click();
-  await expect(
-    page.getByRole("heading", { name: "Nothing on near you yet" }),
-  ).toBeVisible();
-}
 
 test("E2E-01 signing up with an emailed code, then onboarding, lands on Discover, with 18+ and the terms required", async ({
   page,

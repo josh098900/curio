@@ -3,7 +3,8 @@
 import { render, screen } from "@testing-library/react";
 import { usePathname } from "next/navigation";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { myProfile, type MyProfile } from "@/server/profile";
+import { ana } from "../../test/my-profile";
+import { myProfile } from "@/server/profile";
 import { currentUser } from "@/server/session";
 import { ShellIfSignedIn } from "./frame";
 
@@ -14,18 +15,6 @@ vi.mock("next/navigation", () => ({
 vi.mock("@/server/session", () => ({ currentUser: vi.fn() }));
 vi.mock("@/server/profile", () => ({ myProfile: vi.fn() }));
 vi.mock("@/features/auth/actions", () => ({ signOut: vi.fn() }));
-
-const ana: MyProfile = {
-  id: "c0000000-0000-4000-8000-000000000002",
-  displayName: "Ana",
-  bio: null,
-  avatarPath: null,
-  homeCountry: null,
-  languages: [],
-  verified: false,
-  ageBand: null,
-  onboarded: true,
-};
 
 async function frame() {
   render(await ShellIfSignedIn({ children: <p>The page</p> }));

@@ -1,0 +1,43 @@
+.card {
+  display: grid;
+  gap: var(--space-16);
+}
+
+.title {
+  font-size: var(--display-56);
+}
+
+.section {
+  margin-top: var(--space-8);
+  font-size: var(--display-32);
+}
+
+.list {
+  display: grid;
+  gap: var(--space-12);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.list li {
+  display: flex;
+  gap: var(--space-12);
+  align-items: flex-start;
+}
+
+.list svg {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  color: var(--on-tint);
+}
+
+.quiet {
+  color: var(--text2);
+}
+
+/* A message's words are centred, so the account line above its button is too. */
+.standing p {
+  justify-content: center;
+}

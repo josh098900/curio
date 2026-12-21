@@ -9,8 +9,8 @@ import {
   waitFor,
 } from "@testing-library/react";
 import { useRouter } from "next/navigation";
+import { ana as onboardedAna } from "../../../test/my-profile";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { MyProfile } from "@/server/profile";
 import { saveProfile, uploadPhoto } from "./actions";
 import { ProfileForm } from "./ProfileForm";
 import { reencode } from "./reencode";
@@ -19,17 +19,7 @@ vi.mock("./actions", () => ({ saveProfile: vi.fn(), uploadPhoto: vi.fn() }));
 vi.mock("./reencode", () => ({ reencode: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: vi.fn() }));
 
-const ana: MyProfile = {
-  id: "c0000000-0000-4000-8000-000000000002",
-  displayName: "Ana",
-  bio: null,
-  avatarPath: null,
-  homeCountry: null,
-  languages: [],
-  verified: false,
-  ageBand: null,
-  onboarded: false,
-};
+const ana = { ...onboardedAna, onboarded: false };
 const push = vi.fn();
 
 function form(profile = ana) {
