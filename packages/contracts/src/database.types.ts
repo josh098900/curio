@@ -437,6 +437,11 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"my_verification":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "checking": boolean,"next_try_at": string,"reason": string,"status": string,"tries_left": number
+            }[]
+                           },
 "update_profile":
 { Args: { "avatar_path": string,"bio": string,"display_name": string,"home_country": string,"languages": (string)[] }; Returns: {
               "account_status": string,

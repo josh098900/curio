@@ -19,7 +19,7 @@ async function row(id: string) {
   return found && { ...found };
 }
 
-Deno.test("the inbox stores each event once, and records how its processing ended", async () => {
+Deno.test("EF-WH-16 the inbox stores each event once, and records how its processing ended", async () => {
   const id = eventId();
   try {
     const event = { id, type: TYPE, sessionId: "vs_e2einbox" };

@@ -1,7 +1,11 @@
-// Helpers for the functions' tests that run against the local stack (`pnpm test:functions:e2e`),
-// with the addresses and key `supabase status` prints; no function imports this. They refuse any
-// other host, so a test can't reach a hosted project.
+// Helpers for what runs against the local stack, with the addresses and key `supabase status`
+// prints: the functions' tests (`pnpm test:functions:e2e`) and `pnpm simulate:check`. No function
+// imports this. They refuse any other host, so neither can reach a hosted project.
 import postgres from "postgres";
+import {
+  type Outcome,
+  SimulatedVerificationProvider,
+} from "./verification/simulated.ts";
 
 const LOCAL = new Set(["127.0.0.1", "localhost"]);
 
@@ -16,6 +20,13 @@ export function local(name: "API_URL" | "DB_URL"): string {
 
 export const API_URL = local("API_URL");
 const FUNCTION_URL = `${API_URL}/functions/v1/verification`;
+const WEBHOOK_URL = `${API_URL}/functions/v1/stripe-webhook`;
+
+/**
+ * The local stack's webhook signing secret, which supabase/config.toml gives the served functions.
+ * It signs nothing outside the local stack: the hosted projects have their own.
+ */
+export const LOCAL_WEBHOOK_SECRET = "whsec_local_simulated";
 
 const secretKey = () => {
   const key = Deno.env.get("SECRET_KEY");
@@ -101,4 +112,53 @@ export async function callFunction(
     },
     body: options.body === undefined ? undefined : JSON.stringify(options.body),
   });
+}
+
+/** Sends a signed event to stripe-webhook, as Stripe would. */
+export async function deliverEvent(
+  { rawBody, signature }: { rawBody: string; signature: string | null },
+): Promise<Response> {
+  return await fetch(WEBHOOK_URL, {
+    method: "POST",
+    headers: {
+      "content-type": "application/json; charset=utf-8",
+      ...(signature !== null && { "stripe-signature": signature }),
+    },
+    body: rawBody,
+  });
+}
+
+/** An event's inbox row once its background processing has ended, waiting up to 10 seconds. */
+export async function processedEvent(sql: postgres.Sql, id: string) {
+  for (let tries = 0; tries < 50; tries++) {
+    const [row] = await sql`
+      select status, attempts, last_error from private.webhook_events where id = ${id}
+    `;
+    if (row && row.status !== "received") return { ...row };
+    await new Promise((resolve) => setTimeout(resolve, 200));
+  }
+  throw new Error(`${id} wasn't processed`);
+}
+
+/**
+ * Finishes one try at a simulated check, as Stripe's window and webhooks would. The functions work
+ * in the background and each event carries its result, so each is sent once the last is processed.
+ */
+export async function finishCheck(
+  sql: postgres.Sql,
+  sessionId: string,
+  outcome: Outcome,
+): Promise<void> {
+  const provider = new SimulatedVerificationProvider({
+    webhookSecret: LOCAL_WEBHOOK_SECRET,
+    now: () => new Date(),
+  });
+  for (const event of await provider.events(sessionId, outcome)) {
+    const { id, type } = JSON.parse(event.rawBody);
+    const response = await deliverEvent(event);
+    await response.body?.cancel();
+    if (!response.ok) throw new Error(`${type} got ${response.status}`);
+    const { status } = await processedEvent(sql, id);
+    if (status !== "processed") throw new Error(`${type} ${status}`);
+  }
 }

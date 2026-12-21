@@ -7,6 +7,7 @@ import type { ErrorContext } from "../_shared/sentry.ts";
 import {
   assertError,
   type FetchCall,
+  mentionsYear,
   NOW,
   withStripe,
 } from "../_shared/testing.ts";
@@ -303,7 +304,7 @@ Deno.test("EF-VER-01 /start from the web, first attempt", async () => {
   assert.ok(!t.lines.join("\n").includes("secret_first"));
 });
 
-Deno.test("/start takes client web or ios, and nothing else", async () => {
+Deno.test("EF-VER-18 /start takes client web or ios, and nothing else", async () => {
   const t = setup();
   await withStripe(noNetwork, async () => {
     for (
@@ -390,7 +391,7 @@ Deno.test("EF-VER-03 /start again while a session is open", async () => {
   assert.ok(!t.store.calls.includes("recordSession"));
 });
 
-Deno.test("a check still processing gets NOT_VERIFIED, using no try", async () => {
+Deno.test("EF-VER-16 a check still processing gets NOT_VERIFIED, using no try", async () => {
   // Stored as processing: refused before the rate limit, without asking Stripe.
   const t = setup();
   t.store.open("vs_open1", NOW, USER, "processing");
@@ -422,7 +423,7 @@ Deno.test("a check still processing gets NOT_VERIFIED, using no try", async () =
   assert.equal(reread.store.profiles.get(USER)?.verificationStatus, "pending");
 });
 
-Deno.test("a result that can't be applied yet leaves the open session as it is", async () => {
+Deno.test("EF-VER-19 a result that can't be applied yet leaves the open session as it is", async () => {
   // Verified, but the date of birth missing within 48 hours: neither resumed nor replaced.
   const t = setup();
   t.store.open("vs_open1", new Date(NOW.getTime() - 2 * HOUR));
@@ -443,7 +444,7 @@ Deno.test("a result that can't be applied yet leaves the open session as it is",
   assert.equal(t.store.sessions.length, 1);
 });
 
-Deno.test("a session that ended is replaced by a new one, under a new key", async () => {
+Deno.test("EF-VER-20 a session that ended is replaced by a new one, under a new key", async () => {
   for (const ended of ["canceled", "verified_unreadable"]) {
     const t = setup();
     // Started more than 48 hours before, so a verified result without a date of birth is final.
@@ -498,10 +499,7 @@ Deno.test("EF-VER-04 a start the rate limit refuses reaches neither Stripe nor t
 
 Deno.test("EF-VER-04 every start, a resumed one included, uses a token", async () => {
   const t = setup({
-    provider: new SimulatedVerificationProvider({
-      now: () => NOW,
-      outcome: "requires_input",
-    }),
+    provider: new SimulatedVerificationProvider({ now: () => NOW }),
     name: "simulated",
   });
   await withStripe(noNetwork, async () => {
@@ -553,7 +551,7 @@ Deno.test("EF-VER-06 a refused person gets VERIFICATION_FINAL, using no token", 
   assert.deepEqual(t.store.calls, ["profile"]);
 });
 
-Deno.test("consent declined before its webhook arrives is final: no client secret", async () => {
+Deno.test("EF-VER-14 consent declined before its webhook arrives is final: no client secret", async () => {
   const t = setup();
   t.store.open("vs_open1");
   await withStripe((call) => {
@@ -593,7 +591,7 @@ Deno.test("EF-VER-07 a suspended person gets SUSPENDED, even when verified", asy
   }
 });
 
-Deno.test("an account with no profile, or one being deleted, gets NOT_ALLOWED", async () => {
+Deno.test("EF-VER-17 an account with no profile, or one being deleted, gets NOT_ALLOWED", async () => {
   for (
     const profile of [null, {
       accountStatus: "deleted",
@@ -616,7 +614,7 @@ Deno.test("an account with no profile, or one being deleted, gets NOT_ALLOWED", 
   await assertError(await t.start(), 403, "NOT_ALLOWED");
 });
 
-Deno.test("an account that hasn't finished onboarding gets NOT_ALLOWED, using no token", async () => {
+Deno.test("EF-VER-15 an account that hasn't finished onboarding gets NOT_ALLOWED, using no token", async () => {
   const t = setup();
   t.store.profiles.get(USER)!.onboarded = false;
   await withStripe(noNetwork, async () => {
@@ -700,7 +698,7 @@ Deno.test("EF-VER-08 Stripe errors or times out", async () => {
   });
 });
 
-Deno.test("a database failure is UNAVAILABLE, with its code alone", async () => {
+Deno.test("EF-VER-21 a database failure is UNAVAILABLE, with its code alone", async () => {
   const t = setup();
   t.store.profile = () =>
     Promise.reject(
@@ -756,7 +754,7 @@ const otherRoutes = [
   ["DELETE", "/reconcile"],
 ];
 
-Deno.test("a request without a credential gets 401 on any route, before the route is matched", async () => {
+Deno.test("EF-VER-22 a request without a credential gets 401 on any route, before the route is matched", async () => {
   const t = setup();
   for (const [method, path] of otherRoutes) {
     const response = await t.handle(
@@ -767,7 +765,7 @@ Deno.test("a request without a credential gets 401 on any route, before the rout
   assert.deepEqual(t.store.calls, []);
 });
 
-Deno.test("with a valid credential, only POST /start and POST /reconcile exist", async () => {
+Deno.test("EF-VER-22 with a valid credential, only POST /start and POST /reconcile exist", async () => {
   const t = setup();
   for (const authorization of ["Bearer user-token", `Bearer ${CRON_KEY}`]) {
     for (const [method, path] of otherRoutes) {
@@ -919,26 +917,18 @@ Deno.test("EF-VER-12 a redacted or unreadable result is never applied", async ()
     },
   );
   assert.deepEqual(t.store.applied, []);
-  assert.ok(!t.lines.join("\n").includes("1990"));
+  assert.ok(!mentionsYear(t.lines.join("\n"), 1990));
 });
 
 Deno.test("EF-VER-13 the simulated provider", async () => {
-  // Its checks pass with no network: reconciling an open one verifies the person.
+  // Reconciling an open check nobody has reported on leaves it waiting, with no network.
   const t = setup({
-    provider: new SimulatedVerificationProvider({
-      now: () => NOW,
-      outcome: "verified",
-    }),
+    provider: new SimulatedVerificationProvider({ now: () => NOW }),
     name: "simulated",
   });
   t.store.open("vs_sim1", new Date(NOW.getTime() - 2 * HOUR));
   await withStripe(noNetwork, async () => {
-    assert.deepEqual(await (await t.reconcile()).json(), {
-      checked: 1,
-      updated: 1,
-    });
+    assert.equal((await (await t.reconcile()).json()).checked, 1);
   });
-  assert.equal(t.store.profiles.get(USER)?.verificationStatus, "verified");
-  // The sandbox's date of birth, 12 January 1970.
-  assert.equal(t.store.applied[0].result.age_band, "55+");
+  assert.equal(t.store.profiles.get(USER)?.verificationStatus, "pending");
 });

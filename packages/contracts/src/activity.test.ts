@@ -1,4 +1,5 @@
-// A new activity's input rules (UT-VAL-05 to UT-VAL-11), which create_activity checks again.
+// A new activity's input rules (UT-VAL-05 to UT-VAL-11, UT-VAL-20 to UT-VAL-23),
+// which create_activity checks again.
 // Times are local to the activity's own time zone, set explicitly: Europe/Lisbon and
 // Europe/London, whose clocks go forward at 01:00 UTC on 28 March 2027 and back at 01:00 UTC on
 // 31 October 2027.
@@ -41,8 +42,8 @@ function fields(changes: Partial<ActivityInput>, now = NOW) {
   return problems(changes, now).map(([field, rule]) => `${field} ${rule}`);
 }
 
-describe("a valid activity", () => {
-  it("becomes create_activity's arguments, its text as stored and its times as instants with their offset", () => {
+describe("UT-VAL-20 a valid activity", () => {
+  it("UT-VAL-20 becomes create_activity's arguments, its text as stored and its times as instants with their offset", () => {
     expect(
       checkActivity(
         {
@@ -73,7 +74,7 @@ describe("a valid activity", () => {
     });
   });
 
-  it("lists every problem in the order create_activity checks, so the first is the one it names", () => {
+  it("UT-VAL-20 lists every problem in the order create_activity checks, so the first is the one it names", () => {
     expect(
       fields({ title: "ab", max_participants: 0, start: "tomorrow", id: "" }),
     ).toEqual([
@@ -193,7 +194,7 @@ describe("UT-VAL-09 and UT-VAL-10 clock changes", () => {
     },
   );
 
-  it("times either side of the changes carry the offset in force then", () => {
+  it("UT-VAL-22 times either side of the changes carry the offset in force then", () => {
     expect(zonedTime("2027-03-28T00:59", "Europe/London")).toMatchObject({
       iso: "2027-03-28T00:59:00+00:00",
     });
@@ -205,7 +206,7 @@ describe("UT-VAL-09 and UT-VAL-10 clock changes", () => {
     });
   });
 
-  it("a date or time that doesn't exist on any calendar is refused", () => {
+  it("UT-VAL-23 a date or time that doesn't exist on any calendar is refused", () => {
     expect(zonedTime("2027-02-30T18:00", "Europe/Lisbon")).toBeNull();
     expect(zonedTime("2027-01-15T24:30", "Europe/Lisbon")).toBeNull();
     expect(zonedTime("2027-01-15T18:00:75", "Europe/Lisbon")).toBeNull();
@@ -248,8 +249,8 @@ describe("UT-VAL-11 time zones", () => {
   });
 });
 
-describe("the other fields", () => {
-  it("refuses what create_activity refuses", () => {
+describe("UT-VAL-21 the other fields", () => {
+  it("UT-VAL-21 refuses what create_activity refuses", () => {
     expect(fields({ id: "not-a-uuid" })).toEqual(["id invalid"]);
     expect(fields({ title: 123 })).toEqual(["title invalid"]);
     expect(fields({ title: "Sun​set walk" })).toEqual([
@@ -287,13 +288,13 @@ describe("the other fields", () => {
     ]);
   });
 
-  it("passes a hostel id on for the database to check", () => {
+  it("UT-VAL-21 passes a hostel id on for the database to check", () => {
     const hostel = "b0000000-0000-4000-8000-000000000001";
     const verdict = checkActivity({ ...VALID, hostel_id: hostel }, NOW);
     expect("value" in verdict && verdict.value.hostel_id).toBe(hostel);
   });
 
-  it("accepts each at its limit", () => {
+  it("UT-VAL-21 accepts each at its limit", () => {
     expect(
       fields({
         description: "d".repeat(1000),

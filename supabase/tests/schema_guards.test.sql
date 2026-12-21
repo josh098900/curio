@@ -12,6 +12,7 @@ create temporary table allow_list (signature text primary key);
 
 insert into allow_list (signature) values
   ('public.my_profile()'),
+  ('public.my_verification()'),
   ('public.complete_onboarding(text, boolean, boolean, text)'),
   ('public.update_profile(text, text, text, text[], text)'),
   ('public.create_activity(uuid, jsonb, jsonb, text, uuid)'),

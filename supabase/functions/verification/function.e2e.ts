@@ -41,7 +41,7 @@ Deno.test("EF-VER-07 sam", async () => {
   );
 });
 
-Deno.test("nova, who hasn't finished onboarding, gets NOT_ALLOWED", async () => {
+Deno.test("EF-VER-15 nova, who hasn't finished onboarding, gets NOT_ALLOWED", async () => {
   const token = await signIn("nova@curio.test");
   await assertError(
     await callFunction("start", { token, body: { client: "web" } }),
@@ -50,7 +50,7 @@ Deno.test("nova, who hasn't finished onboarding, gets NOT_ALLOWED", async () => 
   );
 });
 
-Deno.test("pia, whose check is processing, gets NOT_VERIFIED", async () => {
+Deno.test("EF-VER-16 pia, whose check is processing, gets NOT_VERIFIED", async () => {
   const token = await signIn("pia@curio.test");
   await assertError(
     await callFunction("start", { token, body: { client: "web" } }),
@@ -137,32 +137,6 @@ Deno.test("EF-VER-02 /start from iOS", async () => {
       select provider_session_id from public.verification_sessions where user_id = ${id}::uuid
     `;
     assert.equal(body.verificationSessionId, session.provider_session_id);
-  });
-});
-
-Deno.test("EF-VER-13 the simulated provider", async () => {
-  // The served function has no Stripe key: the simulated check passes, so the start after it
-  // re-reads the session, applies the result and finds the person verified.
-  await withUser(sql, async ({ id, token }) => {
-    assert.equal(
-      (await callFunction("start", { token, body: { client: "web" } })).status,
-      200,
-    );
-    await assertError(
-      await callFunction("start", { token, body: { client: "web" } }),
-      409,
-      "ALREADY_VERIFIED",
-    );
-    const [profile] = await sql`
-      select verification_status, age_band, is_over_18
-      from public.profiles where id = ${id}::uuid
-    `;
-    // The sandbox's date of birth, 12 January 1970.
-    assert.deepEqual({ ...profile }, {
-      verification_status: "verified",
-      age_band: "55+",
-      is_over_18: true,
-    });
   });
 });
 

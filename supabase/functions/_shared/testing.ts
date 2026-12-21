@@ -88,3 +88,11 @@ export async function assertError(
     hint: null,
   });
 }
+
+// UUIDs, simulated ids and the fractions of a second, whose digits can spell a year by chance.
+const RANDOM =
+  /[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}|\b(?:evt|vs)_sim\w+|(?<=T\d\d:\d\d:\d\d)\.\d+/gi;
+
+/** Whether a text holds a year of birth in any form, once its random parts are taken out. */
+export const mentionsYear = (text: string, year: number): boolean =>
+  text.replace(RANDOM, "").includes(String(year));

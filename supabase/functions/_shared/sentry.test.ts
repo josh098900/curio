@@ -83,7 +83,7 @@ function everything(): ErrorEvent {
   };
 }
 
-Deno.test("the functions' scrubber gives the web app's result for every event", () => {
+Deno.test("UT-ERR-06 the functions' scrubber gives the web app's result for every event", () => {
   const variants: ErrorEvent[] = [everything()];
   // The tag wins over the header; a header that isn't a UUID is dropped; and no request at all.
   const tagged = everything();
@@ -126,7 +126,7 @@ Deno.test("the functions' scrubber gives the web app's result for every event", 
   });
 });
 
-Deno.test("the SDK collects what the web app's collects", () => {
+Deno.test("UT-ERR-06 the SDK collects what the web app's collects", () => {
   const settings = new Map([["SENTRY_DSN", "https://public@sentry.example/1"]]);
   assert.deepEqual(
     sentryOptions(settings).dataCollection,
@@ -139,7 +139,7 @@ Deno.test("the SDK collects what the web app's collects", () => {
 
 // Supabase's hosted runtime gives timers as objects and its Deno.unrefTimer takes only a number
 // ("expected f64"), so starting the SDK must not unref a timer.
-Deno.test("the SDK starts where timers are objects, as on Supabase's hosted runtime", async () => {
+Deno.test("UT-ERR-07 the SDK starts where timers are objects, as on Supabase's hosted runtime", async () => {
   const realUnrefTimer = Deno.unrefTimer;
   Deno.unrefTimer = () => {
     throw new TypeError("expected f64");
@@ -153,7 +153,7 @@ Deno.test("the SDK starts where timers are objects, as on Supabase's hosted runt
   }
 });
 
-Deno.test("without a DSN nothing starts and nothing is sent", async () => {
+Deno.test("UT-ERR-06 without a DSN nothing starts and nothing is sent", async () => {
   initSentry(new Map());
   assert.ok(!Sentry.isInitialized());
   await reportError(new Error("UNAVAILABLE"), {
@@ -163,7 +163,7 @@ Deno.test("without a DSN nothing starts and nothing is sent", async () => {
   });
 });
 
-Deno.test("a report carries the request's id, call and status, and no message", async () => {
+Deno.test("UT-ERR-06 a report carries the request's id, call and status, and no message", async () => {
   const sent: unknown[] = [];
   Sentry.init({
     ...sentryOptions(

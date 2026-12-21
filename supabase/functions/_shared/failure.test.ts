@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { describeFailure } from "./failure.ts";
 import { ProviderError } from "./verification/provider.ts";
 
-Deno.test("a failure is described by its kind and code, never its message", () => {
+Deno.test("UT-LOG-03 a failure is described by its kind and code, never its message", () => {
   const postgres = Object.assign(
     new Error("duplicate key value (email)=(ana@example.com)"),
     { name: "PostgresError", code: "23505" },

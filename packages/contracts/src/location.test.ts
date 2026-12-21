@@ -1,5 +1,5 @@
 // The grid that gives each activity its public point (UT-LOC-01, UT-LOC-02), held to the same
-// points as the database's private.snap_to_grid(), which create_activity stores.
+// points as the database's private.snap_to_grid(), which create_activity stores (UT-LOC-04).
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
@@ -84,8 +84,8 @@ describe("UT-LOC-02 cell edges", () => {
   });
 });
 
-describe("the database's grid", () => {
-  it("gives every point in create_activity.test.sql the public point the database gives it", () => {
+describe("UT-LOC-04 the database's grid", () => {
+  it("UT-LOC-04 gives every point in create_activity.test.sql the public point the database gives it", () => {
     expect(databasePoints.length).toBeGreaterThanOrEqual(20);
     for (const [lng, lat, publicLng, publicLat] of databasePoints)
       expect(snapToGrid({ lat, lng })).toEqual({
@@ -94,7 +94,7 @@ describe("the database's grid", () => {
       });
   });
 
-  it("gives every row the number of cells the database gives it", () => {
+  it("UT-LOC-04 gives every row the number of cells the database gives it", () => {
     const counts: string[] = [];
     for (let row = -9000; row < 9000; row++) {
       const { lng } = snapToGrid({ lat: (row + 0.5) / 100, lng: -180 });

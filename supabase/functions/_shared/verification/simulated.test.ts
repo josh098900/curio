@@ -14,8 +14,8 @@ const stripe = new StripeIdentityProvider({
   now,
 });
 
-const simulated = (outcome: Outcome) =>
-  new SimulatedVerificationProvider({ webhookSecret: SECRET, now, outcome });
+const simulated = () =>
+  new SimulatedVerificationProvider({ webhookSecret: SECRET, now });
 
 const type = (status: string) => `identity.verification_session.${status}`;
 
@@ -49,6 +49,11 @@ const cases: [Outcome, string[], Omit<VerificationResult, "sessionId">][] = [
     status: "requires_input",
     lastErrorCode: "document_unverified_other",
   }],
+  ["document_expired", ["created", "processing", "requires_input"], {
+    ...unverified,
+    status: "requires_input",
+    lastErrorCode: "document_expired",
+  }],
   ["under_18", ["created", "processing", "requires_input"], {
     ...unverified,
     status: "requires_input",
@@ -65,10 +70,10 @@ const cases: [Outcome, string[], Omit<VerificationResult, "sessionId">][] = [
 
 Deno.test("UT-SIM-01 each scripted outcome, in Stripe's shapes", async () => {
   for (const [outcome, statuses, result] of cases) {
-    const provider = simulated(outcome);
+    const provider = simulated();
     const { sessionId } = await provider.createSession("user-1", "web", "k");
 
-    const events = await provider.events(sessionId);
+    const events = await provider.events(sessionId, outcome);
     for (const { rawBody } of events) {
       const event = JSON.parse(rawBody);
       assert.deepEqual(Object.keys(event).sort(), EVENT_FIELDS);
@@ -84,15 +89,54 @@ Deno.test("UT-SIM-01 each scripted outcome, in Stripe's shapes", async () => {
     assert.ok(parsed.every((e) => e.sessionId === sessionId), outcome);
     assert.equal(new Set(parsed.map((e) => e.id)).size, parsed.length);
 
-    assert.deepEqual(await provider.fetchResult(sessionId), {
+    // Asked about the session, it reports what the event it was just given says.
+    const last = events.at(-1)!;
+    const receiver = simulated();
+    await receiver.parseEvent(last.rawBody, last.signature);
+    assert.deepEqual(await receiver.fetchResult(sessionId), {
       sessionId,
       ...result,
     });
   }
 });
 
+Deno.test("UT-SIM-03 a session nobody has reported on is still waiting for its person", async () => {
+  const provider = simulated();
+  const waiting = { ...unverified, status: "requires_input" as const };
+  assert.deepEqual(await provider.fetchResult("vs_sim1"), {
+    sessionId: "vs_sim1",
+    ...waiting,
+  });
+  // An event for another session says nothing about this one, and a forged event nothing at all.
+  const [verified] = (await provider.events("vs_sim2", "verified")).slice(-1);
+  await provider.parseEvent(verified.rawBody, verified.signature);
+  await assert.rejects(
+    provider.parseEvent(
+      verified.rawBody.replace("vs_sim2", "vs_sim1"),
+      verified.signature,
+    ),
+  );
+  assert.deepEqual(await provider.fetchResult("vs_sim1"), {
+    sessionId: "vs_sim1",
+    ...waiting,
+  });
+});
+
+Deno.test("UT-SIM-03 each try's events have their own ids, so the inbox keeps them all", async () => {
+  const provider = simulated();
+  const ids = [];
+  for (let i = 0; i < 3; i++) {
+    for (
+      const { rawBody } of await provider.events("vs_sim1", "document_expired")
+    ) {
+      ids.push(JSON.parse(rawBody).id);
+    }
+  }
+  assert.equal(new Set(ids).size, 9);
+});
+
 Deno.test("UT-SIM-01 sessions and signatures behave as Stripe's do", async () => {
-  const provider = simulated("verified");
+  const provider = simulated();
   const first = await provider.createSession("user-1", "web", "start-1");
   assert.match(first.sessionId, /^vs_[A-Za-z0-9]+$/);
   assert.equal(first.ephemeralKeySecret, undefined);
@@ -120,7 +164,7 @@ Deno.test("UT-SIM-01 sessions and signatures behave as Stripe's do", async () =>
   assert.equal(typeof resumed.ephemeralKeySecret, "string");
 
   // Its events need the signature, as Stripe's do.
-  const [event] = await provider.events(first.sessionId);
+  const [event] = await provider.events(first.sessionId, "verified");
   assert.equal(
     (await provider.parseEvent(event.rawBody, event.signature)).sessionId,
     first.sessionId,
@@ -128,8 +172,9 @@ Deno.test("UT-SIM-01 sessions and signatures behave as Stripe's do", async () =>
   await assert.rejects(provider.parseEvent(event.rawBody, null));
   // With no secret it signs nothing.
   await assert.rejects(
-    new SimulatedVerificationProvider({ now, outcome: "verified" }).events(
+    new SimulatedVerificationProvider({ now }).events(
       first.sessionId,
+      "verified",
     ),
   );
 });
