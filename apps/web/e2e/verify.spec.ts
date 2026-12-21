@@ -129,6 +129,49 @@ test("E2E-21 declining consent is final, and nothing offers a new check", async 
   await expect(page.getByText(/^You declined the ID check/)).toBeVisible();
 });
 
+test("WEB-ACT-12 the camera reaches Stripe's window, inside Stripe's own frame, and no other site's", async ({
+  page,
+}) => {
+  // Laid out as Stripe.js lays its window out: verify.stripe.com inside a js.stripe.com frame.
+  const answers: Record<string, string> = {
+    "https://js.stripe.com/window":
+      '<iframe allow="camera" src="https://verify.stripe.com/start"></iframe>',
+    "https://verify.stripe.com/start": "<p>Stripe's window</p>",
+    "https://challenges.cloudflare.com/other": "<p>Another site</p>",
+  };
+  for (const [url, body] of Object.entries(answers))
+    await page.route(url, (route) =>
+      route.fulfill({ contentType: "text/html", body }),
+    );
+  await page.goto("/terms");
+  await page.evaluate(() => {
+    for (const src of [
+      "https://js.stripe.com/window",
+      "https://challenges.cloudflare.com/other",
+    ]) {
+      const frame = document.createElement("iframe");
+      frame.allow = "camera";
+      frame.src = src;
+      document.body.append(frame);
+    }
+  });
+  const mayUseTheCamera = async (url: string) => {
+    await expect.poll(() => page.frame({ url }) !== null).toBe(true);
+    return page.frame({ url })!.evaluate(() =>
+      (
+        document as Document & {
+          featurePolicy: { allowsFeature(name: string): boolean };
+        }
+      ).featurePolicy.allowsFeature("camera"),
+    );
+  };
+  expect(await mayUseTheCamera("https://js.stripe.com/window")).toBe(true);
+  expect(await mayUseTheCamera("https://verify.stripe.com/start")).toBe(true);
+  expect(await mayUseTheCamera("https://challenges.cloudflare.com/other")).toBe(
+    false,
+  );
+});
+
 for (const colorScheme of ["light", "dark"] as const) {
   test(`NF-A11Y-01 axe finds no critical or serious issues on S18, through to verified (${colorScheme})`, async ({
     page,
