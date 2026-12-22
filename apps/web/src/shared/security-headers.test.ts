@@ -144,7 +144,7 @@ describe("WEB-ACT-12 the Content Security Policy", () => {
 });
 
 describe("WEB-ACT-12 the fixed headers", () => {
-  it("WEB-ACT-12 HSTS, nosniff, the Referrer-Policy, no framing, and the camera only for Stripe", () => {
+  it("WEB-ACT-12 HSTS, nosniff, the Referrer-Policy, no framing, and the camera for Stripe's ID check alone", () => {
     expect(
       Object.fromEntries(FIXED_HEADERS.map(({ key, value }) => [key, value])),
     ).toEqual({
@@ -154,7 +154,7 @@ describe("WEB-ACT-12 the fixed headers", () => {
       "X-Frame-Options": "DENY",
       "Cross-Origin-Opener-Policy": "same-origin",
       "Permissions-Policy":
-        'camera=("https://js.stripe.com"), microphone=(), geolocation=(self), payment=(), usb=(), browsing-topics=()',
+        'camera=(self "https://js.stripe.com"), microphone=(), geolocation=(self), payment=(), usb=(), browsing-topics=()',
     });
   });
 });

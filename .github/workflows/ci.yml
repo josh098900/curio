@@ -73,28 +73,14 @@ jobs:
             echo "::error::The generated types are out of date. Run: pnpm supabase gen types --lang typescript --schema public > packages/contracts/src/database.types.ts"
             exit 1
           }
-      # `functions serve` runs the Edge Functions with supabase/config.toml's settings and the
-      # simulated provider. The runtime `supabase start` brings up answers a call without a JWT
-      # but fails every request that reaches the database, so it isn't enough. The tests run after
-      # pgTAP, which needs the seed as it was made, and make their own users. Sentry starts as it
-      # does on the hosted projects, with a DSN nothing listens on, so the SDK's start-up runs in an
-      # edge runtime: the image the pinned CLI runs, which can lag the hosted one, so a CLI bump is
-      # a runtime change too. The deploy checks each function starts on the hosted runtime itself.
+      # The tests run after pgTAP, which needs the seed as it was made, and make their own users.
       - name: Edge Function tests on the local stack
         id: functions
         if: ${{ !cancelled() && steps.stack.outcome == 'success' }}
         run: |
-          echo "SENTRY_DSN=https://public@127.0.0.1/1" > "$RUNNER_TEMP/functions-settings"
-          pnpm supabase functions serve --env-file "$RUNNER_TEMP/functions-settings" \
-            > "$RUNNER_TEMP/functions.log" 2>&1 &
-          # The stack's own runtime already answers, so wait for serve's own line, not a 401.
-          for _ in $(seq 60); do
-            if grep -q 'Serving functions' "$RUNNER_TEMP/functions.log"; then break; fi
-            sleep 2
-          done
-          grep -q 'Serving functions' "$RUNNER_TEMP/functions.log"
+          bash .github/scripts/serve-functions.sh
           pnpm test:functions:e2e
-      # The functions' log holds ids, codes and statuses only.
+      # Safe to print in public: this stack, its keys and its people exist only for the run.
       - name: The functions' log, when their tests failed
         if: ${{ failure() && steps.functions.outcome == 'failure' }}
         run: cat "$RUNNER_TEMP/functions.log"
@@ -123,14 +109,21 @@ jobs:
       - uses: ./.github/actions/setup
         with:
           signing-key: generate
-      # Auth, the Data API and the inbox (Mailpit), where the journeys read sign-in emails.
+          deno: "true"
+      # Auth, the Data API, Realtime and the inbox (Mailpit), where the journeys read sign-in emails.
       - name: Start a local Supabase stack
-        run: pnpm supabase start --exclude studio,imgproxy,postgres-meta,edge-runtime,logflare,vector,supavisor
+        run: pnpm supabase start --exclude studio,imgproxy,postgres-meta,logflare,vector,supavisor
+      # The ID check's journeys start checks, and finish them with `pnpm simulate:check`.
+      - name: Serve the Edge Functions
+        id: functions
+        run: bash .github/scripts/serve-functions.sh
       # The app, built against the local stack, with Turnstile's public test site key, which
-      # passes every check, as the stack's test secret does (supabase/config.toml).
+      # passes every check, as the stack's test secret does (supabase/config.toml). The journeys
+      # stand in for Stripe.js, so its key only has to be there.
       - name: Build the web app against the local stack
         env:
           NEXT_PUBLIC_TURNSTILE_SITE_KEY: 1x00000000000000000000AA
+          NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: pk_test_journeys
         run: |
           eval "$(pnpm --silent supabase status -o env | grep -E '^(API_URL|PUBLISHABLE_KEY)=')"
           echo "NEXT_PUBLIC_SUPABASE_URL=$API_URL" >> "$GITHUB_ENV"
@@ -138,7 +131,12 @@ jobs:
           NEXT_PUBLIC_SUPABASE_URL="$API_URL" NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY="$PUBLISHABLE_KEY" pnpm --filter web build
       - run: pnpm --filter web exec playwright install --with-deps --no-shell chromium
       - name: Journeys on the local stack
+        id: journeys
         run: pnpm --filter web e2e
+      # Safe to print in public: this stack, its keys and its people exist only for the run.
+      - name: The functions' log, when they or the journeys failed
+        if: ${{ failure() && (steps.functions.outcome == 'failure' || steps.journeys.outcome == 'failure') }}
+        run: cat "$RUNNER_TEMP/functions.log"
 
   secrets:
     name: Secret scan (gitleaks)

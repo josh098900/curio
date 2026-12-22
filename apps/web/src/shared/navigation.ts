@@ -22,7 +22,10 @@ export function safeNextPath(value: unknown): string | null {
 }
 
 /** Each page's name, as S56's "You'll go back to …" says it. Add a page here as it's built. */
-const PAGE_NAMES: Record<string, string> = { "/": "Discover" };
+const PAGE_NAMES: Record<string, string> = {
+  "/": "Discover",
+  "/verify": "Verify my ID",
+};
 
 /** A page's path with the query its searchParams hold, to come back to through `next`. */
 export function pathWithQuery(

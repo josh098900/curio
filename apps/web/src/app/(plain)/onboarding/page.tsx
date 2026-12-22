@@ -1,20 +1,16 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { signOut } from "@/features/auth/actions";
 import { countries, languageList } from "@/features/profile/names";
 import { ProfileForm } from "@/features/profile/ProfileForm";
 import { ProfilePage } from "@/features/profile/ProfilePage";
-import styles from "@/features/profile/ProfilePage.module.css";
 import { requireMyProfile } from "@/server/profile";
-import { signedInAddress } from "@/server/session";
 import { onboardingPath, safeNextPath, withNext } from "@/shared/navigation";
-import { SignOutButton } from "@/shared/shell/SignOutButton";
+import { SignedInAs } from "../SignedInAs";
 
 export const metadata: Metadata = { title: "About you" };
 
 /**
- * S07, onboarding's first step (FR-ACC-03). It names the account before anything is saved, with a
- * way out: a forwarded sign-in link could have signed in someone else (T17).
+ * S07, onboarding's first step (FR-ACC-03). It names the account before anything is saved.
  */
 export default async function AboutYou({
   searchParams,
@@ -28,12 +24,7 @@ export default async function AboutYou({
       title="About you"
       subtitle="This is what other travellers see on your profile."
     >
-      <p className={styles.signedIn}>
-        <span>
-          Signed in as <bdi>{await signedInAddress()}</bdi>.
-        </span>
-        <SignOutButton signOut={signOut} className={styles.signOut} />
-      </p>
+      <SignedInAs />
       <ProfileForm
         profile={profile}
         countries={countries()}

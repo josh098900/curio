@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
-import { SESSION_COOKIE } from "../src/shared/supabase-settings";
+import { SESSION_COOKIE } from "../src/shared/session-cookie";
 
 // The key pages, each checked by axe in both themes: the shell signed in, S53 and S56. Each
 // joins as it's built, Discover first once it exists (T31).

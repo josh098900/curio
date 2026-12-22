@@ -101,9 +101,13 @@ export function contentSecurityPolicy(
  * The headers every response carries, pages and static files alike (OWASP A02 and A04, NFR-SEC-06):
  * HTTPS only for two years; no guessing content types; only the origin sent to other sites, which
  * Mapbox's URL-restricted token needs; never framed, for older browsers that ignore
- * frame-ancestors; no handle on Curio's window for a site that opens it; and the camera only for
- * Stripe's ID check, the location only for Curio itself
- * (S15's "Use my location"), and the rest off.
+ * frame-ancestors; no handle on Curio's window for a site that opens it; and the camera for
+ * Stripe's ID check, the location only for Curio itself (S15's "Use my location"), and the rest off.
+ *
+ * The camera names Curio too, though nothing of Curio's uses it: a page can pass a feature to a
+ * frame only if it may use it itself. It's on every page because someone who follows a link to the
+ * ID check keeps the headers of the page they first loaded. Stripe's window is verify.stripe.com
+ * inside its own js.stripe.com frame, so js.stripe.com passes the camera on, not Curio.
  */
 export const FIXED_HEADERS: readonly { key: string; value: string }[] = [
   {
@@ -118,6 +122,6 @@ export const FIXED_HEADERS: readonly { key: string; value: string }[] = [
   { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
   {
     key: "Permissions-Policy",
-    value: `camera=("${STRIPE_JS}"), microphone=(), geolocation=(self), payment=(), usb=(), browsing-topics=()`,
+    value: `camera=(self "${STRIPE_JS}"), microphone=(), geolocation=(self), payment=(), usb=(), browsing-topics=()`,
   },
 ];

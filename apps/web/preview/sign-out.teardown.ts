@@ -1,6 +1,6 @@
 import { readFile, rm, writeFile } from "node:fs/promises";
 import { expect, test as teardown } from "@playwright/test";
-import { SESSION_COOKIE } from "../src/shared/supabase-settings";
+import { SESSION_COOKIE } from "../src/shared/session-cookie";
 import { auth, sessionFile, stateFile } from "./support";
 
 // Ends the session once the checks are done, so no sign-in outlives its run.

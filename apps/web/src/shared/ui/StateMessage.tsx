@@ -2,8 +2,10 @@ import type { ReactNode } from "react";
 import styles from "./StateMessage.module.css";
 
 type Message = {
-  /** An outline icon, shown large in a circle. */
+  /** An outline icon, shown large in a frame. */
   icon: ReactNode;
+  /** The icon's colour, for what went wrong, needs doing or isn't available. The words say it too. */
+  tone?: "tinted" | "error" | "warning" | "quiet";
   title: string;
   children?: ReactNode;
   /** One button or link, such as "Back to Discover". */
@@ -12,6 +14,7 @@ type Message = {
 
 function StateMessage({
   icon,
+  tone = "tinted",
   title,
   children,
   action,
@@ -19,11 +22,7 @@ function StateMessage({
 }: Message & { alert?: boolean }) {
   return (
     <section role={alert ? "alert" : undefined} className={styles.message}>
-      <span
-        className={`${styles.icon} ${alert ? styles.error : styles.tinted}`}
-      >
-        {icon}
-      </span>
+      <span className={`${styles.icon} ${styles[tone]}`}>{icon}</span>
       <h1 className={styles.title}>{title}</h1>
       {children && <p className={styles.text}>{children}</p>}
       {action}
@@ -38,5 +37,5 @@ export function EmptyState(message: Message) {
 
 /** What a page shows when something failed. It's an alert, so it's announced (WEB-UI-09). */
 export function ErrorState(message: Message) {
-  return <StateMessage {...message} alert />;
+  return <StateMessage tone="error" {...message} alert />;
 }

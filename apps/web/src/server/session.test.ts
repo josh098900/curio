@@ -21,7 +21,7 @@ import {
   USER_ID,
   useSupabaseSettings,
 } from "../../test/fake-supabase";
-import { holdsForeignToken } from "@/shared/supabase-settings";
+import { holdsForeignToken } from "@/shared/session-cookie";
 import { currentUser, requireUser } from "./session";
 
 vi.mock("next/headers", () => ({
@@ -80,7 +80,9 @@ describe("currentUser()", () => {
     const crafted = (await craftedSessionCookies(claims())).map((cookie) => [
       cookie,
     ]);
-    for (const jar of [[hs256], [noKeyId], chunked, ...crafted]) {
+    // Expired, and supabase-js checks only that the keys are there, so it would refresh this one.
+    const noToken = sessionCookie(null as unknown as string, { expiresAt: 1 });
+    for (const jar of [[hs256], [noKeyId], [noToken], chunked, ...crafted]) {
       vi.mocked(cookies).mockResolvedValue(cookieJar(jar) as never);
       // Asked, this Auth would vouch for the token, which getClaims() would then trust.
       const network = fakeNetwork({

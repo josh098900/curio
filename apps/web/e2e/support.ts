@@ -65,6 +65,29 @@ export async function askForCode(
   await page.getByRole("button", { name: "Send code" }).click();
 }
 
+/** Signs in with the code from the latest of `emails` sign-in emails. */
+export async function signInWithCode(
+  page: Page,
+  address: string,
+  start?: string,
+  emails = 1,
+) {
+  await askForCode(page, address, start);
+  const { code } = await signInEmail(address, emails);
+  await page.getByLabel("Code").fill(code);
+  await page.getByRole("button", { name: "Sign in" }).click();
+}
+
+/** Finishes S08, onboarding's last step, which lands on Discover. */
+export async function declare(page: Page) {
+  await page.getByLabel("I'm 18 or over").check();
+  await page.getByLabel("I accept the terms of use and privacy notice").check();
+  await page.getByRole("button", { name: "Start exploring" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Nothing on near you yet" }),
+  ).toBeVisible();
+}
+
 /** Signed in as someone new: onboarding's first step, S07, which names the account. */
 export async function expectSignedIn(page: Page) {
   await expect(page).toHaveURL("/onboarding");

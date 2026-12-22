@@ -1,7 +1,7 @@
 import { appendFile, readFile } from "node:fs/promises";
 import { chromium, expect, test } from "@playwright/test";
 import lighthouse from "lighthouse";
-import { SESSION_COOKIE } from "../src/shared/supabase-settings";
+import { SESSION_COOKIE } from "../src/shared/session-cookie";
 import { env, stateFile } from "./support";
 
 // The performance budget (NFR-PER-01). Lighthouse's default run is a mobile phone

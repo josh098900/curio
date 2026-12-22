@@ -6,8 +6,8 @@ import {
   cspSettings,
   newNonce,
 } from "@/shared/security-headers";
+import { holdsForeignToken } from "@/shared/session-cookie";
 import {
-  holdsForeignToken,
   sessionCookieOptions,
   supabaseFetch,
   supabaseSettings,
