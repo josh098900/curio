@@ -9,6 +9,7 @@ import {
 } from "@tabler/icons-react";
 import { useId } from "react";
 import { CATEGORY_NAMES, type Category } from "@/shared/categories";
+import kinds from "@/shared/ui/categories.module.css";
 import { useDescribed } from "@/shared/ui/fields";
 import styles from "./CategorySelect.module.css";
 
@@ -48,7 +49,7 @@ export function CategorySelect({
           return (
             <label
               key={category}
-              className={`${styles.choice} ${styles[category]}`}
+              className={`${styles.choice} ${kinds[category]}`}
             >
               <input
                 type="radio"

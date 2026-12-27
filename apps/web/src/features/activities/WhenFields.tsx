@@ -1,14 +1,14 @@
 import { useId } from "react";
 import { Button } from "@/shared/ui/Button";
+import { cityOf } from "@/shared/times";
 import { TextField } from "@/shared/ui/fields";
 import {
   timeZoneOf,
-  withStart,
   type ActivityDraft,
   type ChangeDraft,
 } from "./activityDraft";
 import styles from "./ActivityForm.module.css";
-import { cityOf, differAt } from "./timeZones";
+import { differAt } from "./timeZones";
 
 /**
  * When it starts and ends, and the time zone that's in: the meeting point's, unless the host chooses
@@ -55,7 +55,7 @@ export function WhenFields({
         label="Starts"
         type="datetime-local"
         value={start}
-        onChange={(event) => onChange(withStart(draft, event.target.value))}
+        onChange={(event) => onChange({ start: event.target.value })}
         error={startError}
       />
       <TextField

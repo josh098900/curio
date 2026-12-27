@@ -10,10 +10,11 @@ import {
 } from "@curio/contracts";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { redirect, useRouter } from "next/navigation";
-import { Component, type ComponentType, type ReactNode } from "react";
+import type { ComponentType, ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ACTIVITY_CASES, readyDraft } from "../../../test/activity-cases";
 import { NOW, pinTheClock } from "../../../test/fake-supabase";
+import { RedirectBoundary } from "../../../test/redirect-boundary";
 import { useToast } from "@/shared/ui/Toast";
 import { createActivity } from "./actions";
 import type { ActivityDraft, MeetingPoint } from "./activityDraft";
@@ -241,6 +242,31 @@ describe("WEB-UI-03 the end a start fills in", () => {
     expect(CONTROL.ends_at()).toHaveValue("2027-01-10T20:00");
   });
 
+  it("WEB-UI-03 is an hour later still when the clocks skip that time, and follows the start as ever", () => {
+    render(<ActivityForm />);
+    type("Starts", "2027-03-27T23:30");
+    expect(CONTROL.ends_at()).toHaveValue("2027-03-28T02:30");
+    type("Starts", "2027-03-27T20:00");
+    expect(CONTROL.ends_at()).toHaveValue("2027-03-27T22:00");
+  });
+
+  it("WEB-UI-03 allows for the meeting point's clocks once it's chosen", async () => {
+    await fillIn({ meetingPoint: null, end: "" });
+    type("Starts", "2027-03-27T23:30");
+    expect(CONTROL.ends_at()).toHaveValue("2027-03-28T02:30");
+    // Madrid's clocks skip from 2 am to 3 am, and not from 1 am as London's do.
+    await pickPoint({ ...readyDraft.meetingPoint!, timeZone: "Europe/Madrid" });
+    expect(CONTROL.ends_at()).toHaveValue("2027-03-28T01:30");
+  });
+
+  it("WEB-UI-03 stays empty when the host empties it, until the start changes", () => {
+    render(<ActivityForm />);
+    type("Starts", "2027-01-10T19:30");
+    type("Ends", "");
+    type("Title", "Sunset walk");
+    expect(CONTROL.ends_at()).toHaveValue("");
+  });
+
   it("WEB-UI-03 is empty while the start isn't a date, such as a year typed too long", () => {
     render(<ActivityForm />);
     type("Starts", "12027-01-10T19:30");
@@ -404,12 +430,7 @@ describe("WEB-UI-20 publishing", () => {
     vi.mocked(createActivity).mockImplementation(async () =>
       redirect("/sign-in"),
     );
-    class Router extends Component<{ children: ReactNode }> {
-      state = { leaving: false };
-      static getDerivedStateFromError = () => ({ leaving: true });
-      render = () => (this.state.leaving ? "Leaving" : this.props.children);
-    }
-    await fillIn({}, Router);
+    await fillIn({}, RedirectBoundary);
     await press("Publish");
     expect(screen.getByText("Leaving")).toBeInTheDocument();
   });

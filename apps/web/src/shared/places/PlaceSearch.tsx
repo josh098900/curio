@@ -3,21 +3,28 @@
 import type { Point } from "@curio/contracts";
 import { IconSearch } from "@tabler/icons-react";
 import { useState, useTransition, type FormEvent } from "react";
-import { Button } from "@/shared/ui/Button";
-import { TextField } from "@/shared/ui/fields";
+import { Button } from "../ui/Button";
+import { TextField } from "../ui/fields";
 import styles from "./PlaceSearch.module.css";
 import { searchPlaces, type Place } from "./places";
 
-/** Finds places to move the map to. `near` gives the middle of the map, whose places come first. */
+/** Finds a place by name, through Mapbox. */
 export function PlaceSearch({
-  disabled,
+  label,
+  hint,
+  failure,
+  disabled = false,
   near,
   onChoose,
 }: {
-  /** While there's no map to move. */
-  disabled: boolean;
-  near: () => Point;
-  onChoose: (centre: Point) => void;
+  label: string;
+  hint: string;
+  /** What to do instead when the search isn't working. */
+  failure: string;
+  disabled?: boolean;
+  /** The point whose nearest matches come first. Mapbox is told roughly where it is. */
+  near?: () => Point;
+  onChoose: (place: Place) => void;
 }) {
   const [words, setWords] = useState("");
   const [places, setPlaces] = useState<Place[]>([]);
@@ -29,12 +36,12 @@ export function PlaceSearch({
     if (!words.trim()) return;
     startSearch(async () => {
       try {
-        const found = await searchPlaces(words, near());
+        const found = await searchPlaces(words, near?.());
         setPlaces(found);
         setStatus(countOf(found));
       } catch {
         setPlaces([]);
-        setStatus("Search isn't working. You can still move the map yourself.");
+        setStatus(failure);
       }
     });
   }
@@ -42,14 +49,14 @@ export function PlaceSearch({
   function choose(place: Place) {
     setPlaces([]);
     setStatus("");
-    onChoose(place.centre);
+    onChoose(place);
   }
 
   return (
     <div className={styles.search}>
       <form role="search" onSubmit={search} className={styles.form}>
         <TextField
-          label="Search for a place"
+          label={label}
           type="search"
           value={words}
           onChange={(event) => setWords(event.target.value)}
@@ -63,9 +70,7 @@ export function PlaceSearch({
           Search
         </Button>
       </form>
-      <p className={styles.hint}>
-        Search moves the map. Nothing you search is saved.
-      </p>
+      <p className={styles.hint}>{hint}</p>
       <p role="status">{status}</p>
       {places.length > 0 && (
         <ul className={styles.places}>

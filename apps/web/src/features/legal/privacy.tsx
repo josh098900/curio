@@ -23,7 +23,10 @@ const SERVICES: [string, string][] = [
     "Supabase",
     "Stores your account, profile, activities and messages, and handles signing in",
   ],
-  ["Vercel", "Hosts the Curio website"],
+  [
+    "Vercel",
+    "Hosts the Curio website, and works out roughly where your connection is from its IP address",
+  ],
   ["Stripe", "Runs the ID check, with Stripe Identity"],
   ["Resend", "Sends sign-in codes and other emails from Curio"],
   ["Mapbox", "Shows maps and finds the places you search for"],
@@ -62,8 +65,9 @@ export const PRIVACY: LegalSection[] = [
         </li>
         <li>Your stay, if you set one: the hostel and your dates.</li>
         <li>
-          Your location, only when you choose Use my location, to show
-          what&apos;s near you. It&apos;s never stored.
+          Where to look for activities: the city your internet connection seems
+          to be in, a place you search for, or your device&apos;s location, only
+          when you choose Use my location. Curio never stores any of these.
         </li>
         <li>
           Reports and blocks you make, and any moderation decisions about your
@@ -121,6 +125,11 @@ export const PRIVACY: LegalSection[] = [
         <li>
           For the ID check, which uses biometric data: only with your explicit
           consent, which Stripe asks for before the check. Declining is final.
+        </li>
+        <li>
+          To show what&apos;s on near you, and to find the places you search
+          for, which Mapbox sees (legitimate interests). Your device&apos;s
+          location is used only if you allow it (consent).
         </li>
         <li>
           To show maps, which come from Mapbox: only if you agree when the first
@@ -231,7 +240,10 @@ export const PRIVACY: LegalSection[] = [
           A hostel application: while the hostel is listed, or, if it&apos;s
           turned down, until the project has been assessed.
         </li>
-        <li>The services&apos; request logs: a day at most.</li>
+        <li>
+          The request logs of Supabase and Vercel, which run Curio: a day at
+          most.
+        </li>
         <li>
           Reports, appeals and the admins&apos; record of their actions: until
           the project has been assessed.
@@ -267,8 +279,9 @@ export const PRIVACY: LegalSection[] = [
     title: "Changes to this notice",
     body: (
       <p>
-        If we change this notice, we&apos;ll update the version and the date at
-        the top of this page, and tell you about any change that matters.
+        If we change this notice, we&apos;ll update the date at the top of this
+        page. A change that matters also gets a new version, and we&apos;ll tell
+        you about it.
       </p>
     ),
   },

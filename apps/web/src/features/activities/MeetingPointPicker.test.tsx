@@ -13,14 +13,14 @@ import {
   zoomMap,
 } from "../../../test/fake-map";
 import { agree } from "@/shared/map/agreement";
+import { searchPlaces, type Place } from "@/shared/places/places";
 import type { MeetingPoint } from "./activityDraft";
 import MeetingPointPicker from "./MeetingPointPicker";
-import { searchPlaces, type Place } from "./places";
 
 vi.mock("@vis.gl/react-mapbox", async () =>
   (await import("../../../test/fake-map")).fakeMapbox(),
 );
-vi.mock("./places", () => ({ searchPlaces: vi.fn() }));
+vi.mock("@/shared/places/places", () => ({ searchPlaces: vi.fn() }));
 
 const lisbon = { lat: 38.7056, lng: -9.1447 };
 const kiosk: MeetingPoint = {

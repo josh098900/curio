@@ -83,15 +83,39 @@ export async function declare(page: Page) {
   await page.getByLabel("I'm 18 or over").check();
   await page.getByLabel("I accept the terms of use and privacy notice").check();
   await page.getByRole("button", { name: "Start exploring" }).click();
-  await expect(
-    page.getByRole("heading", { name: "Nothing on near you yet" }),
-  ).toBeVisible();
+  await expect(heading(page, "Discover")).toBeVisible();
 }
 
 /** Signed in as someone new: onboarding's first step, S07, which names the account. */
 export async function expectSignedIn(page: Page) {
   await expect(page).toHaveURL("/onboarding");
   await expect(page.getByRole("heading", { name: "About you" })).toBeVisible();
+}
+
+/** Signs up someone new and takes them through onboarding to Discover. Gives their address. */
+export async function onboard(page: Page, name: string) {
+  const address = newAddress();
+  await signInWithCode(page, address);
+  await expectSignedIn(page);
+  await page.getByLabel("Display name").fill(name);
+  await page.getByRole("button", { name: "Continue" }).click();
+  await declare(page);
+  return address;
+}
+
+/** The signed-in person's id and access token, from their session cookie. */
+export async function sessionOf(page: Page) {
+  const cookies = await page.context().cookies();
+  const session = cookies
+    .filter(({ name }) => /-auth-token(\.\d+)?$/.test(name))
+    .sort((a, b) => a.name.localeCompare(b.name))
+    .map(({ value }) => value)
+    .join("")
+    .slice("base64-".length);
+  const { access_token, user } = JSON.parse(
+    Buffer.from(session, "base64url").toString(),
+  );
+  return { userId: user.id as string, accessToken: access_token as string };
 }
 
 /** The page's own heading. */

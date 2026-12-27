@@ -5,6 +5,7 @@ import {
   cspViolations,
   heading,
   seriousIssues,
+  sessionOf,
   storedIn,
   supabase,
 } from "./support";
@@ -82,22 +83,13 @@ function readPoint(hex: string) {
 
 /** The activities the signed-in person hosts, read with their own session. */
 async function hostedBy(page: Page) {
-  const cookies = await page.context().cookies();
-  const session = cookies
-    .filter(({ name }) => /-auth-token(\.\d+)?$/.test(name))
-    .sort((a, b) => a.name.localeCompare(b.name))
-    .map(({ value }) => value)
-    .join("")
-    .slice("base64-".length);
-  const { access_token, user } = JSON.parse(
-    Buffer.from(session, "base64url").toString(),
-  );
+  const { userId, accessToken } = await sessionOf(page);
   const response = await fetch(
-    `${supabase.url}/rest/v1/activities?host_id=eq.${user.id}&select=title,timezone,starts_at,ends_at,activity_locations(location,meeting_note)`,
+    `${supabase.url}/rest/v1/activities?host_id=eq.${userId}&select=title,timezone,starts_at,ends_at,activity_locations(location,meeting_note)`,
     {
       headers: {
         apikey: supabase.key,
-        Authorization: `Bearer ${access_token}`,
+        Authorization: `Bearer ${accessToken}`,
       },
     },
   );

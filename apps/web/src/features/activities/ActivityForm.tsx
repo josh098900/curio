@@ -13,9 +13,10 @@ import {
   type ActivityInput,
 } from "@curio/contracts";
 import dynamic from "next/dynamic";
-import { unstable_rethrow, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition, type FormEvent } from "react";
 import { flushSync } from "react-dom";
+import { answerOf } from "@/shared/answer";
 import { Banner } from "@/shared/ui/Banner";
 import { Button } from "@/shared/ui/Button";
 import { Optional, TextArea, TextField } from "@/shared/ui/fields";
@@ -24,6 +25,7 @@ import { createActivity } from "./actions";
 import {
   EMPTY_DRAFT,
   toActivityInput,
+  withChanges,
   type ChangeDraft,
 } from "./activityDraft";
 import styles from "./ActivityForm.module.css";
@@ -60,7 +62,7 @@ export function ActivityForm() {
   const [publishing, startPublishing] = useTransition();
 
   const change: ChangeDraft = (changes) => {
-    const changed = { ...draft, ...changes };
+    const changed = withChanges(draft, changes, deviceTimeZone);
     setDraft(changed);
     // A mark goes once its field is right, which another field can make it: the end by the start,
     // and both by the meeting point's time zone. New marks wait until Publish is pressed.
@@ -97,7 +99,7 @@ export function ActivityForm() {
 
     startPublishing(async () => {
       const sent = JSON.stringify(input);
-      const result = await send(input);
+      const result = await answerOf(createActivity(input));
       if (result.ok) {
         const changedSince =
           unanswered.current !== null && unanswered.current !== sent;
@@ -224,20 +226,4 @@ const hasAny = (errors: FieldErrors) => Object.keys(errors).length > 0;
 function errorsIn(input: ActivityInput): FieldErrors {
   const verdict = checkActivity(input, new Date());
   return "value" in verdict ? {} : messagesOf(verdict.problems);
-}
-
-/** The server's answer, or a failure if the connection drops, so the form stays to try again. */
-async function send(input: ActivityInput) {
-  try {
-    return await createActivity(input);
-  } catch (error) {
-    // Someone signed out is on their way to signing in.
-    unstable_rethrow(error);
-    return {
-      ok: false,
-      code: "UNAVAILABLE",
-      message: ERROR_MESSAGES.UNAVAILABLE,
-      fields: {},
-    } as const;
-  }
 }
