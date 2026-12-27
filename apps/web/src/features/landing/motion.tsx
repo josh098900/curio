@@ -9,7 +9,7 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from "react";
-import type { PlanIcon } from "./pixel/campScene";
+import type { PlanIcon } from "./pixel/sprites";
 
 type Motion = {
   paused: boolean;

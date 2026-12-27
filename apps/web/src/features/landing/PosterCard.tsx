@@ -27,7 +27,7 @@ export function PosterCard({
   city: string;
   titleId?: string;
 }) {
-  const [clock, half] = plan.time.split(" ");
+  const [clock, amOrPm] = plan.time.split(" ");
   return (
     <div className={`${styles.card} ${categories[plan.category]}`}>
       <p className={styles.top}>
@@ -38,7 +38,7 @@ export function PosterCard({
       </p>
       <p className={styles.time}>
         {clock}
-        <span className={styles.half}>{half}</span>
+        <span className={styles.half}>{amOrPm}</span>
       </p>
       <p id={titleId} className={styles.title}>
         {plan.title}
@@ -48,9 +48,9 @@ export function PosterCard({
           <strong>{plan.going} going</strong>, {plan.spacesLeft} spaces left
         </span>
         <span className={styles.bands}>
-          {plan.ageBands.map((band, i) => (
+          {plan.ageBands.map((band, position) => (
             <Fragment key={band}>
-              {i > 0 && <span className="visually-hidden">, </span>}
+              {position > 0 && <span className="visually-hidden">, </span>}
               <span className={styles.outline}>{band}</span>
             </Fragment>
           ))}
