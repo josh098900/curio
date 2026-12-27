@@ -2,8 +2,10 @@
 // points as the database's private.snap_to_grid(), which create_activity stores (UT-LOC-04).
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { describe, expect, expectTypeOf, it } from "vitest";
+import type { Json, Tables } from "./database.types";
 import { snapToGrid } from "./location";
+import type { ActivitySummary, NearbyActivity } from "./public-activity";
 
 // The points create_activity.test.sql checks the database's grid against, and the digest of every
 // row's cell count it checks there.
@@ -81,6 +83,37 @@ describe("UT-LOC-02 cell edges", () => {
       expect(width).toBeGreaterThan(1100);
       expect(width).toBeLessThan(1150);
     }
+  });
+});
+
+type NamedForAPlace =
+  `${string}${"lat" | "lng" | "location" | "point" | "note"}`;
+
+/** The fields that could hold a place: named for one, or of a type that could hold anything. */
+type PlaceFields<Row> = {
+  [Field in keyof Row]: Field extends NamedForAPlace
+    ? Field
+    : Json extends Row[Field]
+      ? Field
+      : never;
+}[keyof Row];
+
+// Checked by the type check, not when the tests run.
+describe("UT-LOC-03 the public activity types", () => {
+  it("UT-LOC-03 hold no place but the public point", () => {
+    expectTypeOf<PlaceFields<ActivitySummary>>().toEqualTypeOf<never>();
+    expectTypeOf<PlaceFields<NearbyActivity>>().toEqualTypeOf<
+      "approx_lat" | "approx_lng"
+    >();
+    expectTypeOf<
+      PlaceFields<Tables<"activities">>
+    >().toEqualTypeOf<"approx_location">();
+  });
+
+  it("UT-LOC-03 unlike the exact meeting point's own", () => {
+    expectTypeOf<PlaceFields<Tables<"activity_locations">>>().toEqualTypeOf<
+      "location" | "meeting_note"
+    >();
   });
 });
 

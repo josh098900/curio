@@ -1,11 +1,11 @@
 -- create_activity (T25): the checks in order (a retry, the rate limit, suspension, verified and
 -- over 18, valid fields, then hostel events only from staff of an approved hostel), the activity,
 -- its exact meeting point and its grid-snapped public point written together, no direct writes to
--- activities or activity_locations, and the host's reads of both. Uses the seed cast, with the clock pinned to the
--- seed's time, Sunday 10 January 2027, 12:00 UTC.
+-- activities or activity_locations, and the host's reads of the exact point. Uses the seed cast, with
+-- the clock pinned to the seed's time, Sunday 10 January 2027, 12:00 UTC.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(113);
+select plan(112);
 
 select tests.set_clock();
 
@@ -533,15 +533,10 @@ select is(
   'DB-CRE-10 neither uses a token'
 );
 
--- The host's reads: their own activities and exact meeting points, while their account is active.
+-- DB-RLS-38: an activity's exact meeting point is only for its host, while their account is active.
+-- activity_reads.test.sql covers who reads the activity itself.
 
 select tests.act_as('vic');
-select set_eq(
-  $$ select id from public.activities $$,
-  $$ values (tests.id('A3')), (tests.id('A5')), ('e0000000-0000-4000-8000-000000000001'::uuid),
-            ('e0000000-0000-4000-8000-000000000002'::uuid), ('e0000000-0000-4000-8000-000000000003'::uuid) $$,
-  'DB-RLS-38 vic reads the activities he hosts, and no others yet'
-);
 select is(
   (select meeting_note from public.activity_locations where activity_id = 'e0000000-0000-4000-8000-000000000001'),
   'By the tiled bench',
@@ -553,13 +548,15 @@ select set_eq(
   'DB-RLS-38 vic reads exact meeting points only for the activities he hosts'
 );
 select tests.act_as('hal');
-select is_empty(
+select results_eq(
   $$
-    select id from public.activities where id = 'e0000000-0000-4000-8000-000000000001'
-    union all
-    select activity_id from public.activity_locations where activity_id = 'e0000000-0000-4000-8000-000000000001'
+    select l.location is null
+    from public.activities as a
+    left join public.activity_locations as l on l.activity_id = a.id
+    where a.id = 'e0000000-0000-4000-8000-000000000001'
   $$,
-  'DB-RLS-38 hal, verified, reads neither vic''s activity nor its exact meeting point'
+  'values (true)',
+  'DB-RLS-38 hal, verified, reads vic''s activity but not its exact meeting point'
 );
 select tests.act_as('sam');
 select is_empty(
