@@ -12,10 +12,11 @@
 // The sums are in floating point, so a point written exactly on an edge, such as 38.71, can land in
 // the row or cell below it; they're written in the same order as the SQL, so both land alike.
 
-export interface Point {
+/** A type, not an interface, so it passes as JSON. */
+export type Point = {
   lat: number;
   lng: number;
-}
+};
 
 const ROWS_PER_DEGREE = 100;
 const CELLS_AT_EQUATOR = 36000;

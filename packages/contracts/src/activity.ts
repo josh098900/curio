@@ -30,17 +30,22 @@ export const EARLIEST_START = 15 * MINUTE;
 export const LATEST_START = 60 * DAY;
 export const LONGEST = 12 * HOUR;
 
-/**
- * The time rules' messages: their rule id is `invalid`, whose own message ("Check this") doesn't
- * say what to change.
- */
+/** What an activity's screens say where a rule's or an error code's own message wouldn't help. */
 export const ACTIVITY_MESSAGES = {
+  no_category: "Choose one",
+  no_meeting_point: "Set a meeting point",
   too_soon: "Start at least 15 minutes from now.",
   too_far: "Start within the next 60 days.",
   skipped:
     "The clocks go forward then, so that time doesn't happen. Choose another time.",
   not_after_start: "End after the start.",
   too_long: "End within 12 hours of the start.",
+  // More come back one at a time, about every five hours.
+  limit_reached:
+    "You've reached the limit for new activities. You can create another in a few hours.",
+  published: "Your activity is published",
+  published_without_changes:
+    "Your activity was already published, without your latest changes.",
 } as const;
 
 export type ActivityField =
@@ -62,6 +67,12 @@ export interface ActivityProblem {
   rule: FieldRule;
   message: string;
 }
+
+/** Each refused field's message. */
+export const messagesOf = (
+  problems: ActivityProblem[],
+): Partial<Record<ActivityField, string>> =>
+  Object.fromEntries(problems.map(({ field, message }) => [field, message]));
 
 /** What the form holds. `start` and `end` are local, as a datetime-local input gives them. */
 export interface ActivityInput {
@@ -211,7 +222,7 @@ function isPoint(raw: unknown): raw is Point {
  * every problem in the order the database checks them.
  */
 export function checkActivity(
-  input: ActivityInput,
+  input: Partial<ActivityInput>,
   now: Date,
 ): { value: CreateActivityArgs } | { problems: ActivityProblem[] } {
   const problems: ActivityProblem[] = [];
@@ -246,7 +257,8 @@ export function checkActivity(
   const description = text("description", input.description, DESCRIPTION);
 
   const category = input.category;
-  if (missing(category)) refuse("category", "required");
+  if (missing(category))
+    refuse("category", "required", ACTIVITY_MESSAGES.no_category);
   else if (!(CATEGORIES as readonly unknown[]).includes(category))
     refuse("category", "invalid");
 
@@ -299,7 +311,7 @@ export function checkActivity(
 
   const point = input.meeting_point;
   if (point === undefined || point === null)
-    refuse("meeting_point", "required");
+    refuse("meeting_point", "required", ACTIVITY_MESSAGES.no_meeting_point);
   else if (!isPoint(point)) refuse("meeting_point", "invalid");
 
   const note = text("meeting_note", input.meeting_note, MEETING_NOTE);

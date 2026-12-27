@@ -1,16 +1,9 @@
 import { Fragment } from "react";
+import { CATEGORY_NAMES } from "@/shared/categories";
 import { PixelIcon } from "@/shared/ui/pixel";
-import type { Category, SamplePlan } from "./samples";
+import type { SamplePlan } from "./samples";
 import categories from "./categories.module.css";
 import styles from "./PosterCard.module.css";
-
-const CATEGORY_NAMES: Record<Category, string> = {
-  going_out: "Going out",
-  food: "Food",
-  day_trips: "Day trips",
-  outdoors: "Outdoors",
-  chilled: "Chilled",
-};
 
 /**
  * A plan as the feed's card, as it looks at night: no picture, the area in the top line, the time
@@ -27,7 +20,7 @@ export function PosterCard({
   city: string;
   titleId?: string;
 }) {
-  const [clock, half] = plan.time.split(" ");
+  const [clock, amOrPm] = plan.time.split(" ");
   return (
     <div className={`${styles.card} ${categories[plan.category]}`}>
       <p className={styles.top}>
@@ -38,7 +31,7 @@ export function PosterCard({
       </p>
       <p className={styles.time}>
         {clock}
-        <span className={styles.half}>{half}</span>
+        <span className={styles.half}>{amOrPm}</span>
       </p>
       <p id={titleId} className={styles.title}>
         {plan.title}
@@ -48,9 +41,9 @@ export function PosterCard({
           <strong>{plan.going} going</strong>, {plan.spacesLeft} spaces left
         </span>
         <span className={styles.bands}>
-          {plan.ageBands.map((band, i) => (
+          {plan.ageBands.map((band, position) => (
             <Fragment key={band}>
-              {i > 0 && <span className="visually-hidden">, </span>}
+              {position > 0 && <span className="visually-hidden">, </span>}
               <span className={styles.outline}>{band}</span>
             </Fragment>
           ))}

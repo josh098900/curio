@@ -119,11 +119,12 @@ jobs:
         run: bash .github/scripts/serve-functions.sh
       # The app, built against the local stack, with Turnstile's public test site key, which
       # passes every check, as the stack's test secret does (supabase/config.toml). The journeys
-      # stand in for Stripe.js, so its key only has to be there.
+      # stand in for Stripe.js and Mapbox, so their keys only have to be there.
       - name: Build the web app against the local stack
         env:
           NEXT_PUBLIC_TURNSTILE_SITE_KEY: 1x00000000000000000000AA
           NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: pk_test_journeys
+          NEXT_PUBLIC_MAPBOX_TOKEN: pk.journeys
         run: |
           eval "$(pnpm --silent supabase status -o env | grep -E '^(API_URL|PUBLISHABLE_KEY)=')"
           echo "NEXT_PUBLIC_SUPABASE_URL=$API_URL" >> "$GITHUB_ENV"

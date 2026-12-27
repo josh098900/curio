@@ -391,7 +391,7 @@ describe("WEB-UI-19 the result, live", () => {
 describe("WEB-UI-02 VerifiedGuard", () => {
   it("WEB-UI-02 shows its content only to someone verified, and the way to verify to anyone else", () => {
     const { rerender } = render(
-      <VerifiedGuard verified={false}>
+      <VerifiedGuard verified={false} refused={false}>
         <button>Join</button>
       </VerifiedGuard>,
     );
@@ -402,10 +402,24 @@ describe("WEB-UI-02 VerifiedGuard", () => {
       "/verify",
     );
     rerender(
-      <VerifiedGuard verified>
+      <VerifiedGuard verified refused={false}>
         <button>Join</button>
       </VerifiedGuard>,
     );
     expect(screen.getByRole("button", { name: "Join" })).toBeVisible();
+  });
+
+  it("WEB-UI-02 offers someone refused no new check, only where to see why", () => {
+    render(
+      <VerifiedGuard verified={false} refused>
+        <button>Join</button>
+      </VerifiedGuard>,
+    );
+    expect(screen.queryByRole("button", { name: "Join" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Verify my ID" })).toBeNull();
+    expect(screen.getByRole("link", { name: "See why" })).toHaveAttribute(
+      "href",
+      "/verify",
+    );
   });
 });

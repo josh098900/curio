@@ -1,0 +1,110 @@
+/* Tear-off tabs: each hangs from the top and stretches as it's pulled, then rips and falls. */
+.tabs {
+  position: relative;
+  display: flex;
+  gap: 3px;
+  height: 104px;
+}
+
+.tabSlot {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+.tab {
+  --dir: -1;
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 0;
+  border: 0;
+  background: var(--camp-paper);
+  color: var(--camp-note-text2);
+  font: 400 var(--text-12) / 1 var(--font-camp-label);
+  writing-mode: vertical-rl;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  transform-origin: 50% 0;
+  transform: translateY(calc(var(--pull, 0) * 0.3px))
+    rotate(calc(var(--pull, 0) * var(--dir) * 0.22deg))
+    scaleY(calc(1 + var(--pull, 0) * 0.004));
+  transition: transform 0.45s cubic-bezier(0.3, 1.7, 0.5, 1);
+}
+
+.right {
+  --dir: 1;
+}
+
+.tab:hover {
+  background: var(--camp-note-1);
+}
+
+.tab[data-dragging] {
+  cursor: grabbing;
+  transition: none;
+}
+
+.tab[data-ripping],
+.tab[data-torn] {
+  clip-path: polygon(
+    0 6px,
+    10% 1px,
+    20% 5px,
+    30% 0,
+    40% 7px,
+    50% 2px,
+    60% 5px,
+    70% 0,
+    80% 6px,
+    90% 1px,
+    100% 5px,
+    100% 100%,
+    0 100%
+  );
+}
+
+.tab[data-torn] {
+  opacity: 0;
+  cursor: default;
+  transform: translate(calc(var(--dir) * 18px), 170px)
+    rotate(calc(var(--dir) * 28deg));
+  transition:
+    transform 0.95s cubic-bezier(0.45, 0, 0.8, 0.45),
+    opacity 0.95s ease-in;
+}
+
+/* The ragged stub a torn tab leaves. */
+.tabSlot:has([data-torn])::before {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 11px;
+  background: var(--camp-paper);
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    100% 5px,
+    90% 9px,
+    80% 4px,
+    70% 10px,
+    60% 5px,
+    50% 8px,
+    40% 3px,
+    30% 9px,
+    20% 5px,
+    10% 10px,
+    0 6px
+  );
+  content: "";
+}
+
+.allGone {
+  position: absolute;
+  inset: 38px 0 auto;
+  color: var(--camp-gold);
+  font: 400 var(--text-12) / 1.3 var(--font-camp-label);
+  text-align: center;
+}

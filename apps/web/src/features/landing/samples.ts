@@ -1,9 +1,7 @@
 // S01's sample plans, near Reykjavík where the campfire scene is set. Nothing here is real or
 // joinable.
-import type { Enums } from "@curio/contracts";
-import type { PlanIcon } from "./pixel/campScene";
-
-export type Category = Enums<"activity_category">;
+import type { Category } from "@/shared/categories";
+import type { PlanIcon } from "./pixel/sprites";
 
 export type SamplePlan = {
   category: Category;
@@ -24,7 +22,7 @@ export const SAMPLE_CITY = "Reykjavík";
 export const SAMPLE_PLANS: SamplePlan[] = [
   {
     category: "outdoors",
-    icon: "istar",
+    icon: "star",
     time: "10:30 pm",
     title: "Northern lights walk",
     area: "Grótta",
@@ -35,7 +33,7 @@ export const SAMPLE_PLANS: SamplePlan[] = [
   },
   {
     category: "going_out",
-    icon: "imug",
+    icon: "mug",
     time: "8:00 pm",
     title: "Drinks at a harbour bar",
     area: "Old Harbour",
@@ -46,7 +44,7 @@ export const SAMPLE_PLANS: SamplePlan[] = [
   },
   {
     category: "day_trips",
-    icon: "icar",
+    icon: "car",
     time: "7:00 am",
     tomorrow: true,
     title: "Carpool to a glacier hike",
@@ -58,7 +56,7 @@ export const SAMPLE_PLANS: SamplePlan[] = [
   },
   {
     category: "day_trips",
-    icon: "iice",
+    icon: "iceCave",
     time: "9:00 am",
     tomorrow: true,
     title: "Ice cave tour, shared ride",
@@ -70,7 +68,7 @@ export const SAMPLE_PLANS: SamplePlan[] = [
   },
   {
     category: "chilled",
-    icon: "ihot",
+    icon: "hotSpring",
     time: "6:30 pm",
     title: "Hot spring soak at sunset",
     area: "Laugardalur",
@@ -81,7 +79,7 @@ export const SAMPLE_PLANS: SamplePlan[] = [
   },
   {
     category: "food",
-    icon: "ifood",
+    icon: "hotDog",
     time: "11:00 pm",
     title: "Late-night hot dog run",
     area: "Miðborg",
@@ -92,7 +90,7 @@ export const SAMPLE_PLANS: SamplePlan[] = [
   },
   {
     category: "going_out",
-    icon: "imug",
+    icon: "mug",
     time: "9:00 pm",
     title: "Pub quiz, solo teams",
     area: "Laugavegur",
@@ -103,7 +101,7 @@ export const SAMPLE_PLANS: SamplePlan[] = [
   },
   {
     category: "day_trips",
-    icon: "icar",
+    icon: "car",
     time: "8:30 am",
     tomorrow: true,
     title: "Carpool to Vík's black beach",

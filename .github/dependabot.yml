@@ -15,9 +15,10 @@ updates:
       minor-and-patch:
         update-types: [minor, patch]
         exclude-patterns: [supabase]
-    # Major versions the toolchain can't take yet. Next's React, import and accessibility ESLint
+    # Versions Curio can't take yet. Next's React, import and accessibility ESLint
     # plugins support ESLint 9 at most, typescript-eslint supports TypeScript below 6.1, and
-    # Node's types follow the Node 24 runtime in .nvmrc. Lift each rule once that changes.
+    # Node's types follow the Node 24 runtime in .nvmrc. @vis.gl/react-mapbox 8.2 needs an alpha
+    # package whose source isn't public. Lift each rule once that changes.
     ignore:
       - dependency-name: eslint
         update-types: ["version-update:semver-major"]
@@ -27,6 +28,8 @@ updates:
         update-types: ["version-update:semver-major"]
       - dependency-name: "@types/node"
         update-types: ["version-update:semver-major"]
+      - dependency-name: "@vis.gl/react-mapbox"
+        update-types: ["version-update:semver-minor"]
   # The Edge Functions' imports, pinned in deno.json and locked in deno.lock.
   - package-ecosystem: deno
     directory: /supabase/functions

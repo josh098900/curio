@@ -1,0 +1,78 @@
+/* The whole screen on a phone: search, the map, then the pin and the note. */
+.dialog {
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  padding: 0;
+  border: 0;
+  background: var(--surface);
+  color: var(--text);
+}
+
+.dialog[open] {
+  display: grid;
+  grid-template-rows: auto minmax(260px, 1fr) auto;
+}
+
+.dialog::backdrop {
+  background: var(--scrim);
+}
+
+.panel {
+  display: grid;
+  align-content: start;
+  gap: var(--space-12);
+  padding: var(--space-16);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.head h2 {
+  font-size: var(--display-40);
+}
+
+.map {
+  position: relative;
+  border-block: 3px solid var(--edge);
+}
+
+.pin {
+  width: 44px;
+  height: 44px;
+  color: var(--err);
+}
+
+/* Over the middle of the map, its point on the spot where it will go. */
+.waiting {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -100%);
+  pointer-events: none;
+}
+
+/* On desktop, the map fills the right, beside everything else. */
+@media (min-width: 900px) {
+  .dialog {
+    width: min(1100px, calc(100vw - 2 * var(--space-32)));
+    height: min(720px, calc(100dvh - 2 * var(--space-32)));
+    border: var(--edge-width) solid var(--edge);
+  }
+
+  .dialog[open] {
+    grid-template-rows: auto 1fr;
+    grid-template-columns: 380px 1fr;
+  }
+
+  .map {
+    grid-row: 1 / -1;
+    grid-column: 2;
+    border-block: 0;
+    border-inline-start: 3px solid var(--edge);
+  }
+}

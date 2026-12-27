@@ -300,6 +300,22 @@ describe("every link is the shared Link, which never prefetches", () => {
   });
 });
 
+describe("NF-PRIV-03 every map is CurioMap, which asks before Mapbox keeps anything", () => {
+  const code = 'export { Map } from "@vis.gl/react-mapbox";\n';
+
+  it("Mapbox's own map is refused elsewhere", async () => {
+    expect(
+      await rulesBroken(code, "src/features/activities/ActivityMap.tsx"),
+    ).toContain("no-restricted-imports");
+  });
+
+  it("CurioMap may use it", async () => {
+    expect(
+      await rulesBroken(code, "src/shared/map/CurioMap.tsx"),
+    ).not.toContain("no-restricted-imports");
+  });
+});
+
 describe("no inline styles, which the CSP refuses", () => {
   it.each([
     [

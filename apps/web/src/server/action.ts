@@ -32,12 +32,16 @@ export type ActionFailure = {
 
 export type ActionResult<Output> = { ok: true; data: Output } | ActionFailure;
 
-type Parsed<Input> = { value: Input } | { fields: Record<string, FieldRule> };
+type Parsed<Input> =
+  | { value: Input }
+  | { fields: Record<string, FieldRule> }
+  | { messages: Record<string, string> };
 
 /**
  * Checks an action's input with the check functions in packages/contracts (no schema library;
- * T18): it returns the value, or each failing field with one of the contract's rule ids. It
- * may be async, to read a file's first bytes.
+ * T18): it returns the value, or each failing field with one of the contract's rule ids, or with
+ * its message where the check gives a clearer one than the rule's. It may be async, to read a
+ * file's first bytes.
  */
 export type InputParser<Input> = (
   raw: unknown,
@@ -150,6 +154,7 @@ async function settle<Input, Output>(
 ): Promise<ActionResult<Output>> {
   try {
     const parsed = await parse(raw);
+    if ("messages" in parsed) return failure("INVALID_INPUT", parsed.messages);
     if ("fields" in parsed) {
       const fields: Record<string, string> = {};
       for (const [field, rule] of Object.entries(parsed.fields))

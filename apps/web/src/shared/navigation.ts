@@ -24,6 +24,7 @@ export function safeNextPath(value: unknown): string | null {
 /** Each page's name, as S56's "You'll go back to …" says it. Add a page here as it's built. */
 const PAGE_NAMES: Record<string, string> = {
   "/": "Discover",
+  "/create": "Create activity",
   "/verify": "Verify my ID",
 };
 

@@ -1,6 +1,6 @@
 // The landing page, the terms of use and the privacy notice (T19, T82, T83): S01, S05 and S06, signed out.
 import { expect, type Page, test } from "@playwright/test";
-import { seriousIssues } from "./support";
+import { cspViolations, seriousIssues, storedIn } from "./support";
 
 test("NF-PRIV-03 a first visit stores nothing, cookies or storage, before any consent", async ({
   page,
@@ -23,13 +23,7 @@ test("NF-PRIV-03 a first visit stores nothing, cookies or storage, before any co
         page.getByRole("button", { name: "Send code" }),
       ).toBeEnabled();
     expect(await context.cookies(), path).toEqual([]);
-    const stored = await page.evaluate(async () => [
-      ...Object.keys(localStorage),
-      ...Object.keys(sessionStorage),
-      ...(await indexedDB.databases()).map(({ name }) => `indexedDB ${name}`),
-      ...(await caches.keys()).map((name) => `cache ${name}`),
-    ]);
-    expect(stored, path).toEqual([]);
+    expect(await storedIn(page), path).toEqual([]);
   }
 });
 
@@ -108,17 +102,7 @@ test("NF-A11Y-04 with reduced motion S01's scene and list never move, and there'
 test("S01 opens a plan as its card and tears off a tab, within its CSP (WEB-ACT-12)", async ({
   page,
 }) => {
-  const violations: string[] = [];
-  await page.exposeFunction("cspViolation", (directive: string) =>
-    violations.push(directive),
-  );
-  await page.addInitScript(() =>
-    addEventListener("securitypolicyviolation", (event) =>
-      (window as unknown as { cspViolation(d: string): void }).cspViolation(
-        event.violatedDirective,
-      ),
-    ),
-  );
+  const violations = await cspViolations(page);
   await page.goto("/");
   // Paused, so no one joins the plan while the card is checked.
   await page.getByRole("button", { name: "Pause scene" }).click();

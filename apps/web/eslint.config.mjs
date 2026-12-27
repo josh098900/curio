@@ -22,6 +22,12 @@ const nextLinkImport = {
   name: "next/link",
   message: "Use Link from src/shared/ui/Link.tsx, which never prefetches.",
 };
+const mapImport = {
+  name: "@vis.gl/react-mapbox",
+  importNames: ["Map", "default"],
+  message:
+    "Use CurioMap from src/shared/map, which asks before Mapbox keeps anything in the browser.",
+};
 
 const eslintConfig = defineConfig([
   ...nextVitals,
@@ -114,19 +120,31 @@ const eslintConfig = defineConfig([
     rules: {
       "no-restricted-imports": [
         "error",
-        { paths: [nextLinkImport], patterns: restrictedImportPatterns },
+        {
+          paths: [nextLinkImport, mapImport],
+          patterns: restrictedImportPatterns,
+        },
       ],
       "curio/data-access-imports": "error",
     },
   },
-  // The shared Link may import next/link. A later no-restricted-imports replaces an earlier one, so
-  // this keeps the other patterns.
+  // The shared Link may import next/link, and CurioMap Mapbox's map. A later no-restricted-imports
+  // replaces an earlier one, so each keeps the other refusals.
   {
     files: ["src/shared/ui/Link.tsx"],
     rules: {
       "no-restricted-imports": [
         "error",
-        { patterns: restrictedImportPatterns },
+        { paths: [mapImport], patterns: restrictedImportPatterns },
+      ],
+    },
+  },
+  {
+    files: ["src/shared/map/CurioMap.tsx"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        { paths: [nextLinkImport], patterns: restrictedImportPatterns },
       ],
     },
   },

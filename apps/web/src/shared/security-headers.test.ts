@@ -144,7 +144,7 @@ describe("WEB-ACT-12 the Content Security Policy", () => {
 });
 
 describe("WEB-ACT-12 the fixed headers", () => {
-  it("WEB-ACT-12 HSTS, nosniff, the Referrer-Policy, no framing, and the camera for Stripe's ID check alone", () => {
+  it("WEB-ACT-12 HSTS, nosniff, the Referrer-Policy, no framing, and the camera for Stripe's ID check", () => {
     expect(
       Object.fromEntries(FIXED_HEADERS.map(({ key, value }) => [key, value])),
     ).toEqual({
