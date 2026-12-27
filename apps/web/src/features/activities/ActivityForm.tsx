@@ -24,7 +24,6 @@ import { createActivity } from "./actions";
 import {
   EMPTY_DRAFT,
   toActivityInput,
-  type ActivityDraft,
   type ChangeDraft,
 } from "./activityDraft";
 import styles from "./ActivityForm.module.css";
@@ -60,8 +59,8 @@ export function ActivityForm() {
   const [choosingPoint, setChoosingPoint] = useState(false);
   const [publishing, startPublishing] = useTransition();
 
-  const change: ChangeDraft = (part, value) => {
-    const changed: ActivityDraft = { ...draft, [part]: value };
+  const change: ChangeDraft = (changes) => {
+    const changed = { ...draft, ...changes };
     setDraft(changed);
     // A mark goes once its field is right, which another field can make it: the end by the start,
     // and both by the meeting point's time zone. New marks wait until Publish is pressed.
@@ -138,12 +137,12 @@ export function ActivityForm() {
             label="Title"
             hint={`${TITLE.min}–${TITLE.max} characters`}
             value={draft.title}
-            onChange={(event) => change("title", event.target.value)}
+            onChange={(event) => change({ title: event.target.value })}
             error={errors.title}
           />
           <CategorySelect
             value={draft.category}
-            onChange={(category) => change("category", category)}
+            onChange={(category) => change({ category })}
             error={errors.category}
           />
           <TextArea
@@ -155,7 +154,7 @@ export function ActivityForm() {
             }
             hint={`Everyone sees this. Up to ${DESCRIPTION.max.toLocaleString("en-GB")} characters`}
             value={draft.description}
-            onChange={(event) => change("description", event.target.value)}
+            onChange={(event) => change({ description: event.target.value })}
             error={errors.description}
           />
         </section>
@@ -174,7 +173,7 @@ export function ActivityForm() {
             label="General area"
             hint={`Everyone sees this, so name the area and not the exact place. ${AREA_LABEL.min}–${AREA_LABEL.max} characters`}
             value={draft.area}
-            onChange={(event) => change("area", event.target.value)}
+            onChange={(event) => change({ area: event.target.value })}
             error={errors.area_label}
           />
           <MeetingPointField
@@ -194,7 +193,7 @@ export function ActivityForm() {
             min={GROUP_SIZE.min}
             max={GROUP_SIZE.max}
             value={draft.spaces}
-            onChange={(event) => change("spaces", event.target.value)}
+            onChange={(event) => change({ spaces: event.target.value })}
             error={errors.max_participants}
           />
         </section>
@@ -212,7 +211,7 @@ export function ActivityForm() {
       {choosingPoint && (
         <MeetingPointPicker
           current={draft.meetingPoint}
-          onUse={(chosen) => change("meetingPoint", chosen)}
+          onUse={(meetingPoint) => change({ meetingPoint })}
           onClose={() => setChoosingPoint(false)}
         />
       )}

@@ -25,11 +25,8 @@ export type ActivityDraft = {
   inDeviceTime: boolean;
 };
 
-/** Changes one part of the draft. */
-export type ChangeDraft = <Part extends keyof ActivityDraft>(
-  part: Part,
-  value: ActivityDraft[Part],
-) => void;
+/** Changes some parts of the draft. */
+export type ChangeDraft = (changes: Partial<ActivityDraft>) => void;
 
 export const EMPTY_DRAFT: ActivityDraft = {
   title: "",
@@ -42,6 +39,23 @@ export const EMPTY_DRAFT: ActivityDraft = {
   meetingPoint: null,
   inDeviceTime: false,
 };
+
+const USUAL_HOURS = 2;
+
+/** The usual end for a start, or none if the start isn't a date. Both are local times. */
+function usualEnd(start: string): string {
+  // Read as UTC, whose clocks never change, so the hours add up.
+  const end = new Date(`${start}Z`);
+  if (Number.isNaN(end.valueOf())) return "";
+  end.setUTCHours(end.getUTCHours() + USUAL_HOURS);
+  return end.toISOString().slice(0, "2027-01-10T19:30".length);
+}
+
+/** The draft with a new start. The end moves with it, until the host sets an end of their own. */
+export function withStart(draft: ActivityDraft, start: string): ActivityDraft {
+  const endFollows = draft.end === "" || draft.end === usualEnd(draft.start);
+  return { ...draft, start, end: endFollows ? usualEnd(start) : draft.end };
+}
 
 /** The zone the times are in: the meeting point's, or the device's if chosen or until there's one. */
 export const timeZoneOf = (

@@ -89,11 +89,11 @@ async function hostedBy(page: Page) {
     .map(({ value }) => value)
     .join("")
     .slice("base64-".length);
-  const { access_token } = JSON.parse(
+  const { access_token, user } = JSON.parse(
     Buffer.from(session, "base64url").toString(),
   );
   const response = await fetch(
-    `${supabase.url}/rest/v1/activities?select=title,timezone,starts_at,ends_at,activity_locations(location,meeting_note)`,
+    `${supabase.url}/rest/v1/activities?host_id=eq.${user.id}&select=title,timezone,starts_at,ends_at,activity_locations(location,meeting_note)`,
     {
       headers: {
         apikey: supabase.key,

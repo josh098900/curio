@@ -63,3 +63,4 @@ export {
 } from "./text";
 export type { TextRule, TextVerdict } from "./text";
 export type { Point } from "./location";
+export type { ActivitySummary, NearbyActivity } from "./public-activity";
