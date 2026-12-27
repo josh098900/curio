@@ -1,5 +1,6 @@
 import { useId } from "react";
 import { Button } from "@/shared/ui/Button";
+import { cityOf } from "@/shared/times";
 import { TextField } from "@/shared/ui/fields";
 import {
   timeZoneOf,
@@ -7,7 +8,7 @@ import {
   type ChangeDraft,
 } from "./activityDraft";
 import styles from "./ActivityForm.module.css";
-import { cityOf, differAt } from "./timeZones";
+import { differAt } from "./timeZones";
 
 /**
  * When it starts and ends, and the time zone that's in: the meeting point's, unless the host chooses

@@ -1,0 +1,60 @@
+/* The whole screen on a phone; a panel in the middle on desktop. */
+.dialog {
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  padding: var(--space-16);
+  border: 0;
+  background: var(--surface);
+  color: var(--text);
+}
+
+.dialog[open] {
+  display: grid;
+  align-content: start;
+  gap: var(--space-24);
+}
+
+.dialog::backdrop {
+  background: var(--scrim);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.head h2 {
+  font-size: var(--display-40);
+}
+
+.location {
+  display: grid;
+  gap: var(--space-12);
+}
+
+.explanation {
+  display: grid;
+  gap: var(--space-12);
+  padding: var(--space-16);
+  background: var(--tint);
+  color: var(--on-tint);
+}
+
+.answers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+}
+
+@media (min-width: 900px) {
+  .dialog {
+    width: 520px;
+    height: fit-content;
+    max-height: calc(100dvh - 2 * var(--space-32));
+    padding: var(--space-24);
+    border: var(--edge-width) solid var(--edge);
+  }
+}

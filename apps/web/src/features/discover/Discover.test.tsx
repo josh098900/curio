@@ -1,0 +1,382 @@
+// S13 (WEB-UI-21): the list as it opens, every state of a search, and what each row says. The action
+// is a stand-in; its own test covers it, and LocationPicker's covers choosing a place.
+import { ERROR_MESSAGES, type NearbyActivity } from "@curio/contracts";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
+import { redirect } from "next/navigation";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { manyWalks, sunsetWalk } from "../../../test/activities";
+import { NOW, pinTheClock } from "../../../test/fake-supabase";
+import { RedirectBoundary } from "../../../test/redirect-boundary";
+import type { NearbyPage, SearchPlace } from "@/shared/nearby";
+import { findActivities } from "./actions";
+import { Discover } from "./Discover";
+
+vi.mock("./actions", () => ({ findActivities: vi.fn() }));
+/** What the stand-in picker gives when its button is pressed. */
+let picked: SearchPlace;
+vi.mock("./LocationPicker", () => ({
+  LocationPicker: ({
+    onChoose,
+    onClose,
+  }: {
+    onChoose: (place: SearchPlace) => void;
+    onClose: () => void;
+  }) => (
+    <button
+      onClick={() => {
+        onChoose(picked);
+        onClose();
+      }}
+    >
+      Use this place
+    </button>
+  ),
+}));
+
+const LISBON = { name: "Lisbon", centre: { lat: 38.7223, lng: -9.1393 } };
+const PORTO = { name: "Porto", centre: { lat: 41.1579, lng: -8.6291 } };
+const page = (
+  activities: NearbyActivity[] = [sunsetWalk],
+  more = false,
+): NearbyPage => ({ activities, more });
+
+/** What the server found near someone's connection. */
+const near = (place: SearchPlace, found = page()) => ({
+  place,
+  page: found,
+  searchedAt: NOW.getTime(),
+});
+
+/** A new viewer each time, so no test finds the place another chose. */
+const open = (
+  start: ReturnType<typeof near> | null,
+  viewerId: string = crypto.randomUUID(),
+) =>
+  render(<Discover viewerId={viewerId} start={start} />, {
+    wrapper: RedirectBoundary,
+  });
+const openWith = (activities: NearbyActivity[], more = false) =>
+  open(near(LISBON, page(activities, more)));
+
+const press = (name: string) =>
+  act(async () => fireEvent.click(screen.getByRole("button", { name })));
+async function choose(place: SearchPlace) {
+  picked = place;
+  await press("Change area");
+  await press("Use this place");
+}
+const answer = (data: NearbyPage) =>
+  vi.mocked(findActivities).mockResolvedValue({ ok: true, data });
+const row = (title = sunsetWalk.title) =>
+  within(screen.getByRole("article", { name: title }));
+
+beforeEach(() => {
+  pinTheClock();
+  answer(page());
+});
+afterEach(() => {
+  vi.useRealTimers();
+  vi.resetAllMocks();
+});
+
+describe("WEB-UI-21 Discover as it opens", () => {
+  it("WEB-UI-21 lists what's near where the connection is, and says that's a guess", () => {
+    openWith([sunsetWalk]);
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Discover" }),
+    ).toBeVisible();
+    expect(screen.getByText(/^Near/)).toHaveTextContent(
+      "Near Lisbon, within 25 km",
+    );
+    expect(screen.getByText(/internet connection/)).toBeVisible();
+    expect(screen.getByRole("article")).toBeVisible();
+    // The server had already searched.
+    expect(findActivities).not.toHaveBeenCalled();
+  });
+
+  it("WEB-UI-21 opened again without leaving it, shows what's there now, still as a guess", () => {
+    const { rerender } = openWith([]);
+    const later = { ...near(LISBON), searchedAt: NOW.getTime() + 1 };
+    rerender(<Discover viewerId="ana" start={later} />);
+    expect(screen.getByRole("article")).toBeVisible();
+    expect(screen.getByText(/internet connection/)).toBeVisible();
+  });
+
+  it("WEB-UI-21 asks for a place when the connection's isn't known", async () => {
+    open(null);
+    expect(
+      screen.getByRole("heading", { name: "Where are you?" }),
+    ).toBeVisible();
+    picked = PORTO;
+    await press("Choose a place");
+    await press("Use this place");
+    expect(screen.getByRole("article")).toBeVisible();
+  });
+});
+
+describe("WEB-UI-21 what a row says", () => {
+  it("WEB-UI-21 what someone needs to decide, before names or faces of those going", () => {
+    openWith([sunsetWalk]);
+    const { getByText, getByRole } = row();
+    expect(
+      getByRole("heading", { level: 3, name: sunsetWalk.title }),
+    ).toBeVisible();
+    expect(
+      getByText("Sun 10 Jan, 7:30 pm to 9:00 pm, Lisbon time"),
+    ).toBeVisible();
+    expect(getByText("Outdoors")).toBeVisible();
+    expect(getByText("Alfama").parentElement).toHaveTextContent(
+      "Alfama, 800 m away",
+    );
+    expect(getByText("Hal").parentElement).toHaveTextContent("Hosted by Hal");
+    expect(getByText("ID verified")).toBeVisible();
+    expect(getByText("4 going")).toBeVisible();
+    expect(getByText("2 spaces left")).toBeVisible();
+    expect(getByText("Ages 18–24, 25–34, 55+")).toBeVisible();
+  });
+
+  it("WEB-UI-21 names the hostel in place of whoever posted for it", () => {
+    openWith([
+      { ...sunsetWalk, hostel_id: "h1", hostel_name: "Casa Curiosa Hostel" },
+    ]);
+    const { getByText, queryByText } = row();
+    expect(getByText("Casa Curiosa Hostel")).toBeVisible();
+    expect(getByText("Verified hostel")).toBeVisible();
+    expect(queryByText("Hal")).toBeNull();
+    expect(queryByText("ID verified")).toBeNull();
+  });
+
+  it("WEB-UI-21 one space left, or none and Full", () => {
+    openWith([
+      { ...sunsetWalk, spaces_left: 1 },
+      {
+        ...sunsetWalk,
+        id: "full",
+        title: "Quiz night",
+        status: "full",
+        spaces_left: 0,
+      },
+    ]);
+    expect(row().getByText("1 space left")).toBeVisible();
+    expect(row("Quiz night").getByText("Full")).toBeVisible();
+    expect(row("Quiz night").queryByText(/left/)).toBeNull();
+  });
+
+  it("WEB-UI-21 whether the viewer hosts it or is going", () => {
+    open(
+      near(
+        LISBON,
+        page([
+          { ...sunsetWalk, host_id: "me" },
+          { ...sunsetWalk, id: "2", title: "Quiz night", has_joined: true },
+        ]),
+      ),
+      "me",
+    );
+    expect(row().getByText("Hosting")).toBeVisible();
+    expect(row().getByText("you").parentElement).toHaveTextContent(
+      "Hosted by you",
+    );
+    expect(row("Quiz night").getByText("Joined")).toBeVisible();
+  });
+
+  it("WEB-UI-21 nothing about ages while nobody going has a band", () => {
+    openWith([{ ...sunsetWalk, joined_count: 0, age_bands: {} }]);
+    expect(row().getByText("0 going")).toBeVisible();
+    expect(row().queryByText(/^Ages/)).toBeNull();
+  });
+});
+
+describe("WEB-UI-21 when activities are", () => {
+  const startingAt = (
+    title: string,
+    starts_at: string,
+    timezone = "Europe/Lisbon",
+  ) => ({ ...sunsetWalk, id: title, title, starts_at, timezone });
+
+  it("WEB-UI-21 groups them by day where each one is, leaving out the days with none", () => {
+    openWith([
+      startingAt("This evening", "2027-01-10T19:30:00Z"),
+      startingAt("Late in Lisbon", "2027-01-10T23:30:00Z"),
+      startingAt("Late in Madrid", "2027-01-10T23:30:00Z", "Europe/Madrid"),
+      startingAt("Just after midnight", "2027-01-11T00:30:00Z"),
+      startingAt("In six days", "2027-01-16T10:00:00Z"),
+      startingAt("In a week", "2027-01-17T10:00:00Z"),
+    ]);
+    const groups = screen.getAllByRole("region").map((group) => ({
+      day: within(group).getByRole("heading", { level: 2 }).textContent,
+      titles: within(group)
+        .getAllByRole("heading", { level: 3 })
+        .map(({ textContent }) => textContent),
+    }));
+    expect(groups).toEqual([
+      { day: "Today", titles: ["This evening", "Late in Lisbon"] },
+      { day: "Tomorrow", titles: ["Late in Madrid", "Just after midnight"] },
+      { day: "This week", titles: ["In six days"] },
+      { day: "Later", titles: ["In a week"] },
+    ]);
+  });
+
+  it("WEB-UI-21 says how soon one starts from three hours before, and drops it once it has", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(NOW);
+    openWith([
+      startingAt("Soon", "2027-01-10T12:01:00Z"),
+      startingAt("In three hours", "2027-01-10T15:00:00Z"),
+      startingAt("Later on", "2027-01-10T15:02:00Z"),
+    ]);
+    expect(row("Soon").getByText("Starts in 1 min")).toBeVisible();
+    expect(row("In three hours").getByText("Starts in 3 hours")).toBeVisible();
+    expect(row("Later on").queryByText(/^Starts in/)).toBeNull();
+    act(() => void vi.advanceTimersByTime(60_000));
+    expect(screen.queryByRole("article", { name: "Soon" })).toBeNull();
+    expect(
+      row("In three hours").getByText("Starts in 2 hours 59 min"),
+    ).toBeVisible();
+  });
+});
+
+describe("WEB-UI-21 searching somewhere else", () => {
+  it("WEB-UI-21 shows it's loading, then what's there, and says how many", async () => {
+    openWith([sunsetWalk]);
+    let finish!: (data: NearbyPage) => void;
+    vi.mocked(findActivities).mockReturnValue(
+      new Promise((resolve) => {
+        finish = (data) => resolve({ ok: true, data });
+      }),
+    );
+    await choose(PORTO);
+    expect(findActivities).toHaveBeenCalledExactlyOnceWith({
+      centre: PORTO.centre,
+      after: null,
+    });
+    expect(screen.getByText("Loading…")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Discover" })).toHaveFocus();
+    expect(screen.queryByRole("article")).toBeNull();
+    expect(screen.queryByText(/internet connection/)).toBeNull();
+
+    await act(async () => finish(page(manyWalks(2))));
+    expect(screen.getAllByRole("article")).toHaveLength(2);
+    expect(screen.getByText("2 activities near Porto")).toHaveAttribute(
+      "role",
+      "status",
+    );
+  });
+
+  it("WEB-UI-21 with nothing there, offers another area or creating one", async () => {
+    openWith([sunsetWalk]);
+    answer(page([]));
+    await choose(PORTO);
+    const empty = screen
+      .getByRole("heading", { level: 2, name: "Nothing on near you yet" })
+      .closest("section")!;
+    expect(empty).toHaveTextContent(
+      "There's nothing within 25 km of Porto yet.",
+    );
+    expect(
+      within(empty).getByRole("button", { name: "Change area" }),
+    ).toBeVisible();
+    expect(
+      within(empty).getByRole("link", { name: "Create one" }),
+    ).toHaveAttribute("href", "/create");
+  });
+
+  it.each([
+    [
+      "refused",
+      () =>
+        vi.mocked(findActivities).mockResolvedValue({
+          ok: false,
+          code: "UNAVAILABLE",
+          message: ERROR_MESSAGES.UNAVAILABLE,
+          fields: {},
+        }),
+    ],
+    [
+      "never answered",
+      () =>
+        vi.mocked(findActivities).mockRejectedValue(new TypeError("offline")),
+    ],
+  ])(
+    "WEB-UI-21 a search %s says so, and can be tried again",
+    async (_, fail) => {
+      openWith([sunsetWalk]);
+      fail();
+      await choose(PORTO);
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        ERROR_MESSAGES.UNAVAILABLE,
+      );
+      answer(page());
+      await press("Try again");
+      expect(findActivities).toHaveBeenLastCalledWith({
+        centre: PORTO.centre,
+        after: null,
+      });
+      expect(screen.getByRole("article")).toBeVisible();
+    },
+  );
+
+  it("WEB-UI-21 signed out, a search lets the action send the browser to sign in", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.mocked(findActivities).mockImplementation(async () =>
+      redirect("/sign-in"),
+    );
+    openWith([sunsetWalk]);
+    await choose(PORTO);
+    expect(screen.getByText("Leaving")).toBeInTheDocument();
+  });
+
+  it("WEB-UI-21 back on Discover, searches the place chosen before again, for whoever chose it", async () => {
+    const start = near(LISBON);
+    const { unmount } = open(start, "ana");
+    await choose(PORTO);
+    unmount();
+
+    const returned = open(start, "ana");
+    await waitFor(() => expect(findActivities).toHaveBeenCalledTimes(2));
+    expect(screen.getByText(/^Near/)).toHaveTextContent("Near Porto");
+    returned.unmount();
+
+    open(start, "someone else");
+    expect(screen.getByText(/^Near/)).toHaveTextContent("Near Lisbon");
+    expect(findActivities).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("WEB-UI-21 a long list", () => {
+  const walks = manyWalks(3);
+
+  it("WEB-UI-21 Show more adds the next page, and takes the focus to the first of it", async () => {
+    openWith(walks.slice(0, 2), true);
+    answer(page(walks.slice(2)));
+    await press("Show more");
+    expect(findActivities).toHaveBeenCalledExactlyOnceWith({
+      centre: LISBON.centre,
+      after: { starts_at: walks[1].starts_at, id: walks[1].id },
+    });
+    expect(screen.getAllByRole("article")).toHaveLength(3);
+    expect(screen.getByRole("article", { name: "Walk 3" })).toHaveFocus();
+    expect(screen.queryByRole("button", { name: "Show more" })).toBeNull();
+  });
+
+  it("WEB-UI-21 keeps the list when the next page fails, to try again", async () => {
+    openWith(walks.slice(0, 2), true);
+    vi.mocked(findActivities).mockRejectedValue(new TypeError("offline"));
+    await press("Show more");
+    expect(screen.getAllByRole("article")).toHaveLength(2);
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      ERROR_MESSAGES.UNAVAILABLE,
+    );
+    answer(page(walks.slice(2)));
+    await press("Show more");
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.getAllByRole("article")).toHaveLength(3);
+  });
+});

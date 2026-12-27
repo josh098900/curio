@@ -44,6 +44,7 @@ export {
   DESCRIPTION,
   GROUP_SIZE,
   isTimeZone,
+  isUuid,
   MEETING_NOTE,
   messagesOf,
   TITLE,
@@ -62,5 +63,6 @@ export {
   toStoredText,
 } from "./text";
 export type { TextRule, TextVerdict } from "./text";
+export { isPoint } from "./location";
 export type { Point } from "./location";
 export type { ActivitySummary, NearbyActivity } from "./public-activity";

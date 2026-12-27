@@ -11,7 +11,7 @@
 
 import { Constants } from "./database.types";
 import { FIELD_RULE_MESSAGES, type FieldRule } from "./errors";
-import type { Point } from "./location";
+import { isPoint, type Point } from "./location";
 import { checkText, type TextRule, type TextVerdict } from "./text";
 
 export const TITLE: TextRule = { min: 3, max: 80, refuseHidden: true };
@@ -115,6 +115,9 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const ZONE_NAME = /^[A-Z][A-Za-z0-9_+-]*(\/[A-Z][A-Za-z0-9_+-]*)*$/;
 const LOCAL_TIME = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?$/;
 
+export const isUuid = (id: unknown): id is string =>
+  typeof id === "string" && UUID.test(id);
+
 /** An IANA time zone, such as Europe/Lisbon, written as the database knows it. */
 export function isTimeZone(zone: unknown): zone is string {
   if (typeof zone !== "string" || !ZONE_NAME.test(zone)) return false;
@@ -203,20 +206,6 @@ export function zonedTime(
   };
 }
 
-function isPoint(raw: unknown): raw is Point {
-  if (typeof raw !== "object" || raw === null || Array.isArray(raw))
-    return false;
-  const { lat, lng } = raw as Record<string, unknown>;
-  return (
-    typeof lat === "number" &&
-    typeof lng === "number" &&
-    lat >= -90 &&
-    lat <= 90 &&
-    lng >= -180 &&
-    lng <= 180
-  );
-}
-
 /**
  * Checks a new activity against the time given, as create_activity will. Gives its arguments, or
  * every problem in the order the database checks them.
@@ -251,7 +240,7 @@ export function checkActivity(
 
   const id = input.id;
   if (missing(id)) refuse("id", "required");
-  else if (typeof id !== "string" || !UUID.test(id)) refuse("id", "invalid");
+  else if (!isUuid(id)) refuse("id", "invalid");
 
   const title = text("title", input.title, TITLE);
   const description = text("description", input.description, DESCRIPTION);

@@ -18,6 +18,21 @@ export type Point = {
   lng: number;
 };
 
+/** Whether something a client sent is a point on the globe. */
+export function isPoint(raw: unknown): raw is Point {
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw))
+    return false;
+  const { lat, lng } = raw as Record<string, unknown>;
+  return (
+    typeof lat === "number" &&
+    typeof lng === "number" &&
+    lat >= -90 &&
+    lat <= 90 &&
+    lng >= -180 &&
+    lng <= 180
+  );
+}
+
 const ROWS_PER_DEGREE = 100;
 const CELLS_AT_EQUATOR = 36000;
 // The top row is the last one below the pole, so 90 degrees north falls in it.

@@ -12,10 +12,6 @@ export function useDeviceTimeZone(): string | null {
   );
 }
 
-/** A time zone as people name it: Buenos Aires for America/Argentina/Buenos_Aires. */
-export const cityOf = (timeZone: string) =>
-  timeZone.split("/").at(-1)!.replaceAll("_", " ");
-
 /**
  * Whether a local time, such as 2027-01-10T19:30, is a different moment in each of two zones. Names
  * alone can't say: one zone can have two, such as Asia/Kolkata and Asia/Calcutta.

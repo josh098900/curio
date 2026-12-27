@@ -13,11 +13,11 @@ import { Marker } from "@vis.gl/react-mapbox";
 import type { Map as MapboxMap } from "mapbox-gl";
 import { useEffect, useId, useRef, useState } from "react";
 import { CurioMap } from "@/shared/map/CurioMap";
+import { PlaceSearch } from "@/shared/places/PlaceSearch";
 import { Button } from "@/shared/ui/Button";
 import { Optional, TextArea } from "@/shared/ui/fields";
 import type { MeetingPoint } from "./activityDraft";
 import styles from "./MeetingPointPicker.module.css";
-import { PlaceSearch } from "./PlaceSearch";
 
 /** Close enough to tell one side of a street from the other. */
 const STREET_ZOOM = 16;
@@ -123,9 +123,12 @@ export default function MeetingPointPicker({
           </Button>
         </div>
         <PlaceSearch
+          label="Search for a place"
+          hint="Search moves the map. Nothing you search is saved."
+          failure="Search isn't working. You can still move the map yourself."
           disabled={!map}
           near={() => toPoint(map!.getCenter())}
-          onChoose={showPlace}
+          onChoose={({ centre }) => showPlace(centre)}
         />
       </div>
 

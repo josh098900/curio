@@ -10,10 +10,11 @@ import {
 } from "@curio/contracts";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { redirect, useRouter } from "next/navigation";
-import { Component, type ComponentType, type ReactNode } from "react";
+import type { ComponentType, ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ACTIVITY_CASES, readyDraft } from "../../../test/activity-cases";
 import { NOW, pinTheClock } from "../../../test/fake-supabase";
+import { RedirectBoundary } from "../../../test/redirect-boundary";
 import { useToast } from "@/shared/ui/Toast";
 import { createActivity } from "./actions";
 import type { ActivityDraft, MeetingPoint } from "./activityDraft";
@@ -429,12 +430,7 @@ describe("WEB-UI-20 publishing", () => {
     vi.mocked(createActivity).mockImplementation(async () =>
       redirect("/sign-in"),
     );
-    class Router extends Component<{ children: ReactNode }> {
-      state = { leaving: false };
-      static getDerivedStateFromError = () => ({ leaving: true });
-      render = () => (this.state.leaving ? "Leaving" : this.props.children);
-    }
-    await fillIn({}, Router);
+    await fillIn({}, RedirectBoundary);
     await press("Publish");
     expect(screen.getByText("Leaving")).toBeInTheDocument();
   });

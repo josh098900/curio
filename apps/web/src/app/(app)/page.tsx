@@ -1,36 +1,34 @@
-import { IconCirclePlus, IconCompass } from "@tabler/icons-react";
 import { redirect } from "next/navigation";
+import { Discover } from "@/features/discover/Discover";
 import { Landing } from "@/features/landing/Landing";
+import { activitiesNear } from "@/server/activities";
+import { placeOfConnection } from "@/server/connection";
 import { myProfile } from "@/server/profile";
 import { currentUser } from "@/server/session";
 import { onboardingPath, pathWithQuery } from "@/shared/navigation";
-import { SystemPage } from "@/shared/shell/SystemPage";
-import { ButtonLink } from "@/shared/ui/Button";
-import { EmptyState } from "@/shared/ui/StateMessage";
 
-// Someone signed out sees the landing page (S01). Discover arrives in T29 and T30; until then,
-// someone signed in sees the shell around Discover's empty state on a panel, whose words are true
-// while no activities exist.
+/** The landing page (S01) for someone signed out, and Discover (S13) for someone signed in. */
 export default async function Home({ searchParams }: PageProps<"/">) {
   if (!(await currentUser()))
     return <Landing deleted={(await searchParams).deleted === "1"} />;
+  const profile = await myProfile();
   // Someone who hasn't finished onboarding does that first (S07, S08), then comes back.
-  if (!(await myProfile())?.onboarded)
+  if (!profile?.onboarded)
     redirect(onboardingPath(pathWithQuery("/", await searchParams)));
+
   return (
-    <SystemPage>
-      <EmptyState
-        icon={<IconCompass aria-hidden="true" />}
-        title="Nothing on near you yet"
-        action={
-          <ButtonLink
-            href="/create"
-            icon={<IconCirclePlus aria-hidden="true" />}
-          >
-            Create one
-          </ButtonLink>
-        }
-      />
-    </SystemPage>
+    <Discover
+      key={profile.id}
+      viewerId={profile.id}
+      start={await searchNearConnection()}
+    />
   );
+}
+
+/** What's on near the person's internet connection, or null when that isn't known. */
+async function searchNearConnection() {
+  const place = await placeOfConnection();
+  if (!place) return null;
+  const page = await activitiesNear(place.centre);
+  return { place, page, searchedAt: Date.now() };
 }

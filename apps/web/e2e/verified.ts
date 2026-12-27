@@ -6,13 +6,7 @@ import { execFile } from "node:child_process";
 import path from "node:path";
 import { promisify } from "node:util";
 import { expect, type Page } from "@playwright/test";
-import {
-  declare,
-  expectSignedIn,
-  heading,
-  newAddress,
-  signInWithCode,
-} from "./support";
+import { heading, onboard } from "./support";
 
 /** Someone new, onboarded and on S18, and the secrets Stripe's window has been opened with. */
 export async function onVerify(page: Page) {
@@ -38,12 +32,7 @@ export async function onVerify(page: Page) {
       });`,
     }),
   );
-  const address = newAddress();
-  await signInWithCode(page, address);
-  await expectSignedIn(page);
-  await page.getByLabel("Display name").fill("Ana");
-  await page.getByRole("button", { name: "Continue" }).click();
-  await declare(page);
+  const address = await onboard(page, "Ana");
   await page.goto("/profile");
   await page.getByRole("link", { name: "Verify my ID" }).click();
   await expect(page).toHaveURL("/verify");

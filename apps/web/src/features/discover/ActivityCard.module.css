@@ -1,0 +1,92 @@
+/* A panel with its kind of plan's colour down the leading edge. On phones, the chips share the
+   time's line, or take the next one when they don't fit. */
+.card {
+  composes: panel from "../../shared/ui/Panel.module.css";
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-12) var(--space-16);
+  padding: var(--space-20);
+  border-inline-start: 12px solid var(--kind);
+}
+
+.what,
+.going {
+  flex-basis: 100%;
+  order: 1;
+}
+
+.time {
+  font: 400 var(--display-40) / var(--leading-display) var(--font-display);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.what {
+  display: grid;
+  gap: var(--space-6);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.what h3 {
+  font-size: var(--display-32);
+}
+
+.what p {
+  font-variant-numeric: tabular-nums;
+}
+
+.host {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8);
+  margin-top: var(--space-4);
+}
+
+.going {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-16);
+  padding-top: var(--space-12);
+  border-top: 2px dashed var(--div);
+  font-variant-numeric: tabular-nums;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: var(--space-6);
+}
+
+.kind {
+  composes: chip from "../../shared/ui/Badges.module.css";
+  background: var(--kind);
+  color: var(--on-kind);
+}
+
+/* On desktop, a row of columns: when, what, who's going, and its state. */
+@media (min-width: 900px) {
+  .card {
+    display: grid;
+    grid-template-columns: 130px 1fr 180px 150px;
+    gap: var(--space-24);
+  }
+
+  .what,
+  .going {
+    order: 0;
+  }
+
+  .going {
+    flex-direction: column;
+    padding-top: 0;
+    border-top: 0;
+  }
+
+  .chips {
+    justify-content: flex-end;
+  }
+}

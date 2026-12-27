@@ -44,8 +44,8 @@
 
 .choice:has(input:checked) {
   border-color: var(--edge);
-  background: var(--chosen);
-  color: var(--on-chosen);
+  background: var(--kind);
+  color: var(--on-kind);
 }
 
 .choice:has(input:focus-visible) {
@@ -55,29 +55,4 @@
 
 .choice input:focus-visible {
   outline: none;
-}
-
-.going_out {
-  --chosen: var(--cat-going-out);
-  --on-chosen: var(--on-cat-going-out);
-}
-
-.food {
-  --chosen: var(--cat-food);
-  --on-chosen: var(--on-cat-food);
-}
-
-.day_trips {
-  --chosen: var(--cat-day-trips);
-  --on-chosen: var(--on-cat-day-trips);
-}
-
-.outdoors {
-  --chosen: var(--cat-outdoors);
-  --on-chosen: var(--on-cat-outdoors);
-}
-
-.chilled {
-  --chosen: var(--cat-chilled);
-  --on-chosen: var(--on-cat-chilled);
 }

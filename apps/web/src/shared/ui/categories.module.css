@@ -1,0 +1,25 @@
+/* Each kind of plan's colour and the text that reads on it, as --kind and --on-kind. */
+.going_out {
+  --kind: var(--cat-going-out);
+  --on-kind: var(--on-cat-going-out);
+}
+
+.food {
+  --kind: var(--cat-food);
+  --on-kind: var(--on-cat-food);
+}
+
+.day_trips {
+  --kind: var(--cat-day-trips);
+  --on-kind: var(--on-cat-day-trips);
+}
+
+.outdoors {
+  --kind: var(--cat-outdoors);
+  --on-kind: var(--on-cat-outdoors);
+}
+
+.chilled {
+  --kind: var(--cat-chilled);
+  --on-kind: var(--on-cat-chilled);
+}
