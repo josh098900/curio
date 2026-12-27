@@ -3,7 +3,6 @@ import { Button } from "@/shared/ui/Button";
 import { TextField } from "@/shared/ui/fields";
 import {
   timeZoneOf,
-  withStart,
   type ActivityDraft,
   type ChangeDraft,
 } from "./activityDraft";
@@ -55,7 +54,7 @@ export function WhenFields({
         label="Starts"
         type="datetime-local"
         value={start}
-        onChange={(event) => onChange(withStart(draft, event.target.value))}
+        onChange={(event) => onChange({ start: event.target.value })}
         error={startError}
       />
       <TextField

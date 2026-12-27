@@ -23,6 +23,10 @@ export const cityOf = (timeZone: string) =>
 export const differAt = (localTime: string, one: string, other: string) =>
   momentIn(one, localTime) !== momentIn(other, localTime);
 
+/** Whether the clocks in a zone skip a local time, on the night they go forward. */
+export const isSkipped = (localTime: string, timeZone: string) =>
+  momentIn(timeZone, localTime) === "skipped";
+
 /** The moment, or `skipped` if the clocks skip it, or undefined if the time or zone isn't one. */
 function momentIn(timeZone: string, localTime: string) {
   // An older browser may not know a zone the map gives.

@@ -1,5 +1,6 @@
 import type { ActivityInput, Point } from "@curio/contracts";
 import type { Category } from "@/shared/categories";
+import { isSkipped } from "./timeZones";
 
 /** Where people meet, as the host's own pin gives it. */
 export type MeetingPoint = {
@@ -42,19 +43,37 @@ export const EMPTY_DRAFT: ActivityDraft = {
 
 const USUAL_HOURS = 2;
 
-/** The usual end for a start, or none if the start isn't a date. Both are local times. */
-function usualEnd(start: string): string {
+/** A local time some hours after another, or none if that isn't a date. */
+function hoursAfter(localTime: string, hours: number): string {
   // Read as UTC, whose clocks never change, so the hours add up.
-  const end = new Date(`${start}Z`);
-  if (Number.isNaN(end.valueOf())) return "";
-  end.setUTCHours(end.getUTCHours() + USUAL_HOURS);
-  return end.toISOString().slice(0, "2027-01-10T19:30".length);
+  const later = new Date(`${localTime}Z`);
+  if (Number.isNaN(later.valueOf())) return "";
+  later.setUTCHours(later.getUTCHours() + hours);
+  return later.toISOString().slice(0, "2027-01-10T19:30".length);
 }
 
-/** The draft with a new start. The end moves with it, until the host sets an end of their own. */
-export function withStart(draft: ActivityDraft, start: string): ActivityDraft {
-  const endFollows = draft.end === "" || draft.end === usualEnd(draft.start);
-  return { ...draft, start, end: endFollows ? usualEnd(start) : draft.end };
+/** The usual end for the draft's start, or an hour after it on a night the clocks skip it. */
+function usualEnd(draft: ActivityDraft, deviceTimeZone: string | null): string {
+  const end = hoursAfter(draft.start, USUAL_HOURS);
+  const timeZone = timeZoneOf(draft, deviceTimeZone);
+  return timeZone && isSkipped(end, timeZone) ? hoursAfter(end, 1) : end;
+}
+
+/**
+ * The draft with some parts changed. The end follows the start, and the time zone, until the host
+ * sets an end of their own; emptied, it's filled in again with the next start.
+ */
+export function withChanges(
+  draft: ActivityDraft,
+  changes: Partial<ActivityDraft>,
+  deviceTimeZone: string | null,
+): ActivityDraft {
+  const changed = { ...draft, ...changes };
+  const endFollows =
+    draft.end === usualEnd(draft, deviceTimeZone) ||
+    (draft.end === "" && "start" in changes);
+  if ("end" in changes || !endFollows) return changed;
+  return { ...changed, end: usualEnd(changed, deviceTimeZone) };
 }
 
 /** The zone the times are in: the meeting point's, or the device's if chosen or until there's one. */

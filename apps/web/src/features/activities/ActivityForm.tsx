@@ -24,6 +24,7 @@ import { createActivity } from "./actions";
 import {
   EMPTY_DRAFT,
   toActivityInput,
+  withChanges,
   type ChangeDraft,
 } from "./activityDraft";
 import styles from "./ActivityForm.module.css";
@@ -60,7 +61,7 @@ export function ActivityForm() {
   const [publishing, startPublishing] = useTransition();
 
   const change: ChangeDraft = (changes) => {
-    const changed = { ...draft, ...changes };
+    const changed = withChanges(draft, changes, deviceTimeZone);
     setDraft(changed);
     // A mark goes once its field is right, which another field can make it: the end by the start,
     // and both by the meeting point's time zone. New marks wait until Publish is pressed.
