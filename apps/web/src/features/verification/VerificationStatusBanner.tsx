@@ -11,33 +11,7 @@ import type { MyVerification } from "@/server/verification";
 import { ageRange, VerifiedBadge } from "@/shared/ui/Badges";
 import { ButtonLink } from "@/shared/ui/Button";
 import { EmptyState, ErrorState } from "@/shared/ui/StateMessage";
-
-/** Which of S18's states to show. `unavailable` is the page's own: a check that couldn't start. */
-export type VerificationView =
-  | "before"
-  | "checking"
-  | "verified"
-  | "retry"
-  | "no_tries"
-  | "refused"
-  | "revoked"
-  | "suspended"
-  | "unavailable";
-
-/** Where the check stands. A suspended account hears that first, as Start would tell it. */
-export function viewOf(
-  verification: MyVerification,
-  suspended: boolean,
-): VerificationView {
-  if (suspended) return "suspended";
-  if (verification.status === "verified") return "verified";
-  if (verification.status === "refused") return "refused";
-  if (verification.checking) return "checking";
-  if (verification.triesLeft === 0) return "no_tries";
-  if (verification.status === "requires_input") return "retry";
-  if (verification.status === "revoked") return "revoked";
-  return "before";
-}
+import type { VerificationView } from "./verificationView";
 
 type Retry = { title: string; body?: string; button: string };
 
