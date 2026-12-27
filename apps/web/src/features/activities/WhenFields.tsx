@@ -3,6 +3,7 @@ import { Button } from "@/shared/ui/Button";
 import { TextField } from "@/shared/ui/fields";
 import {
   timeZoneOf,
+  withStart,
   type ActivityDraft,
   type ChangeDraft,
 } from "./activityDraft";
@@ -40,7 +41,7 @@ export function WhenFields({
     meetingPoint &&
     otherZone &&
     timeZone &&
-    differAt(start, timeZone, otherZone);
+    [start, end].some((time) => differAt(time, timeZone, otherZone));
 
   return (
     <div
@@ -54,14 +55,14 @@ export function WhenFields({
         label="Starts"
         type="datetime-local"
         value={start}
-        onChange={(event) => onChange("start", event.target.value)}
+        onChange={(event) => onChange(withStart(draft, event.target.value))}
         error={startError}
       />
       <TextField
         label="Ends"
         type="datetime-local"
         value={end}
-        onChange={(event) => onChange("end", event.target.value)}
+        onChange={(event) => onChange({ end: event.target.value })}
         error={endError}
       />
       <div className={styles.zone}>
@@ -71,7 +72,7 @@ export function WhenFields({
         {canSwap && (
           <Button
             variant="text"
-            onClick={() => onChange("inDeviceTime", !inDeviceTime)}
+            onClick={() => onChange({ inDeviceTime: !inDeviceTime })}
           >
             Use {cityOf(otherZone)} time instead
           </Button>

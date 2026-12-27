@@ -216,6 +216,38 @@ describe("WEB-UI-03 a field's mark, once Publish has been pressed", () => {
   });
 });
 
+describe("WEB-UI-03 the end a start fills in", () => {
+  it("WEB-UI-03 is two hours later, into the next day if need be", () => {
+    render(<ActivityForm />);
+    type("Starts", "2027-01-31T22:30");
+    expect(CONTROL.ends_at()).toHaveValue("2027-02-01T00:30");
+  });
+
+  it("WEB-UI-03 follows the start until the host sets their own, which stays", () => {
+    render(<ActivityForm />);
+    type("Starts", "2027-01-10T19:30");
+    type("Starts", "2027-01-10T18:00");
+    expect(CONTROL.ends_at()).toHaveValue("2027-01-10T20:00");
+    type("Ends", "2027-01-10T23:00");
+    type("Starts", "2027-01-10T19:00");
+    expect(CONTROL.ends_at()).toHaveValue("2027-01-10T23:00");
+  });
+
+  it("WEB-UI-03 is filled in again once the host empties it", () => {
+    render(<ActivityForm />);
+    type("Starts", "2027-01-10T19:30");
+    type("Ends", "");
+    type("Starts", "2027-01-10T18:00");
+    expect(CONTROL.ends_at()).toHaveValue("2027-01-10T20:00");
+  });
+
+  it("WEB-UI-03 is empty while the start isn't a date, such as a year typed too long", () => {
+    render(<ActivityForm />);
+    type("Starts", "12027-01-10T19:30");
+    expect(CONTROL.ends_at()).toHaveValue("");
+  });
+});
+
 describe("WEB-UI-03 whose time zone the times are in", () => {
   /** On Portugal's side of the river, which the map's rough borders give to Spain. */
   const valenca: MeetingPoint = {
@@ -253,6 +285,18 @@ describe("WEB-UI-03 whose time zone the times are in", () => {
     await press("Use Madrid time instead");
     await press("Publish");
     expect(sentZone()).toBe("Europe/Madrid");
+  });
+
+  it("WEB-UI-03 the choice is offered when the two differ only by the end, on a night the clocks change", async () => {
+    vi.setSystemTime(new Date("2027-03-20T12:00:00Z"));
+    await fillIn({
+      start: "2027-03-28T00:30",
+      end: "2027-03-28T02:30",
+      meetingPoint: { ...valenca, timeZone: "Africa/Accra" },
+    });
+    expect(
+      screen.getByRole("button", { name: "Use London time instead" }),
+    ).toBeVisible();
   });
 
   it("WEB-UI-03 the device's stays chosen when the meeting point moves", async () => {
