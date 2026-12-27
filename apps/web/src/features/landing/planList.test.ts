@@ -1,7 +1,7 @@
 // S01's list of sample plans: what each turn changes.
 import { describe, expect, it } from "vitest";
 import {
-  isNew,
+  arrivedLately,
   placesOf,
   STARTING_LIST,
   updatePlanList,
@@ -55,9 +55,9 @@ describe("S01's list of sample plans", () => {
   });
 
   it("marks an added plan as new for three turns, and never lists one twice", () => {
-    expect(turns(3).plans.some((plan) => isNew(plan, 3))).toBe(false);
+    expect(turns(3).plans.some((plan) => arrivedLately(plan, 3))).toBe(false);
     const { plans } = turns(4);
-    expect([4, 5, 6, 7].map((now) => isNew(plans[0], now))).toEqual([
+    expect([4, 5, 6, 7].map((now) => arrivedLately(plans[0], now))).toEqual([
       true,
       true,
       true,

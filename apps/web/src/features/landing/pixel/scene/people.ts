@@ -69,12 +69,14 @@ export function drawSeatedNewcomer(
   context.drawImage(body, x, y + 10);
 }
 
-/** A speech bubble with an icon in it, over someone's head. */
+/** A speech bubble with an icon in it, over the head of whoever's foot is at the point given. */
 export function drawBubble(
   { context }: Frame,
-  { x, y }: Point,
+  foot: Point,
   icon: HTMLCanvasElement,
 ) {
+  const x = foot.x - 6;
+  const y = foot.y - 28;
   context.fillStyle = INK;
   context.fillRect(x, y, 13, 10);
   context.fillStyle = WHITE;

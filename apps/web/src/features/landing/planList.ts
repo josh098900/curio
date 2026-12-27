@@ -24,7 +24,7 @@ export type PlanList = {
   typing: { title: string; lettersShown: number } | null;
 };
 
-export type PlanListAction =
+type PlanListAction =
   /** `random`, from 0 to 1, picks whose plan is joined, so the reducer stays pure. */
   | { type: "turn"; random: number }
   | { type: "typeLetter" }
@@ -105,7 +105,7 @@ function joinPlan(list: PlanList, random: number): PlanList {
 }
 
 /** Whether a plan arrived in the last few turns. */
-export const isNew = (plan: ListedPlan, turn: number) =>
+export const arrivedLately = (plan: ListedPlan, turn: number) =>
   plan.arrivedIn !== null && turn - plan.arrivedIn < NEW_FOR;
 
 /** What the list says about a plan's places: the spaces once few are left, else who's going. */

@@ -2,7 +2,7 @@ import { WHITE } from "./colours";
 import { drawBands, type Frame } from "./frame";
 
 /** Where a star is, as shares of the sky's width and height, and where it is in its twinkle. */
-export type Star = { across: number; down: number; twinkle: number };
+type Star = { across: number; down: number; twinkle: number };
 
 const SHOOTING_STAR_EVERY = 13;
 const SHOOTING_STAR_LASTS = 0.9;

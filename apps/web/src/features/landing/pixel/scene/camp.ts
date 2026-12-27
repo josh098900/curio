@@ -130,7 +130,7 @@ export function drawFox({ context, seconds, width, height }: Frame, art: Art) {
 }
 
 /** Where a snowflake starts, as shares of the scene's size, how near it is, and its sway. */
-export type Snowflake = {
+type Snowflake = {
   across: number;
   down: number;
   nearness: number;

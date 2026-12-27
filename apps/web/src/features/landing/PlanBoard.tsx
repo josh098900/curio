@@ -5,7 +5,7 @@ import { Button } from "@/shared/ui/Button";
 import { useMotion, useStill } from "./motion";
 import { Sprite } from "./pixel/Sprite";
 import {
-  isNew,
+  arrivedLately,
   placesOf,
   STARTING_LIST,
   updatePlanList,
@@ -82,7 +82,7 @@ export function PlanBoard({ className }: { className: string }) {
                     ? list.typing.lettersShown
                     : null
                 }
-                isNew={isNew(plan, list.turn)}
+                isNew={arrivedLately(plan, list.turn)}
                 justJoined={list.justJoined === plan.title}
                 talkedAbout={bubble === position}
                 onOpen={() => setOpenPlan(plan)}

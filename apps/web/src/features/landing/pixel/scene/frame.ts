@@ -5,7 +5,6 @@ import { mixColours } from "./colours";
  * Every part of the scene is drawn from one of these.
  */
 export type Frame = {
-  canvas: HTMLCanvasElement;
   context: CanvasRenderingContext2D;
   /** Since the scene began. */
   seconds: number;

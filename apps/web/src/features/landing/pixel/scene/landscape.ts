@@ -57,7 +57,8 @@ export function drawGlaciers(frame: Frame) {
 
 /** The fjord, which reflects what's already drawn above it: the ice, the aurora and the sky. */
 export function drawFjord(frame: Frame) {
-  const { canvas, context, seconds, width, horizon } = frame;
+  const { context, seconds, width, horizon } = frame;
+  const { canvas } = context;
   const surface = iceFoot(frame) + shoreOffset(frame);
   const depth = Math.max(1, horizon - surface);
 
@@ -108,7 +109,7 @@ export function drawForest(frame: Frame) {
   context.restore();
 }
 
-export const ROAD_DEPTH = 5;
+const ROAD_DEPTH = 5;
 
 export function drawRoad({ context, width, horizon }: Frame) {
   context.fillStyle = "#2a2440";

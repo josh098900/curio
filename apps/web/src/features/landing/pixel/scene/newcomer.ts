@@ -67,7 +67,7 @@ export function newcomerAt(frame: Frame): Newcomer {
 
   if (story < HOPS_OUT_AT) return { doing: "riding" };
   if (story < WALKS_IN_AT) {
-    const share = (story - HOPS_OUT_AT) / 0.5;
+    const share = (story - HOPS_OUT_AT) / (WALKS_IN_AT - HOPS_OUT_AT);
     const jump = Math.round(Math.sin(Math.PI * share) * 3);
     return {
       doing: "walking",

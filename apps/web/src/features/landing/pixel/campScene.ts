@@ -51,14 +51,11 @@ import type { PlanIcon } from "./sprites";
 const NO_PLAN = -1;
 const PLANS_LISTED = 3;
 
-/** A bubble's corner, from the foot of whoever is talking. */
-const BUBBLE_OFFSET = { x: -6, y: -28 };
-
 export class CampScene {
   /** The scene's size in art pixels, and where the fire is as a share of its width. */
   private width = 0;
   private height = 0;
-  private focus = 0.72;
+  private focus = 0;
 
   private readonly art = loadArt();
   private readonly stars;
@@ -139,10 +136,7 @@ export class CampScene {
     if (secondsSitting !== null && secondsSitting > 0.6 && secondsSitting < 3.2)
       drawBubble(
         frame,
-        {
-          x: newcomersSeat(frame).x + BUBBLE_OFFSET.x,
-          y: frame.fire.y + 3 + BUBBLE_OFFSET.y,
-        },
+        { x: newcomersSeat(frame).x, y: frame.fire.y + 3 },
         art.heart,
       );
 
@@ -155,7 +149,6 @@ export class CampScene {
     const horizon = Math.floor(height * 0.66);
     const box = canvas.getBoundingClientRect();
     return {
-      canvas,
       context,
       seconds,
       width,
@@ -194,10 +187,7 @@ export class CampScene {
       const { seat } = TRAVELLERS[speaker];
       drawBubble(
         frame,
-        {
-          x: fire.x + seat.x + BUBBLE_OFFSET.x,
-          y: fire.y + seat.y + BUBBLE_OFFSET.y,
-        },
+        { x: fire.x + seat.x, y: fire.y + seat.y },
         aboutAPlan ? this.art.planIcons[this.icons[speaker]] : this.art.heart,
       );
     }
