@@ -178,14 +178,22 @@ export function sessionCookie(
   };
 }
 
-/** A signed-in session: its key, its access token, its cookie and the key set Auth publishes. */
-export async function signedIn() {
+/**
+ * A signed-in session, good for an hour from `now`: its key, its access token, its cookie and the key
+ * set Auth publishes.
+ */
+export async function signedIn(now = NOW) {
   const key = await signingKey();
-  const accessToken = await es256Token(key, claims());
+  const seconds = Math.floor(now.getTime() / 1000);
+  const expiresAt = seconds + 3600;
+  const accessToken = await es256Token(
+    key,
+    claims({ iat: seconds - 60, exp: expiresAt }),
+  );
   return {
     key,
     accessToken,
-    cookie: sessionCookie(accessToken),
+    cookie: sessionCookie(accessToken, { expiresAt }),
     keys: [key.jwk],
   };
 }

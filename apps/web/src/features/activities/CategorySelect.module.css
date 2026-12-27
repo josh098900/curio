@@ -1,0 +1,83 @@
+.field {
+  display: grid;
+  gap: var(--space-6);
+}
+
+.label {
+  composes: label from "../../shared/ui/fields.module.css";
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+}
+
+/* A chip round a radio button. Chosen, it fills with its kind of plan's colour. */
+.choice {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-8);
+  min-height: 44px;
+  padding: 0 var(--space-12);
+  border: 3px solid var(--input);
+  background: var(--field);
+  font: var(--weight-medium) var(--text-16) / 1 var(--font-label);
+  cursor: pointer;
+}
+
+.choice input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: currentColor;
+}
+
+.choice svg {
+  width: 20px;
+  height: 20px;
+}
+
+.choices[aria-invalid="true"] .choice {
+  border-color: var(--err);
+}
+
+.choice:has(input:checked) {
+  border-color: var(--edge);
+  background: var(--chosen);
+  color: var(--on-chosen);
+}
+
+.choice:has(input:focus-visible) {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.choice input:focus-visible {
+  outline: none;
+}
+
+.going_out {
+  --chosen: var(--cat-going-out);
+  --on-chosen: var(--on-cat-going-out);
+}
+
+.food {
+  --chosen: var(--cat-food);
+  --on-chosen: var(--on-cat-food);
+}
+
+.day_trips {
+  --chosen: var(--cat-day-trips);
+  --on-chosen: var(--on-cat-day-trips);
+}
+
+.outdoors {
+  --chosen: var(--cat-outdoors);
+  --on-chosen: var(--on-cat-outdoors);
+}
+
+.chilled {
+  --chosen: var(--cat-chilled);
+  --on-chosen: var(--on-cat-chilled);
+}

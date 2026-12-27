@@ -1,16 +1,9 @@
 import { Fragment } from "react";
+import { CATEGORY_NAMES } from "@/shared/categories";
 import { PixelIcon } from "@/shared/ui/pixel";
-import type { Category, SamplePlan } from "./samples";
+import type { SamplePlan } from "./samples";
 import categories from "./categories.module.css";
 import styles from "./PosterCard.module.css";
-
-const CATEGORY_NAMES: Record<Category, string> = {
-  going_out: "Going out",
-  food: "Food",
-  day_trips: "Day trips",
-  outdoors: "Outdoors",
-  chilled: "Chilled",
-};
 
 /**
  * A plan as the feed's card, as it looks at night: no picture, the area in the top line, the time

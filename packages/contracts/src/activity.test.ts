@@ -286,6 +286,14 @@ describe("UT-VAL-21 the other fields", () => {
     expect(fields({ meeting_note: "n".repeat(201) })).toEqual([
       "meeting_note too_long",
     ]);
+    expect(fields({ meeting_note: 123 })).toEqual(["meeting_note invalid"]);
+  });
+
+  it("UT-VAL-21 says to choose a category and to set a meeting point, which aren't typed in", () => {
+    expect(problems({ category: "", meeting_point: null })).toEqual([
+      ["category", "required", ACTIVITY_MESSAGES.no_category],
+      ["meeting_point", "required", ACTIVITY_MESSAGES.no_meeting_point],
+    ]);
   });
 
   it("UT-VAL-21 passes a hostel id on for the database to check", () => {

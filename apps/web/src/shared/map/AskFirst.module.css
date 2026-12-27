@@ -1,0 +1,11 @@
+.notice {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: var(--space-12);
+  max-width: 420px;
+  height: 100%;
+  margin: 0 auto;
+  padding: var(--space-16);
+  text-align: center;
+}

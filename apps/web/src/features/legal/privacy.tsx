@@ -123,6 +123,10 @@ export const PRIVACY: LegalSection[] = [
           consent, which Stripe asks for before the check. Declining is final.
         </li>
         <li>
+          To show maps, which come from Mapbox: only if you agree when the first
+          one opens (consent).
+        </li>
+        <li>
           To keep people safe, through reports, blocks, moderation and limits on
           how often things can be done (legitimate interests).
         </li>
@@ -182,12 +186,26 @@ export const PRIVACY: LegalSection[] = [
     id: "cookies",
     title: "Cookies and storage",
     body: (
-      <p>
-        Curio uses only what it needs to work: a cookie that keeps you signed
-        in, set when you sign in, and Cloudflare&apos;s check on the sign-in
-        page. If you choose a light or dark theme, your browser remembers it.
-        There are no analytics or advertising cookies.
-      </p>
+      <>
+        <p>
+          Apart from its maps, Curio uses only what it needs to work: a cookie
+          that keeps you signed in, set when you sign in, and Cloudflare&apos;s
+          check on the sign-in page. If you choose a light or dark theme, your
+          browser remembers it. There are no advertising cookies.
+        </p>
+        <p>
+          Curio&apos;s maps come from Mapbox, and we ask before the first one
+          opens. Mapbox then sees the map areas you view. It also keeps a random
+          ID and copies of those areas in your browser, which stay there after
+          you sign out, and uses the ID to measure how its maps are used.
+        </p>
+        <p>
+          To take back your agreement, clear Curio&apos;s site data in your
+          browser. That removes the ID and the copies, and signs you out, but
+          doesn&apos;t reach what Mapbox has already received. We&apos;ll ask
+          again before another map opens.
+        </p>
+      </>
     ),
   },
   {

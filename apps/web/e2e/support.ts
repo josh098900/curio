@@ -94,6 +94,35 @@ export async function expectSignedIn(page: Page) {
   await expect(page.getByRole("heading", { name: "About you" })).toBeVisible();
 }
 
+/** The page's own heading. */
+export const heading = (page: Page, name: string) =>
+  page.getByRole("heading", { level: 1, name });
+
+/** The CSP's refusals from here on, by directive. Call it before the page is opened. */
+export async function cspViolations(page: Page) {
+  const violations: string[] = [];
+  await page.exposeFunction("cspViolation", (directive: string) =>
+    violations.push(directive),
+  );
+  await page.addInitScript(() =>
+    addEventListener("securitypolicyviolation", (event) =>
+      (window as unknown as { cspViolation(d: string): void }).cspViolation(
+        event.violatedDirective,
+      ),
+    ),
+  );
+  return violations;
+}
+
+/** What Curio and the services it loads keep in the browser, cookies apart. */
+export const storedIn = (page: Page) =>
+  page.evaluate(async () => [
+    ...Object.keys(localStorage),
+    ...Object.keys(sessionStorage),
+    ...(await indexedDB.databases()).map(({ name }) => `indexedDB ${name}`),
+    ...(await caches.keys()).map((name) => `cache ${name}`),
+  ]);
+
 /** axe's critical and serious issues on the page: the accessibility budget (NFR-ACS-01). */
 export async function seriousIssues(page: Page) {
   const { violations } = await new AxeBuilder({ page }).analyze();

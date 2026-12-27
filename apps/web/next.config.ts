@@ -8,6 +8,8 @@ const nextConfig: NextConfig = {
   agentRules: false,
   // No "X-Powered-By: Next.js" (ZAP's low alert 10037, T14).
   poweredByHeader: false,
+  // next dev would otherwise print what each server action is sent, exact meeting points included.
+  logging: { serverFunctions: false },
   // A profile photo may be up to the avatars bucket's 2 MB, sent as form data (T18); Next's
   // default for a server action's body is 1 MB.
   experimental: { serverActions: { bodySizeLimit: "3mb" } },

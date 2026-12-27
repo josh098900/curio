@@ -1,0 +1,45 @@
+.search {
+  display: grid;
+  gap: var(--space-8);
+}
+
+.form {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--space-8);
+  align-items: end;
+}
+
+.hint {
+  color: var(--text2);
+  font-size: var(--text-14);
+  line-height: var(--leading-14);
+}
+
+.places {
+  margin: 0;
+  padding: 0;
+  border: 2px solid var(--edge);
+  background: var(--field);
+  list-style: none;
+}
+
+.places li + li {
+  border-top: 2px dashed var(--div);
+}
+
+.place {
+  width: 100%;
+  min-height: 44px;
+  padding: var(--space-8) var(--space-12);
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.place:hover {
+  background: var(--well);
+}

@@ -1,9 +1,7 @@
 // S01's sample plans, near Reykjavík where the campfire scene is set. Nothing here is real or
 // joinable.
-import type { Enums } from "@curio/contracts";
+import type { Category } from "@/shared/categories";
 import type { PlanIcon } from "./pixel/sprites";
-
-export type Category = Enums<"activity_category">;
 
 export type SamplePlan = {
   category: Category;

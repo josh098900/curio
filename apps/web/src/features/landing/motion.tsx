@@ -6,9 +6,9 @@ import {
   useContext,
   useMemo,
   useState,
-  useSyncExternalStore,
   type ReactNode,
 } from "react";
+import { useMediaQuery } from "@/shared/media-query";
 import type { PlanIcon } from "./pixel/sprites";
 
 type Motion = {
@@ -33,22 +33,9 @@ const MotionContext = createContext<Motion>({
 
 export const useMotion = () => useContext(MotionContext);
 
-const REDUCE = "(prefers-reduced-motion: reduce)";
-
-function onReduceChange(listener: () => void) {
-  const query = matchMedia(REDUCE);
-  query.addEventListener("change", listener);
-  return () => query.removeEventListener("change", listener);
-}
-
-/** Whether the device asks for reduced motion. The server assumes not; hydration corrects it. */
-export function useReducedMotion() {
-  return useSyncExternalStore(
-    onReduceChange,
-    () => matchMedia(REDUCE).matches,
-    () => false,
-  );
-}
+/** Whether the device asks for reduced motion. */
+export const useReducedMotion = () =>
+  useMediaQuery("(prefers-reduced-motion: reduce)");
 
 /** True while nothing on the page should move: paused, or reduced motion. */
 export function useStill() {
