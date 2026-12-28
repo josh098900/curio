@@ -56,7 +56,7 @@ export async function signToken(
 export type FetchCall = { url: string; init: RequestInit };
 
 /** Replaces fetch for one test: no network, and each request is recorded and answered. */
-export async function withStripe(
+export async function withFetch(
   answer: (call: FetchCall) => Response | Promise<Response>,
   run: (calls: FetchCall[]) => Promise<void>,
 ) {

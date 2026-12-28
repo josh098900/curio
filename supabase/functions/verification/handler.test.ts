@@ -9,7 +9,7 @@ import {
   type FetchCall,
   mentionsYear,
   NOW,
-  withStripe,
+  withFetch,
 } from "../_shared/testing.ts";
 import type { VerificationProvider } from "../_shared/verification/provider.ts";
 import { SimulatedVerificationProvider } from "../_shared/verification/simulated.ts";
@@ -252,7 +252,7 @@ const session = (fields: Record<string, unknown>) =>
 
 Deno.test("EF-VER-01 /start from the web, first attempt", async () => {
   const t = setup();
-  await withStripe((call) => {
+  await withFetch((call) => {
     assert.ok(isSessionCreate(call), "only the new session is asked for");
     // Nothing is recorded until Stripe has answered.
     assert.equal(t.store.sessions.length, 0);
@@ -306,7 +306,7 @@ Deno.test("EF-VER-01 /start from the web, first attempt", async () => {
 
 Deno.test("EF-VER-18 /start takes client web or ios, and nothing else", async () => {
   const t = setup();
-  await withStripe(noNetwork, async () => {
+  await withFetch(noNetwork, async () => {
     for (
       const [body, rule] of [
         [{}, "required"],
@@ -334,7 +334,7 @@ Deno.test("EF-VER-18 /start takes client web or ios, and nothing else", async ()
 
 Deno.test("EF-VER-02 /start from iOS", async () => {
   const t = setup();
-  await withStripe(
+  await withFetch(
     (call) =>
       pathOf(call) === "/v1/ephemeral_keys"
         ? Response.json({ secret: "ek_test_fresh" })
@@ -357,7 +357,7 @@ Deno.test("EF-VER-02 /start from iOS", async () => {
 Deno.test("EF-VER-03 /start again while a session is open", async () => {
   const t = setup();
   t.store.open("vs_open1");
-  await withStripe((call) => {
+  await withFetch((call) => {
     assert.ok(
       isRetrieve(call),
       "the session is retrieved, never created again",
@@ -395,7 +395,7 @@ Deno.test("EF-VER-16 a check still processing gets NOT_VERIFIED, using no try", 
   // Stored as processing: refused before the rate limit, without asking Stripe.
   const t = setup();
   t.store.open("vs_open1", NOW, USER, "processing");
-  await withStripe(noNetwork, async () => {
+  await withFetch(noNetwork, async () => {
     await assertError(await t.start(), 403, "NOT_VERIFIED");
   });
   assert.deepEqual(t.store.calls, ["profile", "latestSession"]);
@@ -405,7 +405,7 @@ Deno.test("EF-VER-16 a check still processing gets NOT_VERIFIED, using no try", 
   // the profile.
   const reread = setup();
   reread.store.open("vs_open1");
-  await withStripe(
+  await withFetch(
     (call) => {
       assert.ok(isResult(call));
       return session({
@@ -427,7 +427,7 @@ Deno.test("EF-VER-19 a result that can't be applied yet leaves the open session 
   // Verified, but the date of birth missing within 48 hours: neither resumed nor replaced.
   const t = setup();
   t.store.open("vs_open1", new Date(NOW.getTime() - 2 * HOUR));
-  await withStripe(
+  await withFetch(
     () =>
       session({
         id: "vs_open1",
@@ -449,7 +449,7 @@ Deno.test("EF-VER-20 a session that ended is replaced by a new one, under a new 
     const t = setup();
     // Started more than 48 hours before, so a verified result without a date of birth is final.
     t.store.open("vs_old1", new Date(NOW.getTime() - 49 * HOUR));
-    await withStripe(
+    await withFetch(
       (call) => {
         if (isResult(call)) {
           return session({
@@ -486,7 +486,7 @@ Deno.test("EF-VER-20 a session that ended is replaced by a new one, under a new 
 Deno.test("EF-VER-04 a start the rate limit refuses reaches neither Stripe nor the sessions", async () => {
   const t = setup();
   t.store.tokensLeft = 0;
-  await withStripe(noNetwork, async () => {
+  await withFetch(noNetwork, async () => {
     await assertError(await t.start(), 429, "RATE_LIMITED");
   });
   assert.deepEqual(t.store.calls, [
@@ -502,7 +502,7 @@ Deno.test("EF-VER-04 every start, a resumed one included, uses a token", async (
     provider: new SimulatedVerificationProvider({ now: () => NOW }),
     name: "simulated",
   });
-  await withStripe(noNetwork, async () => {
+  await withFetch(noNetwork, async () => {
     for (let i = 0; i < 3; i++) {
       assert.equal((await t.start()).status, 200, `start ${i + 1}`);
     }
@@ -514,7 +514,7 @@ Deno.test("EF-VER-04 every start, a resumed one included, uses a token", async (
 Deno.test("EF-VER-05 a verified person gets ALREADY_VERIFIED, using no token", async () => {
   const t = setup();
   t.store.profiles.get(USER)!.verificationStatus = "verified";
-  await withStripe(noNetwork, async () => {
+  await withFetch(noNetwork, async () => {
     await assertError(await t.start(), 409, "ALREADY_VERIFIED");
   });
   assert.deepEqual(t.store.calls, ["profile"]);
@@ -523,7 +523,7 @@ Deno.test("EF-VER-05 a verified person gets ALREADY_VERIFIED, using no token", a
 Deno.test("EF-VER-05 a result that verified the open session gives ALREADY_VERIFIED", async () => {
   const t = setup();
   t.store.open("vs_open1");
-  await withStripe(
+  await withFetch(
     () =>
       session({
         id: "vs_open1",
@@ -545,7 +545,7 @@ Deno.test("EF-VER-05 a result that verified the open session gives ALREADY_VERIF
 Deno.test("EF-VER-06 a refused person gets VERIFICATION_FINAL, using no token", async () => {
   const t = setup();
   t.store.profiles.get(USER)!.verificationStatus = "refused";
-  await withStripe(noNetwork, async () => {
+  await withFetch(noNetwork, async () => {
     await assertError(await t.start(), 403, "VERIFICATION_FINAL");
   });
   assert.deepEqual(t.store.calls, ["profile"]);
@@ -554,7 +554,7 @@ Deno.test("EF-VER-06 a refused person gets VERIFICATION_FINAL, using no token", 
 Deno.test("EF-VER-14 consent declined before its webhook arrives is final: no client secret", async () => {
   const t = setup();
   t.store.open("vs_open1");
-  await withStripe((call) => {
+  await withFetch((call) => {
     assert.ok(isResult(call), "the declined session is never resumed");
     return session({
       id: "vs_open1",
@@ -584,7 +584,7 @@ Deno.test("EF-VER-07 a suspended person gets SUSPENDED, even when verified", asy
       verificationStatus,
       onboarded,
     });
-    await withStripe(noNetwork, async () => {
+    await withFetch(noNetwork, async () => {
       await assertError(await t.start(), 403, "SUSPENDED");
     });
     assert.deepEqual(t.store.calls, ["profile"]);
@@ -602,7 +602,7 @@ Deno.test("EF-VER-17 an account with no profile, or one being deleted, gets NOT_
     const t = setup();
     if (profile) t.store.profiles.set(USER, profile);
     else t.store.profiles.clear();
-    await withStripe(noNetwork, async () => {
+    await withFetch(noNetwork, async () => {
       await assertError(await t.start(), 403, "NOT_ALLOWED");
     });
     assert.deepEqual(t.store.calls, ["profile"]);
@@ -617,7 +617,7 @@ Deno.test("EF-VER-17 an account with no profile, or one being deleted, gets NOT_
 Deno.test("EF-VER-15 an account that hasn't finished onboarding gets NOT_ALLOWED, using no token", async () => {
   const t = setup();
   t.store.profiles.get(USER)!.onboarded = false;
-  await withStripe(noNetwork, async () => {
+  await withFetch(noNetwork, async () => {
     await assertError(await t.start(), 403, "NOT_ALLOWED");
   });
   assert.deepEqual(t.store.calls, ["profile"]);
@@ -647,7 +647,7 @@ Deno.test("EF-VER-08 Stripe errors or times out", async () => {
     for (const client of ["web", "ios"]) {
       const t = setup();
       // For iOS the session is made, then the ephemeral key fails.
-      await withStripe(
+      await withFetch(
         (call) =>
           client === "ios" && isSessionCreate(call)
             ? session({})
@@ -685,7 +685,7 @@ Deno.test("EF-VER-08 Stripe errors or times out", async () => {
   // An open session whose re-read fails is left as it was.
   const t = setup();
   t.store.open("vs_open1");
-  await withStripe(() => new Response("{}", { status: 500 }), async () => {
+  await withFetch(() => new Response("{}", { status: 500 }), async () => {
     await assertError(await t.start(), 503, "UNAVAILABLE");
   });
   assert.deepEqual(t.store.applied, []);
@@ -717,7 +717,7 @@ Deno.test("EF-VER-21 a database failure is UNAVAILABLE, with its code alone", as
   const applying = setup();
   applying.store.open("vs_open1");
   applying.store.apply = () => Promise.reject(curioError("INVALID_INPUT", 422));
-  await withStripe(() => session({ id: "vs_open1" }), async () => {
+  await withFetch(() => session({ id: "vs_open1" }), async () => {
     await assertError(await applying.start(), 503, "UNAVAILABLE");
   });
   assert.equal(applying.reports[0].context.postgresCode, "PT422");
@@ -735,7 +735,7 @@ Deno.test("EF-VER-21 a database failure is UNAVAILABLE, with its code alone", as
 
 Deno.test("EF-VER-09 no JWT, or one that isn't valid, gets 401 before the handler runs", async () => {
   const t = setup();
-  await withStripe(noNetwork, async () => {
+  await withFetch(noNetwork, async () => {
     for (const authorization of ["Bearer expired", `Bearer ${CRON_KEY}`]) {
       const response = await t.start({ client: "web" }, authorization);
       assert.equal(response.status, 401, authorization);
@@ -788,7 +788,7 @@ Deno.test("EF-VER-10 /reconcile with the cron key", async () => {
   });
   t.store.open("vs_waiting", new Date(NOW.getTime() - 3 * HOUR));
   t.store.open("vs_done", new Date(NOW.getTime() - 2 * HOUR), other);
-  await withStripe((call) => {
+  await withFetch((call) => {
     assert.ok(isResult(call));
     return pathOf(call).endsWith("/vs_done")
       ? session({
@@ -821,7 +821,7 @@ Deno.test("EF-VER-10 one session's failure doesn't stop the others", async () =>
   const t = setup();
   t.store.open("vs_fails", new Date(NOW.getTime() - 3 * HOUR));
   t.store.open("vs_later", new Date(NOW.getTime() - 2 * HOUR));
-  await withStripe(
+  await withFetch(
     (call) =>
       pathOf(call).endsWith("/vs_fails")
         ? new Response("{}", { status: 500 })
@@ -839,7 +839,7 @@ Deno.test("EF-VER-10 one session's failure doesn't stop the others", async () =>
 Deno.test("EF-VER-11 /reconcile with no key, or with a user JWT", async () => {
   const t = setup();
   t.store.open("vs_waiting", new Date(NOW.getTime() - 3 * HOUR));
-  await withStripe(noNetwork, async () => {
+  await withFetch(noNetwork, async () => {
     for (const authorization of [null, "Bearer user-token"]) {
       const response = await t.reconcile(authorization);
       assert.equal(response.status, 401, String(authorization));
@@ -853,7 +853,7 @@ Deno.test("EF-VER-12 /reconcile more than 48 hours after a check, when the date 
   for (const [hours, applied] of [[49, true], [47, false]] as const) {
     const t = setup();
     t.store.open("vs_late", new Date(NOW.getTime() - hours * HOUR));
-    await withStripe(
+    await withFetch(
       () =>
         session({
           id: "vs_late",
@@ -895,7 +895,7 @@ Deno.test("EF-VER-12 a redacted or unreadable result is never applied", async ()
   const t = setup();
   t.store.open("vs_redacted", new Date(NOW.getTime() - 3 * HOUR));
   t.store.open("vs_bad_date", new Date(NOW.getTime() - 3 * HOUR));
-  await withStripe(
+  await withFetch(
     (call) =>
       pathOf(call).endsWith("/vs_redacted")
         ? session({
@@ -927,7 +927,7 @@ Deno.test("EF-VER-13 the simulated provider", async () => {
     name: "simulated",
   });
   t.store.open("vs_sim1", new Date(NOW.getTime() - 2 * HOUR));
-  await withStripe(noNetwork, async () => {
+  await withFetch(noNetwork, async () => {
     assert.equal((await (await t.reconcile()).json()).checked, 1);
   });
   assert.equal(t.store.profiles.get(USER)?.verificationStatus, "pending");

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { type FetchCall, withStripe } from "../testing.ts";
+import { type FetchCall, withFetch } from "../testing.ts";
 import {
   StripeIdentityProvider,
   type StripeSession,
@@ -233,7 +233,7 @@ Deno.test("UT-STR-06 Stripe's calls", async () => {
     client_secret: "vs_1QaY_secret_x",
   };
   const every: FetchCall[] = [];
-  await withStripe(
+  await withFetch(
     (call) => {
       every.push(call);
       return json(
@@ -341,7 +341,7 @@ Deno.test("UT-STR-06 Stripe's calls", async () => {
     new Response("dob=1990-05-04 secret", { status: 200 }),
   ];
   for (const answer of answers) {
-    await withStripe(() => answer, async () => {
+    await withFetch(() => answer, async () => {
       await assert.rejects(
         provider.fetchResult("vs_1QaY"),
         (e: Error) =>
@@ -351,10 +351,10 @@ Deno.test("UT-STR-06 Stripe's calls", async () => {
   }
 
   // A session with no client secret, or an ephemeral key with no secret.
-  await withStripe(() => json(session({ status: "verified" })), async () => {
+  await withFetch(() => json(session({ status: "verified" })), async () => {
     await assert.rejects(provider.resumeSession("vs_1QaY", "web", "k"));
   });
-  await withStripe(
+  await withFetch(
     (call) => json(call.url.endsWith("/ephemeral_keys") ? {} : fresh),
     async () => {
       await assert.rejects(provider.createSession("user-1", "ios", "k"));

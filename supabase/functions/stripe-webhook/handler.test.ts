@@ -8,7 +8,7 @@ import {
   type FetchCall,
   mentionsYear,
   NOW,
-  withStripe,
+  withFetch,
 } from "../_shared/testing.ts";
 import type {
   VerificationEvent,
@@ -204,7 +204,7 @@ const VERIFIED: Result = {
 
 Deno.test("EF-WH-01 a valid signed event", async () => {
   const t = setup();
-  await withStripe(() => session(), async (calls) => {
+  await withFetch(() => session(), async (calls) => {
     const response = await t.deliver(sessionEvent("evt_1", "verified"));
     assert.equal(response.status, 200);
     // Stored at once, processed after.
@@ -255,7 +255,7 @@ Deno.test("EF-WH-01 events the simulated provider signs are processed with its r
   });
   const t = setup(() => simulated);
   const deliveries = await simulated.events(KNOWN, "verified");
-  await withStripe(noNetwork, async () => {
+  await withFetch(noNetwork, async () => {
     for (const { rawBody, signature } of deliveries) {
       const response = await t.handle(
         new Request(URL_, {
@@ -309,7 +309,7 @@ Deno.test("EF-WH-02 a bad, missing or stale signature", async () => {
     ["signed, but not an event", await signed("not json")],
     ["no body", new Request(URL_, { method: "GET" })],
   ];
-  await withStripe(noNetwork, async () => {
+  await withFetch(noNetwork, async () => {
     for (const [what, request] of cases) {
       const response = await t.handle(request);
       assert.equal(response.status, 400, what);
@@ -345,7 +345,7 @@ function streamed(chunks: Uint8Array[]) {
 Deno.test("EF-WH-12 a body over 64 KB is refused before it's read, whatever length it declares", async () => {
   const t = setup();
   const kb = (n: number) => new Uint8Array(n * 1024).fill(0x20);
-  await withStripe(noNetwork, async () => {
+  await withFetch(noNetwork, async () => {
     // Too long by its declared length: not one chunk read.
     const declared = streamed([kb(1)]);
     const response = await t.handle(
@@ -381,7 +381,7 @@ Deno.test("EF-WH-12 a body over 64 KB is refused before it's read, whatever leng
   const event = sessionEvent("evt_big", "processing");
   const padded = event.padEnd(MAX_BODY_BYTES, " ");
   assert.equal(new TextEncoder().encode(padded).byteLength, MAX_BODY_BYTES);
-  await withStripe(() => session({ status: "processing" }), async () => {
+  await withFetch(() => session({ status: "processing" }), async () => {
     assert.equal((await atLimit.deliver(padded)).status, 200);
     await atLimit.settle();
   });
@@ -398,7 +398,7 @@ Deno.test("EF-WH-12 an upload that breaks off is refused, and nothing is stored 
       } else controller.error(new TypeError("connection reset by peer"));
     },
   }, { highWaterMark: 0 });
-  await withStripe(noNetwork, async () => {
+  await withFetch(noNetwork, async () => {
     const response = await t.handle(
       new Request(URL_, {
         method: "POST",
@@ -420,7 +420,7 @@ Deno.test("EF-WH-12 an upload that breaks off is refused, and nothing is stored 
 Deno.test("EF-WH-03 the same event delivered twice", async () => {
   const t = setup();
   const body = sessionEvent("evt_3", "verified");
-  await withStripe(() => session(), async (calls) => {
+  await withFetch(() => session(), async (calls) => {
     // Twice at once, and once more after it was processed.
     const [first, second] = await Promise.all([
       t.deliver(body),
@@ -443,7 +443,7 @@ Deno.test("EF-WH-04 events out of order", async () => {
   // Stripe's record says verified; the events arrive newest first, each carrying the status it
   // was made with.
   const t = setup();
-  await withStripe(() => session(), async () => {
+  await withFetch(() => session(), async () => {
     for (
       const [id, status] of [
         ["evt_4c", "verified"],
@@ -466,7 +466,7 @@ Deno.test("EF-WH-04 events out of order", async () => {
   // The other way round: a stale "verified" event can't verify a session Stripe sent back for
   // another try.
   const retry = setup();
-  await withStripe(
+  await withFetch(
     () =>
       session({
         status: "requires_input",
@@ -487,7 +487,7 @@ Deno.test("EF-WH-04 events out of order", async () => {
 
 Deno.test("EF-WH-05 an event type Curio doesn't use", async () => {
   const t = setup();
-  await withStripe(noNetwork, async () => {
+  await withFetch(noNetwork, async () => {
     for (
       const [id, type, object] of [
         ["evt_5a", "payment_intent.succeeded", {
@@ -529,7 +529,7 @@ Deno.test("EF-WH-05 an event type Curio doesn't use", async () => {
 Deno.test("EF-WH-06 an event for a session Curio doesn't know", async () => {
   // Such as another environment's, in the same sandbox: Stripe isn't asked about it.
   const t = setup();
-  await withStripe(noNetwork, async () => {
+  await withFetch(noNetwork, async () => {
     const response = await t.deliver(
       sessionEvent("evt_6", "verified", "vs_elsewhere1"),
     );
@@ -583,7 +583,7 @@ Deno.test("EF-WH-07 Stripe is down when the handler re-reads the session", async
   ];
   for (const [what, failure, label, status] of failures) {
     const t = setup();
-    await withStripe(failure, async () => {
+    await withFetch(failure, async () => {
       // The 200 has gone already: Stripe never hears about it.
       assert.equal(
         (await t.deliver(sessionEvent("evt_7", "verified"))).status,
@@ -617,7 +617,7 @@ Deno.test("EF-WH-08 a redacted event", async () => {
   // other fields are no longer the check's.
   const t = setup();
   t.inbox.known("vs_retry1");
-  await withStripe(
+  await withFetch(
     (call) =>
       call.url.includes("vs_retry1")
         ? session({
@@ -669,7 +669,7 @@ Deno.test("EF-WH-09 the 200 response is sent before any call to Stripe", async (
   const t = setup();
   let release!: () => void;
   const stripeAnswers = new Promise<void>((resolve) => release = resolve);
-  await withStripe(async () => {
+  await withFetch(async () => {
     await stripeAnswers;
     return session();
   }, async (calls) => {
@@ -692,7 +692,7 @@ Deno.test("EF-WH-10 the date of birth appears in no column, log line or report",
   // Processed, and failing on a date that doesn't exist (30 February).
   const t = setup();
   t.inbox.known("vs_bad1");
-  await withStripe(
+  await withFetch(
     (call) =>
       call.url.includes("vs_bad1")
         ? session({
@@ -778,7 +778,7 @@ Deno.test("EF-WH-11 the restricted key is missing a permission", async () => {
   ];
   for (const [what, answer, label, status] of answers) {
     const t = setup();
-    await withStripe(answer, async () => {
+    await withFetch(answer, async () => {
       assert.equal(
         (await t.deliver(sessionEvent("evt_11", "verified"))).status,
         200,
@@ -806,7 +806,7 @@ Deno.test("EF-WH-15 a check over 48 hours old without its date of birth is recor
   for (const [hours, reports] of [[47, 1], [49, 0]]) {
     const t = setup();
     t.inbox.known(KNOWN, new Date(NOW.getTime() - hours * HOUR));
-    await withStripe(() => session({ verified_outputs: {} }), async () => {
+    await withFetch(() => session({ verified_outputs: {} }), async () => {
       await t.deliver(sessionEvent("evt_15", "verified"));
       await t.settle();
     });
@@ -828,7 +828,7 @@ Deno.test("EF-WH-13 a failure before the event is stored gets 400, never a 500, 
   const t = setup();
   t.inbox.receive = () =>
     Promise.reject(postgresError("could not connect to evt_12", "57P01"));
-  await withStripe(noNetwork, async () => {
+  await withFetch(noNetwork, async () => {
     const response = await t.deliver(body);
     assert.equal(response.status, 400);
   });
@@ -842,7 +842,7 @@ Deno.test("EF-WH-13 a failure before the event is stored gets 400, never a 500, 
   const misconfigured = setup(() => {
     throw new Error("VERIFICATION_PROVIDER must be stripe or simulated");
   });
-  await withStripe(noNetwork, async () => {
+  await withFetch(noNetwork, async () => {
     assert.equal((await misconfigured.deliver(body)).status, 400);
   });
   assert.deepEqual(misconfigured.inbox.calls, []);
@@ -854,7 +854,7 @@ Deno.test("EF-WH-14 a failure while processing is recorded by its kind, and the 
   // The database refusing the result is a fault too.
   const t = setup();
   t.inbox.apply = () => Promise.reject(postgresError("INVALID_INPUT", "PT422"));
-  await withStripe(() => session(), async () => {
+  await withFetch(() => session(), async () => {
     await t.deliver(sessionEvent("evt_13", "verified"));
     await t.settle();
   });
@@ -865,7 +865,7 @@ Deno.test("EF-WH-14 a failure while processing is recorded by its kind, and the 
   const unmarked = setup();
   unmarked.inbox.finish = () =>
     Promise.reject(postgresError("terminating connection", "57P01"));
-  await withStripe(() => session(), async () => {
+  await withFetch(() => session(), async () => {
     assert.equal(
       (await unmarked.deliver(sessionEvent("evt_14", "verified"))).status,
       200,
