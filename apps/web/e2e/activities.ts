@@ -8,15 +8,18 @@ const HOUR = 60 * 60 * 1000;
 export type Point = { lat: number; lng: number };
 
 /**
- * Somewhere in the South Atlantic, where no other journey posts anything. Always to three decimal
+ * Somewhere far south, in a band most of the way round the world: Discover looks 25 km out, so in a
+ * smaller area one journey would now and then find another's activities. Always to three decimal
  * places, as the page rounds a location, so it can be looked for as it's written.
  */
 export function quietSpot(): Point {
-  const within10From = (degrees: number) =>
+  const within = (degrees: number, from: number) =>
     Number(
-      (degrees + Math.floor(Math.random() * 1000) / 100 + 0.005).toFixed(3),
+      (from + Math.floor(Math.random() * degrees * 100) / 100 + 0.005).toFixed(
+        3,
+      ),
     );
-  return { lat: within10From(-50), lng: within10From(-30) };
+  return { lat: within(10, -50), lng: within(340, -170) };
 }
 
 /**
