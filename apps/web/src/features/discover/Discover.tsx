@@ -13,29 +13,26 @@ import {
   useTransition,
 } from "react";
 import { answerOf } from "@/shared/answer";
-import {
-  nameOf,
-  SEARCH_RADIUS_KM,
-  type NearbyPage,
-  type SearchPlace,
-} from "@/shared/nearby";
+import { nameOf, type NearbyPage, type SearchPlace } from "@/shared/nearby";
 import { useNow } from "@/shared/now";
 import { Button } from "@/shared/ui/Button";
 import { LoadingSkeleton } from "@/shared/ui/LoadingSkeleton";
 import { EmptyState, ErrorState } from "@/shared/ui/StateMessage";
 import { findActivities } from "./actions";
-import { ActivityList } from "./ActivityList";
 import { placeChosenBy, rememberPlace } from "./chosenPlace";
 import styles from "./Discover.module.css";
+import { DiscoverHeader } from "./DiscoverHeader";
 import { LocationPicker } from "./LocationPicker";
+import { Results } from "./Results";
+import { useView } from "./view";
 
 /** What a search near a place found, or why it failed. */
 type Found = { place: SearchPlace; page: NearbyPage; searchedAt: number };
 type Answer = Found | { place: SearchPlace; failure: string };
 
 /**
- * S13: what's on near a place, which is where the person's connection is until they choose another
- * (FR-ACT-02).
+ * What's on near a place, as a feed (S09) or a list (S13). The place is where the person's
+ * connection is until they choose another (FR-ACT-02).
  */
 export function Discover({
   viewerId,
@@ -46,6 +43,7 @@ export function Discover({
   start: Found | null;
 }) {
   const now = useNow(start?.searchedAt ?? 0);
+  const view = useView();
   const heading = useRef<HTMLHeadingElement>(null);
   const [chosen, setChosen] = useState(() => placeChosenBy(viewerId));
   const [latest, setLatest] = useState<Answer | null>(null);
@@ -90,32 +88,14 @@ export function Discover({
   const openPicker = () => setChoosing(true);
 
   return (
-    <div className={styles.discover}>
-      <header className={styles.header}>
-        <h1 ref={heading} tabIndex={-1}>
-          Discover
-        </h1>
-        {place && (
-          <div className={styles.place}>
-            <p>
-              Near <bdi>{nameOf(place)}</bdi>, within {SEARCH_RADIUS_KM} km
-            </p>
-            <Button
-              variant="secondary"
-              icon={<IconMapPin aria-hidden="true" />}
-              onClick={openPicker}
-            >
-              Change area
-            </Button>
-          </div>
-        )}
-        {place && !chosen && (
-          <p className={styles.quiet}>
-            Worked out from your internet connection, so it may not be where you
-            are.
-          </p>
-        )}
-      </header>
+    <div data-view={view} className={styles.discover}>
+      <DiscoverHeader
+        headingRef={heading}
+        view={view}
+        place={place}
+        guessed={!chosen}
+        onChangeArea={openPicker}
+      />
       <p role="status" className="visually-hidden">
         {answer && "page" in answer && summaryOf(answer)}
       </p>
@@ -153,12 +133,13 @@ export function Discover({
         </div>
       )}
       {answer && "page" in answer && (
-        <ActivityList
+        <Results
           key={answer.searchedAt}
           viewerId={viewerId}
           place={answer.place}
           firstPage={answer.page}
           now={now}
+          view={view}
           onChangeArea={openPicker}
         />
       )}

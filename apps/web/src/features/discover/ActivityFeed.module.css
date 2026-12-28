@@ -1,0 +1,96 @@
+/* Each card fills this box, whose size they're measured from, and scrolling stops at every one. It
+   reaches into the page's margins, so nothing cuts off a card's focus ring or shadow. Positioned, so
+   words only screen readers get scroll with it rather than stretching the page. */
+.scroller {
+  --ring: calc(var(--focus-ring-width) + var(--focus-ring-offset));
+  position: relative;
+  container-type: size;
+  margin: calc(-1 * var(--ring)) calc(-1 * var(--space-16));
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scroll-behavior: smooth;
+  scroll-snap-type: y mandatory;
+}
+
+.scroller [data-card] {
+  width: calc(100% - 2 * var(--space-16));
+  max-width: 560px;
+  min-height: calc(100cqb - 2 * var(--ring) - var(--space-8));
+  margin: var(--ring) auto calc(var(--ring) + var(--space-8));
+  scroll-margin: var(--ring);
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+
+.last {
+  composes: panel from "../../shared/ui/Panel.module.css";
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-12);
+  padding: var(--space-20);
+}
+
+.last > h2 {
+  font-size: var(--display-32);
+  text-align: center;
+}
+
+.last > p {
+  max-width: 340px;
+  color: var(--text2);
+  text-align: center;
+}
+
+.loading {
+  width: 100%;
+}
+
+.moves {
+  display: flex;
+  gap: var(--space-8);
+  margin-inline-start: auto;
+}
+
+/* An arrow on phones, with its word beside it on desktop, in the colour of the text around it. */
+.move {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-6);
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 2px solid currentcolor;
+  background: transparent;
+  color: inherit;
+  font: var(--weight-semibold) var(--text-16) / 1 var(--font-label);
+  cursor: pointer;
+}
+
+.move:focus-visible {
+  outline-color: currentcolor;
+}
+
+.move:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.move svg {
+  width: 22px;
+  height: 22px;
+}
+
+@media (max-width: 899.98px) {
+  .move span {
+    display: none;
+  }
+}
+
+@media (min-width: 900px) {
+  .move {
+    padding: 0 var(--space-12);
+  }
+}

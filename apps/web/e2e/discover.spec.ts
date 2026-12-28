@@ -1,7 +1,7 @@
-// Discover's list on the local stack (S13, S15): it opens near where Vercel says the connection is,
-// then near a place found by searching, then near the device. Playwright sends Vercel's headers and
-// answers for Mapbox, so nothing leaves the machine.
-import { expect, test, type Browser } from "@playwright/test";
+// Discover on the local stack. The list (S13, S15) opens near where Vercel says the connection is,
+// then near a place found by searching, then near the device; the feed (S09) shows a phone one card
+// at a time. Playwright sends Vercel's headers and answers for Mapbox, so nothing leaves the machine.
+import { expect, test, type Browser, type Page } from "@playwright/test";
 import {
   cspViolations,
   heading,
@@ -29,8 +29,17 @@ function quietSpot(): Point {
   return { lat: within10From(-50), lng: within10From(-30) };
 }
 
-/** Publishes an activity two hours from now, as someone new who has passed the ID check. */
-async function publishAt(browser: Browser, point: Point) {
+const WALK = "Sunset walk to the viewpoint";
+
+/**
+ * Publishes activities as someone new who has passed the ID check: the first two hours from now,
+ * and each of the others an hour after the one before.
+ */
+async function publishAt(
+  browser: Browser,
+  point: Point,
+  titles: string[] = [WALK],
+) {
   const context = await browser.newContext();
   const page = await context.newPage();
   await becomeVerified(page);
@@ -40,33 +49,45 @@ async function publishAt(browser: Browser, point: Point) {
     new Date(Date.now() + hours * HOUR)
       .toISOString()
       .replace(/\.\d+Z$/, "+00:00");
-  const response = await fetch(`${supabase.url}/rest/v1/rpc/create_activity`, {
-    method: "POST",
-    headers: {
-      apikey: supabase.key,
-      Authorization: `Bearer ${accessToken}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      id: crypto.randomUUID(),
-      details: {
-        title: "Sunset walk to the viewpoint",
-        description: null,
-        category: "outdoors",
-        timezone: "Atlantic/Reykjavik",
-        starts_at: inHours(2),
-        ends_at: inHours(3),
-        area_label: "The old harbour",
-        max_participants: 6,
+  for (const [position, title] of titles.entries()) {
+    const response = await fetch(
+      `${supabase.url}/rest/v1/rpc/create_activity`,
+      {
+        method: "POST",
+        headers: {
+          apikey: supabase.key,
+          Authorization: `Bearer ${accessToken}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          id: crypto.randomUUID(),
+          details: {
+            title,
+            description: null,
+            category: "outdoors",
+            timezone: "Atlantic/Reykjavik",
+            starts_at: inHours(position + 2),
+            ends_at: inHours(position + 3),
+            area_label: "The old harbour",
+            max_participants: 6,
+          },
+          meeting_point: point,
+          meeting_note: null,
+          hostel_id: null,
+        }),
       },
-      meeting_point: point,
-      meeting_note: null,
-      hostel_id: null,
-    }),
-  });
-  expect(response.status, await response.text()).toBe(200);
+    );
+    expect(response.status, await response.text()).toBe(200);
+  }
   await context.close();
 }
+
+/** The headers Vercel adds, saying a connection is from Reykjavík at this point. */
+const connectionAt = ({ lat, lng }: Point) => ({
+  "x-vercel-ip-latitude": String(lat),
+  "x-vercel-ip-longitude": String(lng),
+  "x-vercel-ip-city": "Reykjav%C3%ADk",
+});
 
 for (const colorScheme of ["light", "dark"] as const) {
   test(`E2E-23 Discover opens near the connection, then near a place searched for, then near the device, keeping none of them, with no critical or serious axe issues (${colorScheme})`, async ({
@@ -83,11 +104,7 @@ for (const colorScheme of ["light", "dark"] as const) {
 
     const context = await browser.newContext({
       colorScheme,
-      extraHTTPHeaders: {
-        "x-vercel-ip-latitude": String(spot.lat),
-        "x-vercel-ip-longitude": String(spot.lng),
-        "x-vercel-ip-city": "Reykjav%C3%ADk",
-      },
+      extraHTTPHeaders: connectionAt(spot),
     });
     const page = await context.newPage();
     const violations = await cspViolations(page);
@@ -114,9 +131,7 @@ for (const colorScheme of ["light", "dark"] as const) {
     page.on("request", (request) => addresses.push(request.url()));
     await onboard(page, "Nova");
 
-    const walk = page.getByRole("article", {
-      name: "Sunset walk to the viewpoint",
-    });
+    const walk = page.getByRole("article", { name: WALK });
     await expect(
       page.getByText("Near Reykjavík, within 25 km", { exact: true }),
     ).toBeVisible();
@@ -178,6 +193,90 @@ for (const colorScheme of ["light", "dark"] as const) {
     await expect(
       page.getByText("Near Reykjavík, within 25 km", { exact: true }),
     ).toBeVisible();
+    expect(violations).toEqual([]);
+    await context.close();
+  });
+}
+
+/** The names of the feed's cards that show at all, in order. */
+const cardsInView = (page: Page) =>
+  page.locator("[data-card]").evaluateAll((cards) => {
+    const { top, bottom } = document
+      .querySelector("[role=feed]")!
+      .parentElement!.getBoundingClientRect();
+    return cards
+      .filter((card) => {
+        const box = card.getBoundingClientRect();
+        return box.bottom > top + 1 && box.top < bottom - 1;
+      })
+      .map((card) => card.querySelector("h2")!.textContent);
+  });
+
+for (const colorScheme of ["light", "dark"] as const) {
+  test(`WEB-UI-11 WEB-UI-13 a phone opens on the feed, a card at a time, and keeps the view it's switched to, with no critical or serious axe issues (${colorScheme})`, async ({
+    browser,
+  }) => {
+    test.setTimeout(90_000);
+    const spot = quietSpot();
+    await publishAt(browser, spot, [WALK, "Quiz night", "Harbour swim"]);
+    const context = await browser.newContext({
+      colorScheme,
+      // What Safari leaves of a recent iPhone's screen.
+      viewport: { width: 393, height: 660 },
+      hasTouch: true,
+      isMobile: true,
+      extraHTTPHeaders: connectionAt(spot),
+    });
+    const page = await context.newPage();
+    const violations = await cspViolations(page);
+    await onboard(page, "Nova");
+
+    const switchTo = (name: string) =>
+      page.getByRole("group", { name: "View" }).getByRole("button", { name });
+    await expect(page.getByRole("feed")).toBeVisible();
+    await expect(switchTo("Feed")).toHaveAttribute("aria-pressed", "true");
+    await expect.poll(() => cardsInView(page)).toEqual([WALK]);
+    // The page itself doesn't scroll: the cards do, inside it.
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollHeight - innerHeight,
+      ),
+    ).toBeLessThanOrEqual(0);
+    expect(await seriousIssues(page), "S09").toEqual([]);
+
+    await page.keyboard.press("PageDown");
+    await expect.poll(() => cardsInView(page)).toEqual(["Quiz night"]);
+    await expect(
+      page.getByRole("article", { name: "Quiz night" }),
+    ).toBeFocused();
+    await page
+      .getByRole("article", { name: "Quiz night" })
+      .getByRole("button", { name: "Next" })
+      .tap();
+    await expect.poll(() => cardsInView(page)).toEqual(["Harbour swim"]);
+    await page.keyboard.press("PageUp");
+    await expect.poll(() => cardsInView(page)).toEqual(["Quiz night"]);
+
+    // With reduced motion a move is over at once.
+    await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+    await page.keyboard.press("PageDown");
+    expect(await cardsInView(page)).toEqual(["Harbour swim"]);
+    await page.keyboard.press("PageDown");
+    expect(await cardsInView(page)).toEqual([
+      "That's everything near Reykjavík",
+    ]);
+    expect(await seriousIssues(page), "S09's end").toEqual([]);
+
+    await switchTo("List").tap();
+    await expect(page).toHaveURL("/?view=list");
+    await expect(page.getByRole("feed")).toBeHidden();
+    await expect(page.getByRole("article")).toHaveCount(3);
+    await page.reload();
+    await expect(switchTo("List")).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByRole("feed")).toBeHidden();
+    await page.goBack();
+    await expect(page.getByRole("feed")).toBeVisible();
+    expect(await storedIn(page)).toEqual([]);
     expect(violations).toEqual([]);
     await context.close();
   });

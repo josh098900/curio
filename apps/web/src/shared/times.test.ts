@@ -1,6 +1,6 @@
 // When an activity is, in words: always on the activity's own clocks, whoever is looking.
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { clockTime, daysAway, startsIn, whenOf } from "./times";
+import { clockTime, dayText, daysAway, startsIn, whenOf } from "./times";
 
 const MINUTE = 60 * 1000;
 const lisbon = "Europe/Lisbon";
@@ -91,5 +91,16 @@ describe("WEB-UI-21 daysAway()", () => {
     ["into the next month", "2027-02-01T12:00:00Z", lisbon, 22],
   ])("WEB-UI-21 %s", (_, startsAt, timeZone, days) =>
     expect(daysAway(startsAt, timeZone, now)).toBe(days),
+  );
+});
+
+describe("WEB-UI-11 dayText()", () => {
+  const now = Date.parse("2027-01-10T12:00:00Z");
+  it.each([
+    ["Today", "2027-01-10T23:30:00Z"],
+    ["Tomorrow", "2027-01-11T00:30:00Z"],
+    ["Sat 16 Jan", "2027-01-16T10:00:00Z"],
+  ])("WEB-UI-11 %s", (words, startsAt) =>
+    expect(dayText(startsAt, lisbon, now)).toBe(words),
   );
 });

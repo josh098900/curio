@@ -1,0 +1,75 @@
+/* Kept to two short rows on phones, to leave the screen to the feed. */
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-8) var(--space-16);
+}
+
+.header h1 {
+  font-size: var(--display-32);
+}
+
+/* The view shown is filled with the text's colour, the other outlined in it. */
+.views {
+  display: flex;
+  border: 3px solid var(--text);
+}
+
+.views button {
+  min-width: 64px;
+  min-height: 44px;
+  padding: 0 var(--space-12);
+  border: 0;
+  background: var(--well);
+  color: var(--text);
+  font: var(--weight-semibold) var(--text-16) / 1 var(--font-label);
+  cursor: pointer;
+}
+
+.views button[aria-pressed="true"] {
+  background: var(--text);
+  color: var(--bg);
+}
+
+.place {
+  display: flex;
+  flex-basis: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-8);
+}
+
+.place bdi {
+  font-weight: var(--weight-semibold);
+}
+
+.place button {
+  flex: none;
+  min-height: 44px;
+  padding: 0 var(--space-8);
+  font-size: var(--text-16);
+}
+
+@media (max-width: 899.98px) {
+  .place svg {
+    display: none;
+  }
+}
+
+.quiet {
+  color: var(--text2);
+  font-size: var(--text-14);
+  line-height: var(--leading-14);
+}
+
+@media (min-width: 900px) {
+  .header h1 {
+    font-size: var(--display-56);
+  }
+
+  .place {
+    font-size: var(--text-18);
+  }
+}

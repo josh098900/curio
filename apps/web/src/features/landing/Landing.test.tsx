@@ -2,18 +2,15 @@
 // does, and the deleted-account state only on the page deleting an account leads to.
 import { render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { stubScreen } from "../../../test/fake-browser";
 import { Landing } from "./Landing";
 
 // next/font runs only under Next's compiler.
 vi.mock("./fonts", () => ({ campFonts: "" }));
 
 beforeEach(() => {
-  // jsdom has no matchMedia events and can't draw, so the scene and sprites draw nothing here.
-  vi.stubGlobal("matchMedia", () => ({
-    matches: false,
-    addEventListener() {},
-    removeEventListener() {},
-  }));
+  // jsdom has no matchMedia and can't draw, so the scene and sprites draw nothing here.
+  stubScreen({ wide: false });
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
 });
 

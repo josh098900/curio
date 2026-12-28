@@ -1,5 +1,6 @@
-// S13 (WEB-UI-21): the list as it opens, every state of a search, and what each row says. The action
-// is a stand-in; its own test covers it, and LocationPicker's covers choosing a place.
+// S13 (WEB-UI-21): the list as it opens, every state of a search, and what each row says; and the
+// switch between it and the feed (WEB-UI-13), whose own test is ActivityFeed's. The action is a
+// stand-in; its own test covers it, and LocationPicker's covers choosing a place.
 import { ERROR_MESSAGES, type NearbyActivity } from "@curio/contracts";
 import {
   act,
@@ -10,14 +11,26 @@ import {
   within,
 } from "@testing-library/react";
 import { redirect } from "next/navigation";
+import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { manyWalks, sunsetWalk } from "../../../test/activities";
+import {
+  foundNear as near,
+  LISBON,
+  manyWalks,
+  pageOf as page,
+  sunsetWalk,
+} from "../../../test/activities";
+import { stubScreen } from "../../../test/fake-browser";
 import { NOW, pinTheClock } from "../../../test/fake-supabase";
 import { RedirectBoundary } from "../../../test/redirect-boundary";
 import type { NearbyPage, SearchPlace } from "@/shared/nearby";
 import { findActivities } from "./actions";
 import { Discover } from "./Discover";
 
+vi.mock("next/navigation", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("next/navigation")>()),
+  ...(await import("../../../test/fake-browser")),
+}));
 vi.mock("./actions", () => ({ findActivities: vi.fn() }));
 /** What the stand-in picker gives when its button is pressed. */
 let picked: SearchPlace;
@@ -40,19 +53,7 @@ vi.mock("./LocationPicker", () => ({
   ),
 }));
 
-const LISBON = { name: "Lisbon", centre: { lat: 38.7223, lng: -9.1393 } };
 const PORTO = { name: "Porto", centre: { lat: 41.1579, lng: -8.6291 } };
-const page = (
-  activities: NearbyActivity[] = [sunsetWalk],
-  more = false,
-): NearbyPage => ({ activities, more });
-
-/** What the server found near someone's connection. */
-const near = (place: SearchPlace, found = page()) => ({
-  place,
-  page: found,
-  searchedAt: NOW.getTime(),
-});
 
 /** A new viewer each time, so no test finds the place another chose. */
 const open = (
@@ -79,10 +80,13 @@ const row = (title = sunsetWalk.title) =>
 
 beforeEach(() => {
   pinTheClock();
+  history.replaceState(null, "", "/?view=list");
+  stubScreen({ wide: false });
   answer(page());
 });
 afterEach(() => {
   vi.useRealTimers();
+  vi.unstubAllGlobals();
   vi.resetAllMocks();
 });
 
@@ -95,7 +99,7 @@ describe("WEB-UI-21 Discover as it opens", () => {
     expect(screen.getByText(/^Near/)).toHaveTextContent(
       "Near Lisbon, within 25 km",
     );
-    expect(screen.getByText(/internet connection/)).toBeVisible();
+    expect(screen.getByText(/^A guess/)).toBeVisible();
     expect(screen.getByRole("article")).toBeVisible();
     // The server had already searched.
     expect(findActivities).not.toHaveBeenCalled();
@@ -106,7 +110,7 @@ describe("WEB-UI-21 Discover as it opens", () => {
     const later = { ...near(LISBON), searchedAt: NOW.getTime() + 1 };
     rerender(<Discover viewerId="ana" start={later} />);
     expect(screen.getByRole("article")).toBeVisible();
-    expect(screen.getByText(/internet connection/)).toBeVisible();
+    expect(screen.getByText(/^A guess/)).toBeVisible();
   });
 
   it("WEB-UI-21 asks for a place when the connection's isn't known", async () => {
@@ -260,7 +264,7 @@ describe("WEB-UI-21 searching somewhere else", () => {
     expect(screen.getByText("Loading…")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Discover" })).toHaveFocus();
     expect(screen.queryByRole("article")).toBeNull();
-    expect(screen.queryByText(/internet connection/)).toBeNull();
+    expect(screen.queryByText(/^A guess/)).toBeNull();
 
     await act(async () => finish(page(manyWalks(2))));
     expect(screen.getAllByRole("article")).toHaveLength(2);
@@ -378,5 +382,82 @@ describe("WEB-UI-21 a long list", () => {
     await press("Show more");
     expect(screen.queryByRole("alert")).toBeNull();
     expect(screen.getAllByRole("article")).toHaveLength(3);
+  });
+});
+
+describe("WEB-UI-13 the switch between the feed and the list", () => {
+  const shown = () => ({
+    feed: screen.queryByRole("feed") !== null,
+    list: screen.queryByRole("region", { name: "Today" }) !== null,
+  });
+  const inSwitch = (name: string) =>
+    within(screen.getByRole("group", { name: "View" })).getByRole("button", {
+      name,
+    });
+
+  it.each([
+    ["phones open on the feed", false, { feed: true, list: false }],
+    ["desktops open on the list", true, { feed: false, list: true }],
+  ])("WEB-UI-13 %s", (_, wide, expected) => {
+    history.replaceState(null, "", "/");
+    stubScreen({ wide });
+    openWith([sunsetWalk]);
+    expect(shown()).toEqual(expected);
+    expect(inSwitch("Feed")).toHaveAttribute("aria-pressed", String(!wide));
+    expect(inSwitch("List")).toHaveAttribute("aria-pressed", String(wide));
+  });
+
+  it("WEB-UI-13 the server, which can't know the screen, sends both and marks neither", () => {
+    history.replaceState(null, "", "/");
+    const html = renderToString(
+      <Discover viewerId={crypto.randomUUID()} start={near(LISBON)} />,
+    );
+    const { body } = new DOMParser().parseFromString(html, "text/html");
+    document.body.replaceChildren(...body.children);
+    expect(shown()).toEqual({ feed: true, list: true });
+    expect(inSwitch("Feed")).toHaveAttribute("aria-pressed", "false");
+    expect(inSwitch("List")).toHaveAttribute("aria-pressed", "false");
+    document.body.replaceChildren();
+  });
+
+  it("WEB-UI-13 both show the same activities, those loaded since included", async () => {
+    const walks = manyWalks(3);
+    openWith(walks.slice(0, 2), true);
+    answer(page(walks.slice(2)));
+    await press("Show more");
+    await press("Feed");
+    expect(
+      screen
+        .getAllByRole("article")
+        .map((card) => within(card).getByRole("heading").textContent),
+    ).toEqual(["Walk 1", "Walk 2", "Walk 3"]);
+    expect(findActivities).toHaveBeenCalledOnce();
+  });
+
+  it("WEB-UI-13 keeps the view in the address, so Back and a reload return to it", async () => {
+    stubScreen({ wide: true });
+    const { unmount } = openWith([sunsetWalk]);
+    await press("Feed");
+    expect(location.search).toBe("?view=feed");
+    expect(shown().feed).toBe(true);
+    unmount();
+
+    openWith([sunsetWalk]);
+    expect(shown()).toEqual({ feed: true, list: false });
+    history.back();
+    await waitFor(() => expect(shown()).toEqual({ feed: false, list: true }));
+  });
+
+  it("WEB-UI-13 pressing the view already shown adds nothing to go back through", async () => {
+    openWith([sunsetWalk]);
+    const entries = history.length;
+    await press("List");
+    expect(history.length).toBe(entries);
+  });
+
+  it("WEB-UI-13 an address naming no such view opens as it would without one", () => {
+    history.replaceState(null, "", "/?view=globe");
+    openWith([sunsetWalk]);
+    expect(shown().feed).toBe(true);
   });
 });

@@ -1,0 +1,33 @@
+.one {
+  display: grid;
+}
+
+/* Until the page knows the screen, both views are here, the feed and then the list, and the
+   screen's width picks one. */
+.either {
+  composes: one;
+}
+
+@media (max-width: 899.98px) {
+  .either > :last-child {
+    display: none;
+  }
+}
+
+@media (min-width: 900px) {
+  .either > :first-child {
+    display: none;
+  }
+}
+
+.empty {
+  composes: panel from "../../shared/ui/Panel.module.css";
+  padding: var(--space-32) var(--space-20);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-12);
+}

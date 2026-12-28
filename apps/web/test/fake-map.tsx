@@ -4,6 +4,7 @@
 import type { MapProps, MarkerProps } from "@vis.gl/react-mapbox";
 import { act } from "@testing-library/react";
 import { vi } from "vitest";
+import { stubScreen } from "./fake-browser";
 
 type LngLat = { lng: number; lat: number; wrap(): LngLat };
 const lngLat = (lng: number, lat: number): LngLat => ({
@@ -86,10 +87,6 @@ export function standInForTheBrowser() {
       disconnect() {}
     },
   );
-  vi.stubGlobal("matchMedia", () => ({
-    matches: false,
-    addEventListener() {},
-    removeEventListener() {},
-  }));
+  stubScreen({ wide: false });
   return { resizeBox: () => boxResized() };
 }

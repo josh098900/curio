@@ -1,0 +1,108 @@
+import { IconCirclePlus, IconCompass } from "@tabler/icons-react";
+import { useRef, useState, useTransition } from "react";
+import { flushSync } from "react-dom";
+import { answerOf } from "@/shared/answer";
+import {
+  nameOf,
+  SEARCH_RADIUS_KM,
+  type NearbyPage,
+  type SearchPlace,
+} from "@/shared/nearby";
+import { Button, ButtonLink } from "@/shared/ui/Button";
+import { EmptyState } from "@/shared/ui/StateMessage";
+import { findActivities } from "./actions";
+import { ActivityFeed } from "./ActivityFeed";
+import { ActivityList } from "./ActivityList";
+import styles from "./Results.module.css";
+import type { View, ViewProps } from "./view";
+
+/** What a search found, a page at a time, as the feed or the list: the same activities in both. */
+export function Results({
+  viewerId,
+  place,
+  firstPage,
+  now,
+  view,
+  onChangeArea,
+}: {
+  viewerId: string;
+  place: SearchPlace;
+  firstPage: NearbyPage;
+  now: number;
+  view: View | null;
+  onChangeArea: () => void;
+}) {
+  const results = useRef<HTMLDivElement>(null);
+  const [{ activities, more }, setFound] = useState(firstPage);
+  const [failure, setFailure] = useState<string | null>(null);
+  const [loading, startLoading] = useTransition();
+  const upcoming = activities.filter(
+    ({ starts_at }) => Date.parse(starts_at) > now,
+  );
+
+  function loadMore(isWaiting: () => boolean) {
+    const { starts_at, id } = activities.at(-1)!;
+    startLoading(async () => {
+      const answer = await answerOf(
+        findActivities({ centre: place.centre, after: { starts_at, id } }),
+      );
+      if (!answer.ok) return setFailure(answer.message);
+      const next = answer.data;
+      const waiting = isWaiting();
+      // Rendered at once, so there's something new to give the focus to.
+      flushSync(() => {
+        setFailure(null);
+        setFound({ ...next, activities: [...activities, ...next.activities] });
+      });
+      if (waiting)
+        results.current
+          ?.querySelectorAll<HTMLElement>("article")
+          [upcoming.length]?.focus();
+    });
+  }
+
+  const nextSteps = (
+    <div className={styles.actions}>
+      <Button variant="secondary" onClick={onChangeArea}>
+        Change area
+      </Button>
+      <ButtonLink href="/create" icon={<IconCirclePlus aria-hidden="true" />}>
+        Create one
+      </ButtonLink>
+    </div>
+  );
+
+  if (upcoming.length === 0 && !more)
+    return (
+      <div className={styles.empty}>
+        <EmptyState
+          level={2}
+          icon={<IconCompass aria-hidden="true" />}
+          title="Nothing on near you yet"
+          action={nextSteps}
+        >
+          There&apos;s nothing within {SEARCH_RADIUS_KM} km of{" "}
+          <bdi>{nameOf(place)}</bdi> yet. Try a different area, or be the first
+          to post.
+        </EmptyState>
+      </div>
+    );
+
+  const shown: ViewProps = {
+    activities: upcoming,
+    more,
+    loading,
+    failure,
+    loadMore,
+    viewerId,
+    now,
+  };
+  return (
+    <div ref={results} className={view ? styles.one : styles.either}>
+      {view !== "list" && (
+        <ActivityFeed {...shown} place={place} nextSteps={nextSteps} />
+      )}
+      {view !== "feed" && <ActivityList {...shown} />}
+    </div>
+  );
+}
