@@ -1,22 +1,12 @@
 /* The whole screen on a phone: search, the map, then the pin and the note. */
 .dialog {
-  width: 100%;
-  max-width: none;
-  height: 100%;
-  max-height: none;
+  composes: dialog from "../../shared/ui/Dialog.module.css";
   padding: 0;
-  border: 0;
-  background: var(--surface);
-  color: var(--text);
 }
 
 .dialog[open] {
   display: grid;
   grid-template-rows: auto minmax(220px, 1fr) auto;
-}
-
-.dialog::backdrop {
-  background: var(--scrim);
 }
 
 .panel {
@@ -27,13 +17,7 @@
 }
 
 .head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.head h2 {
-  font-size: var(--display-40);
+  composes: head from "../../shared/ui/Dialog.module.css";
 }
 
 .map {

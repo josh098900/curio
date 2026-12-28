@@ -25,7 +25,7 @@
 
 /* iPhone Safari adds the padding and border of its own date boxes to their width, whatever
    box-sizing says, so they stick out. Drawn plain, they fit. */
-.control[type="datetime-local"] {
+.control:is([type="date"], [type="datetime-local"]) {
   appearance: none;
 }
 

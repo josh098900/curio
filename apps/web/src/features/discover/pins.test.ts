@@ -32,6 +32,14 @@ describe("WEB-UI-23 grouping pins", () => {
       ["Swim"],
     ]);
   });
+
+  it("WEB-UI-23 pins side by side across the 180° line are one too", () => {
+    const west = at("West of it", -16.85, 179.995);
+    const east = at("East of it", -16.85, -179.995);
+    expect(titles(groupPins([west, east], 10))).toEqual([
+      ["West of it", "East of it"],
+    ]);
+  });
 });
 
 describe("WEB-UI-23 where the map opens", () => {

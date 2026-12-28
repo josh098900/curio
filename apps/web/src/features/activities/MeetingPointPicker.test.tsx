@@ -2,6 +2,7 @@
 // middle of the map; and only the pin's own coordinates leave the picker. Mapbox's map is a stand-in.
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { stubDialogs } from "../../../test/fake-browser";
 import {
   dropPin,
   loadMap,
@@ -41,14 +42,7 @@ const onClose = vi.fn();
 beforeEach(() => {
   standInForTheBrowser();
   agree();
-  // jsdom has no dialogs that open.
-  HTMLDialogElement.prototype.showModal = function () {
-    this.open = true;
-  };
-  HTMLDialogElement.prototype.close = function () {
-    this.open = false;
-    this.dispatchEvent(new Event("close"));
-  };
+  stubDialogs();
   vi.mocked(searchPlaces).mockResolvedValue([ribeira]);
 });
 afterEach(() => {

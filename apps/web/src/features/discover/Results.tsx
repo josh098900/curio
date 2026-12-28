@@ -1,13 +1,13 @@
-import { IconCirclePlus, IconCompass } from "@tabler/icons-react";
+import {
+  IconAdjustmentsHorizontal,
+  IconCirclePlus,
+  IconCompass,
+} from "@tabler/icons-react";
 import { useRef, useState, useTransition } from "react";
 import { flushSync } from "react-dom";
 import { answerOf } from "@/shared/answer";
-import {
-  nameOf,
-  SEARCH_RADIUS_KM,
-  type NearbyPage,
-  type SearchPlace,
-} from "@/shared/nearby";
+import { countFilters, writeFilters, type Filters } from "@/shared/filters";
+import { nameOf, type NearbyPage, type SearchPlace } from "@/shared/nearby";
 import { Button, ButtonLink } from "@/shared/ui/Button";
 import { EmptyState } from "@/shared/ui/StateMessage";
 import { findActivities } from "./actions";
@@ -22,19 +22,23 @@ export function Results({
   viewerId,
   place,
   guessed,
+  filters,
   firstPage,
   now,
   view,
   onChangeArea,
+  onClearFilters,
 }: {
   viewerId: string;
   place: SearchPlace;
   /** Whether the place is a guess from the person's connection. */
   guessed: boolean;
+  filters: Filters;
   firstPage: NearbyPage;
   now: number;
   view: View | null;
   onChangeArea: () => void;
+  onClearFilters: () => void;
 }) {
   const results = useRef<HTMLDivElement>(null);
   const [{ activities, more }, setFound] = useState(firstPage);
@@ -48,7 +52,11 @@ export function Results({
     const { starts_at, id } = activities.at(-1)!;
     startLoading(async () => {
       const answer = await answerOf(
-        findActivities({ centre: place.centre, after: { starts_at, id } }),
+        findActivities({
+          centre: place.centre,
+          filters: writeFilters(filters),
+          after: { starts_at, id },
+        }),
       );
       if (!answer.ok) return setFailure(answer.message);
       const next = answer.data;
@@ -65,11 +73,14 @@ export function Results({
     });
   }
 
+  const changeArea = (
+    <Button variant="secondary" onClick={onChangeArea}>
+      Change area
+    </Button>
+  );
   const nextSteps = (
     <div className={styles.actions}>
-      <Button variant="secondary" onClick={onChangeArea}>
-        Change area
-      </Button>
+      {changeArea}
       <ButtonLink href="/create" icon={<IconCirclePlus aria-hidden="true" />}>
         Create one
       </ButtonLink>
@@ -79,16 +90,34 @@ export function Results({
   if (upcoming.length === 0 && !more)
     return (
       <div className={styles.empty}>
-        <EmptyState
-          level={2}
-          icon={<IconCompass aria-hidden="true" />}
-          title="Nothing on near you yet"
-          action={nextSteps}
-        >
-          There&apos;s nothing within {SEARCH_RADIUS_KM} km of{" "}
-          <bdi>{nameOf(place)}</bdi> yet. Try a different area, or be the first
-          to post.
-        </EmptyState>
+        {countFilters(filters) > 0 ? (
+          <EmptyState
+            level={2}
+            icon={<IconAdjustmentsHorizontal aria-hidden="true" />}
+            title="Nothing matches your filters"
+            action={
+              <div className={styles.actions}>
+                {changeArea}
+                <Button onClick={onClearFilters}>Clear filters</Button>
+              </div>
+            }
+          >
+            There&apos;s nothing like that within {filters.distanceKm} km of{" "}
+            <bdi>{nameOf(place)}</bdi> yet. Try fewer filters or a different
+            area.
+          </EmptyState>
+        ) : (
+          <EmptyState
+            level={2}
+            icon={<IconCompass aria-hidden="true" />}
+            title="Nothing on near you yet"
+            action={nextSteps}
+          >
+            There&apos;s nothing within {filters.distanceKm} km of{" "}
+            <bdi>{nameOf(place)}</bdi> yet. Try a different area, or be the
+            first to post.
+          </EmptyState>
+        )}
       </div>
     );
 
@@ -104,7 +133,12 @@ export function Results({
   return (
     <div ref={results} className={view ? styles.one : styles.either}>
       {(view === "feed" || !view) && (
-        <ActivityFeed {...shown} place={place} nextSteps={nextSteps} />
+        <ActivityFeed
+          {...shown}
+          place={place}
+          filters={filters}
+          nextSteps={nextSteps}
+        />
       )}
       {view === "map" && (
         <ActivityMap {...shown} place={place} guessed={guessed} />

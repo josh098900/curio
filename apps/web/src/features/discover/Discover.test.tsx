@@ -268,6 +268,7 @@ describe("WEB-UI-21 searching somewhere else", () => {
     await choose(PORTO);
     expect(findActivities).toHaveBeenCalledExactlyOnceWith({
       centre: PORTO.centre,
+      filters: "",
       after: null,
     });
     expect(screen.getByText("Loading…")).toBeInTheDocument();
@@ -330,6 +331,7 @@ describe("WEB-UI-21 searching somewhere else", () => {
       await press("Try again");
       expect(findActivities).toHaveBeenLastCalledWith({
         centre: PORTO.centre,
+        filters: "",
         after: null,
       });
       expect(screen.getByRole("article")).toBeVisible();
@@ -372,6 +374,7 @@ describe("WEB-UI-21 a long list", () => {
     await press("Show more");
     expect(findActivities).toHaveBeenCalledExactlyOnceWith({
       centre: LISBON.centre,
+      filters: "",
       after: { starts_at: walks[1].starts_at, id: walks[1].id },
     });
     expect(screen.getAllByRole("article")).toHaveLength(3);
@@ -468,6 +471,19 @@ describe("WEB-UI-13 the switch between the feed, the map and the list", () => {
     expect(shown()).toEqual({ feed: true, list: false });
     history.back();
     await waitFor(() => expect(shown()).toEqual({ feed: false, list: true }));
+  });
+
+  it("WEB-UI-13 a switch of view keeps the filters, and searches for nothing", async () => {
+    history.replaceState(null, "", "/?view=list&when=today&within=10");
+    open({ ...near(LISBON), filters: "when=today&within=10" });
+    for (const view of ["Feed", "Map", "List"]) {
+      await press(view);
+      expect(screen.getByText("2 filters")).toBeVisible();
+      expect(location.search).toBe(
+        `?view=${view.toLowerCase()}&when=today&within=10`,
+      );
+    }
+    expect(findActivities).not.toHaveBeenCalled();
   });
 
   it("WEB-UI-13 pressing the view already shown adds nothing to go back through", async () => {

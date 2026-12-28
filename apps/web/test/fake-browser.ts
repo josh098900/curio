@@ -3,6 +3,12 @@ import { vi } from "vitest";
 
 // What jsdom or a page rendered without Next leaves out.
 
+const push = history.pushState;
+history.pushState = (...entry) => {
+  push.apply(history, entry);
+  dispatchEvent(new Event("pushstate"));
+};
+
 /** Follows the address when a page pushes to it or goes back, as Next's own useSearchParams does. */
 export function useSearchParams() {
   const search = useSyncExternalStore(
@@ -14,16 +20,9 @@ export function useSearchParams() {
 }
 
 function followAddress(onChange: () => void) {
-  const push = history.pushState;
-  history.pushState = (...entry) => {
-    push.apply(history, entry);
-    onChange();
-  };
-  addEventListener("popstate", onChange);
-  return () => {
-    history.pushState = push;
-    removeEventListener("popstate", onChange);
-  };
+  const moves = ["pushstate", "popstate"];
+  moves.forEach((move) => addEventListener(move, onChange));
+  return () => moves.forEach((move) => removeEventListener(move, onChange));
 }
 
 /** A screen whose width a media query such as (min-width: 900px) matches, or doesn't. */
@@ -33,4 +32,15 @@ export function stubScreen({ wide }: { wide: boolean }) {
     addEventListener() {},
     removeEventListener() {},
   }));
+}
+
+/** Opens and closes a dialog as a browser does, less keeping the focus inside it. */
+export function stubDialogs() {
+  HTMLDialogElement.prototype.showModal = function () {
+    this.open = true;
+  };
+  HTMLDialogElement.prototype.close = function () {
+    this.open = false;
+    this.dispatchEvent(new Event("close"));
+  };
 }

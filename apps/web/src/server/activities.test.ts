@@ -30,14 +30,14 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-async function find(rows: unknown[]) {
+async function find(rows: unknown[], filters = "", centre = LISBON) {
   const session = await signedIn();
   vi.mocked(cookies).mockResolvedValue(cookieJar([session.cookie]) as never);
   const network = fakeNetwork({
     keys: session.keys,
     rpc: () => Response.json(rows),
   });
-  return { page: await activitiesNear(LISBON), network };
+  return { page: await activitiesNear(centre, filters), network };
 }
 
 describe("WEB-ACT-17 activitiesNear()", () => {
@@ -52,10 +52,33 @@ describe("WEB-ACT-17 activitiesNear()", () => {
     expect(JSON.parse(search.body)).toEqual({
       ...LISBON,
       radius_km: 25,
+      filters: {
+        date_from: null,
+        date_to: null,
+        categories: null,
+        host_type: null,
+      },
       cursor: null,
       page_size: 21,
     });
   });
+
+  // An hour into the 11th in Auckland, while it's noon on the 10th in Lisbon.
+  it.each([
+    ["when=today", "2027-01-11", "2027-01-11"],
+    ["when=tomorrow", "2027-01-12", "2027-01-12"],
+    ["when=week", "2027-01-11", "2027-01-17"],
+    ["from=2027-01-20", "2027-01-20", null],
+    ["to=2027-01-20", null, "2027-01-20"],
+  ])(
+    "WEB-ACT-17 %s is by the calendar where the search is",
+    async (filters, date_from, date_to) => {
+      const auckland = { lat: -36.8485, lng: 174.7633 };
+      const { network } = await find([], filters, auckland);
+      const [{ body }] = network.backendCalls();
+      expect(JSON.parse(body).filters).toMatchObject({ date_from, date_to });
+    },
+  );
 
   it.each([
     [20, 20, false],
@@ -72,7 +95,7 @@ describe("WEB-ACT-17 activitiesNear()", () => {
   it("WEB-ACT-17 sends someone signed out to sign in, and searches for nothing", async () => {
     vi.mocked(cookies).mockResolvedValue(cookieJar() as never);
     const network = fakeNetwork();
-    const sent = await activitiesNear(LISBON).then(
+    const sent = await activitiesNear(LISBON, "").then(
       () => null,
       (error: unknown) => redirectTarget(error),
     );

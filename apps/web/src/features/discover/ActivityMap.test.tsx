@@ -186,6 +186,41 @@ describe("WEB-UI-05 the map", () => {
   });
 });
 
+describe("WEB-UI-23 Show more", () => {
+  it("WEB-UI-23 zooms out for a new pin that's out of view, and otherwise leaves the map still", async () => {
+    const rerender = await openWithMap({ activities: [sunsetWalk] });
+    theMap.getBounds.mockReturnValue({
+      contains: ([lng]) => Math.abs(lng - sunsetWalk.approx_lng) < 0.1,
+    });
+    rerender({ activities: [sunsetWalk, quizNight] });
+    expect(theMap.fitBounds).not.toHaveBeenCalled();
+    rerender({ activities: [sunsetWalk, quizNight, dayTrip] });
+    const [[[west, south], [east, north]]] = theMap.fitBounds.mock.lastCall!;
+    expect(west).toBeLessThan(dayTrip.approx_lng);
+    expect(south).toBeLessThan(sunsetWalk.approx_lat);
+    expect(east).toBeGreaterThan(sunsetWalk.approx_lng);
+    expect(north).toBeGreaterThan(dayTrip.approx_lat);
+    // One starting, or the map moved by hand, isn't a reason to move it.
+    rerender({ activities: [quizNight, dayTrip] });
+    expect(theMap.fitBounds).toHaveBeenCalledOnce();
+  });
+
+  it("WEB-UI-23 stays still for a new pin in view across the 180° line", async () => {
+    const [taveuni, nearby] = [179.99, -179.99].map((approx_lng) => ({
+      ...sunsetWalk,
+      id: String(approx_lng),
+      approx_lng,
+    }));
+    const rerender = await openWithMap({ activities: [taveuni] });
+    // A map that reaches past the line counts on past 180.
+    theMap.getBounds.mockReturnValue({
+      contains: ([lng]) => lng > 179.8 && lng < 180.2,
+    });
+    rerender({ activities: [taveuni, nearby] });
+    expect(theMap.fitBounds).not.toHaveBeenCalled();
+  });
+});
+
 describe("WEB-UI-23 pins", () => {
   it("WEB-UI-23 each is a button saying when and what, today by the clock and later by the day", async () => {
     await openWithMap({ activities: [sunsetWalk, dayTrip] });

@@ -1,8 +1,9 @@
 // Discover on the local stack. The list (S13, S15) opens near where Vercel says the connection is,
 // then near a place found by searching, then near the device; the feed (S09) shows a phone one card
-// at a time; the map (S11, S12) has pins to press. Playwright sends Vercel's headers and answers for
+// at a time; the map (S11, S12) has pins to press; the filters (S14) narrow all three. Playwright sends Vercel's headers and answers for
 // Mapbox, so nothing leaves the machine.
 import { expect, test, type Page } from "@playwright/test";
+import { dateAt, daysAfter } from "@/shared/times";
 import { connectionAt, publish, quietSpot, type Point } from "./activities";
 import { standInForMapbox } from "./mapbox";
 import {
@@ -325,6 +326,83 @@ for (const colorScheme of ["light", "dark"] as const) {
     await context.close();
   });
 }
+
+for (const [device, screen] of [
+  ["a phone", PHONE],
+  ["a desktop", {}],
+] as const)
+  for (const colorScheme of ["light", "dark"] as const) {
+    test(`E2E-24 filters on ${device} show only what matches in every view, and last until they're cleared, with no critical or serious axe issues (${colorScheme})`, async ({
+      browser,
+    }) => {
+      test.setTimeout(90_000);
+      const spot = quietSpot();
+      const [walk, quiz, swim] = threeRound(spot);
+      await publish(browser, [
+        walk,
+        { ...quiz, category: "going_out" },
+        swim,
+        { title: "Day trip", at: spot, inHours: 10 * 24 },
+      ]);
+      const context = await browser.newContext({
+        ...screen,
+        colorScheme,
+        extraHTTPHeaders: connectionAt(spot),
+      });
+      const page = await context.newPage();
+      const violations = await cspViolations(page);
+      await standInForMapbox(page);
+      await onboard(page, "Nova");
+      const activities = page.getByRole("article");
+      await expect(activities).toHaveCount(4);
+
+      await page.getByRole("button", { name: "Filters" }).click();
+      const sheet = page.getByRole("dialog", { name: "Filters" });
+      expect(await seriousIssues(page), "S14").toEqual([]);
+      for (const choice of ["Choose dates", "Outdoors", "5 km"])
+        await sheet.getByText(choice, { exact: true }).click();
+      const today = dateAt("UTC", Date.now());
+      await sheet.getByLabel("From").fill(today);
+      await sheet.getByLabel("To", { exact: true }).fill(daysAfter(today, 2));
+      expect(await seriousIssues(page), "S14 with dates").toEqual([]);
+      await expect(activities).toHaveCount(4);
+      await sheet.getByRole("button", { name: "Show activities" }).click();
+      const onlyTheWalk = async () => {
+        await expect(page.getByText("3 filters")).toBeVisible();
+        await expect(
+          page.getByText("Near Reykjavík, within 5 km", { exact: true }),
+        ).toBeVisible();
+        await expect(activities).toHaveCount(1);
+        await expect(activities).toContainText(WALK);
+      };
+      await onlyTheWalk();
+      if (screen === PHONE)
+        // The line that says how many leaves the feed's page as still as it was.
+        expect(await overflowOf(page)).toBeLessThanOrEqual(0);
+      expect(await seriousIssues(page), "filters on").toEqual([]);
+
+      await switchTo(page, "Map").click();
+      await agreeToMaps(page).click();
+      await expect(page.getByRole("button", { name: WALK })).toBeVisible();
+      await expect(
+        page.getByRole("button", { name: /activities$|swim$|trip$/ }),
+      ).toHaveCount(0);
+      await page.goBack();
+      await onlyTheWalk();
+      await page.goBack();
+      await expect(activities).toHaveCount(4);
+      await expect(page.getByText("3 filters")).toBeHidden();
+      await page.goForward();
+      await onlyTheWalk();
+      await page.reload();
+      await onlyTheWalk();
+      await page.getByRole("button", { name: "Clear filters" }).click();
+      await expect(activities).toHaveCount(4);
+      await expect(page).toHaveURL("/");
+      expect(violations).toEqual([]);
+      await context.close();
+    });
+  }
 
 test("WEB-UI-05 the map can be tried again after the connection drops while its code is on its way", async ({
   browser,

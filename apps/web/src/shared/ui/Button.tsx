@@ -7,7 +7,7 @@ type Variant = "primary" | "secondary" | "destructive" | "text";
 type Look = {
   /** One primary button per screen; the rest are quiet fills, outlines or plain text. */
   variant?: Variant;
-  /** An icon goes beside the words, never instead of them. */
+  /** An icon goes beside the words. Alone, the button needs an `aria-label`. */
   icon?: ReactNode;
   /** Full width, as on S56. */
   wide?: boolean;

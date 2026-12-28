@@ -25,18 +25,20 @@ export function groupPins(activities: NearbyActivity[], zoom: number) {
 }
 
 function overlap(one: NearbyActivity, other: NearbyActivity, zoom: number) {
-  const [a, b] = [onScreen(one, zoom), onScreen(other, zoom)];
-  return Math.abs(a.x - b.x) < PIN_WIDTH && Math.abs(a.y - b.y) < PIN_HEIGHT;
+  const world = WORLD_WIDTH * 2 ** zoom;
+  const [a, b] = [onWorld(one), onWorld(other)];
+  const across = Math.abs(a.x - b.x);
+  const up = Math.abs(a.y - b.y);
+  // The world goes round, so pins either side of the 180° line are close too.
+  return (
+    Math.min(across, 1 - across) * world < PIN_WIDTH && up * world < PIN_HEIGHT
+  );
 }
 
-/** Where an activity's public point falls on the flat world, which is a Mercator projection. */
-function onScreen({ approx_lat, approx_lng }: NearbyActivity, zoom: number) {
-  const world = WORLD_WIDTH * 2 ** zoom;
+/** Where an activity's public point falls on the flat world, a Mercator projection one wide. */
+function onWorld({ approx_lat, approx_lng }: NearbyActivity) {
   const north = Math.log(Math.tan(Math.PI / 4 + inRadians(approx_lat) / 2));
-  return {
-    x: (approx_lng / 360) * world,
-    y: (north / (2 * Math.PI)) * world,
-  };
+  return { x: approx_lng / 360, y: north / (2 * Math.PI) };
 }
 
 /** The box round a place that reaches its farthest activity, as Mapbox takes it: west and south first. */

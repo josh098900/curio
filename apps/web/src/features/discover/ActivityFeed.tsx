@@ -1,6 +1,7 @@
 import { IconChevronDown, IconChevronUp } from "@tabler/icons-react";
 import { useEffect, useEffectEvent, useRef, type ReactNode } from "react";
-import { nameOf, SEARCH_RADIUS_KM, type SearchPlace } from "@/shared/nearby";
+import { countFilters, type Filters } from "@/shared/filters";
+import { nameOf, type SearchPlace } from "@/shared/nearby";
 import { Banner } from "@/shared/ui/Banner";
 import { Button } from "@/shared/ui/Button";
 import { LoadingSkeleton } from "@/shared/ui/LoadingSkeleton";
@@ -23,9 +24,11 @@ export function ActivityFeed({
   viewerId,
   now,
   place,
+  filters,
   nextSteps,
 }: ViewProps & {
   place: SearchPlace;
+  filters: Filters;
   /** What to do at the end, once there are no more. */
   nextSteps: ReactNode;
 }) {
@@ -134,7 +137,8 @@ export function ActivityFeed({
           <>
             <h2>{end}</h2>
             <p>
-              You&apos;ve seen every activity within {SEARCH_RADIUS_KM} km.
+              You&apos;ve seen every activity within {filters.distanceKm} km
+              {countFilters(filters) > 0 && " that matches your filters"}.
               There&apos;s no algorithm here, so the feed stops when it runs
               out.
             </p>

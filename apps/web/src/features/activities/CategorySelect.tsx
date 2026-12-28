@@ -1,10 +1,6 @@
 import { CATEGORIES } from "@curio/contracts";
-import { useId } from "react";
-import { CATEGORY_NAMES, type Category } from "@/shared/categories";
-import kinds from "@/shared/ui/categories.module.css";
-import { CategoryIcon } from "@/shared/ui/CategoryIcon";
-import { useDescribed } from "@/shared/ui/fields";
-import styles from "./CategorySelect.module.css";
+import type { Category } from "@/shared/categories";
+import { CategoryChoice, Choices } from "@/shared/ui/choices";
 
 /** The kind of plan, one of five. */
 export function CategorySelect({
@@ -16,37 +12,17 @@ export function CategorySelect({
   onChange: (category: Category) => void;
   error?: string;
 }) {
-  const { control, messages } = useDescribed({ error });
-  const labelId = useId();
   return (
-    <div className={styles.field}>
-      <p id={labelId} className={styles.label}>
-        Category
-      </p>
-      <div
-        {...control}
-        role="radiogroup"
-        aria-labelledby={labelId}
-        className={styles.choices}
-      >
-        {CATEGORIES.map((category) => (
-          <label
-            key={category}
-            className={`${styles.choice} ${kinds[category]}`}
-          >
-            <input
-              type="radio"
-              name="category"
-              value={category}
-              checked={value === category}
-              onChange={() => onChange(category)}
-            />
-            <CategoryIcon category={category} />
-            {CATEGORY_NAMES[category]}
-          </label>
-        ))}
-      </div>
-      {messages}
-    </div>
+    <Choices label="Category" error={error}>
+      {CATEGORIES.map((category) => (
+        <CategoryChoice
+          key={category}
+          category={category}
+          name="category"
+          checked={value === category}
+          onChange={() => onChange(category)}
+        />
+      ))}
+    </Choices>
   );
 }

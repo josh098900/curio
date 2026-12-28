@@ -1,8 +1,5 @@
 import type { NearbyActivity, Point } from "@curio/contracts";
 
-/** How far round a place Discover looks. */
-export const SEARCH_RADIUS_KM = 25;
-
 /** Somewhere to look round. It's never stored, and never put in an address. */
 export type SearchPlace = {
   /** Null for where the person is. */
@@ -15,6 +12,8 @@ export const nameOf = (place: SearchPlace) => place.name ?? "you";
 
 export type NearbySearch = {
   centre: Point;
+  /** What to look for, as writeFilters() puts it, or "" for everything. */
+  filters: string;
   /** The last activity on the page before, or null for the first page. */
   after: { starts_at: string; id: string } | null;
 };

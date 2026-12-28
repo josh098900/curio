@@ -28,15 +28,19 @@ const PAGE_NAMES: Record<string, string> = {
   "/verify": "Verify my ID",
 };
 
-/** A page's path with the query its searchParams hold, to come back to through `next`. */
-export function pathWithQuery(
-  path: string,
-  params: Record<string, string | string[] | undefined>,
-): string {
+type PageParams = Record<string, string | string[] | undefined>;
+
+/** The query a page's searchParams hold. */
+export function queryOf(params: PageParams): URLSearchParams {
   const query = new URLSearchParams();
   for (const [key, value] of Object.entries(params))
     for (const one of [value ?? []].flat()) query.append(key, one);
-  const text = query.toString();
+  return query;
+}
+
+/** A page's path with the query its searchParams hold, to come back to through `next`. */
+export function pathWithQuery(path: string, params: PageParams): string {
+  const text = queryOf(params).toString();
   return text ? `${path}?${text}` : path;
 }
 

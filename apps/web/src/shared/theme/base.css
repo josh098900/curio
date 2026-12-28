@@ -6,6 +6,12 @@
   box-sizing: border-box;
 }
 
+/* The label font joins f and i into what looks like an A, as in "Clear filters". Important, because
+   every font shorthand would turn that back on. */
+* {
+  font-variant-ligatures: none !important;
+}
+
 html {
   color-scheme: light dark;
   -webkit-text-size-adjust: 100%;
