@@ -3,6 +3,8 @@
 CLAUDE.md
 CLAUDE.local.md
 .claude/settings.local.json
+# Agents' own checkouts of this repo
+.claude/worktrees/
 # Other assistants' copies of the instructions above (Codex), which would publish them
 /AGENTS.md
 /.agents/
