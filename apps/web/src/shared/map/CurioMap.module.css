@@ -11,3 +11,27 @@
   position: absolute;
   inset: var(--space-16) var(--space-16) auto;
 }
+
+/* Mapbox's own controls, in the theme's colours. Its credit is what its terms ask for, so it has to
+   be readable on a dark map too. */
+.box :global(.mapboxgl-ctrl.mapboxgl-ctrl-attrib) {
+  background: var(--surface);
+  color: var(--text);
+}
+
+.box :global(.mapboxgl-ctrl-attrib a) {
+  color: inherit;
+}
+
+.box :global(.mapboxgl-ctrl-group) {
+  border: 3px solid var(--edge);
+  border-radius: 0;
+  background: var(--surface);
+  box-shadow: none;
+}
+
+@media (prefers-color-scheme: dark) {
+  .box :global(.mapboxgl-ctrl-icon) {
+    filter: invert(1);
+  }
+}

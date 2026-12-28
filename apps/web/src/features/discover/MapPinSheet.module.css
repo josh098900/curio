@@ -1,0 +1,28 @@
+/* Under the map, which shrinks to make room, so the pin pressed is still in view. What doesn't fit
+   scrolls under the buttons. Its padding leaves room for the card's focus ring and shadow. */
+.sheet {
+  --head-height: 48px;
+  --ring: calc(var(--focus-ring-width) + var(--focus-ring-offset));
+  max-height: 60%;
+  margin: 0 calc(-1 * var(--ring));
+  padding: 0 var(--ring) var(--space-8);
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scroll-padding-top: calc(var(--head-height) + var(--ring));
+}
+
+.head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  height: var(--head-height);
+  margin-bottom: var(--ring);
+  background: var(--bg);
+}
+
+.head h2 {
+  margin-inline-end: auto;
+  font: var(--weight-semibold) var(--text-18) / 1.1 var(--font-label);
+}

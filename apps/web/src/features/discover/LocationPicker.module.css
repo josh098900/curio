@@ -30,25 +30,6 @@
   font-size: var(--display-40);
 }
 
-.location {
-  display: grid;
-  gap: var(--space-12);
-}
-
-.explanation {
-  display: grid;
-  gap: var(--space-12);
-  padding: var(--space-16);
-  background: var(--tint);
-  color: var(--on-tint);
-}
-
-.answers {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-8);
-}
-
 @media (min-width: 900px) {
   .dialog {
     width: 520px;

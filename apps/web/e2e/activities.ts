@@ -1,0 +1,77 @@
+// What's on for the journeys: activities published somewhere no other journey looks.
+import { expect, type Browser } from "@playwright/test";
+import { sessionOf, supabase } from "./support";
+import { becomeVerified } from "./verified";
+
+const HOUR = 60 * 60 * 1000;
+
+export type Point = { lat: number; lng: number };
+
+/**
+ * Somewhere in the South Atlantic, where no other journey posts anything. Always to three decimal
+ * places, as the page rounds a location, so it can be looked for as it's written.
+ */
+export function quietSpot(): Point {
+  const within10From = (degrees: number) =>
+    Number(
+      (degrees + Math.floor(Math.random() * 1000) / 100 + 0.005).toFixed(3),
+    );
+  return { lat: within10From(-50), lng: within10From(-30) };
+}
+
+/**
+ * Publishes activities as someone new who has passed the ID check: the first two hours from now,
+ * and each of the others an hour after the one before.
+ */
+export async function publish(
+  browser: Browser,
+  activities: { title: string; at: Point }[],
+) {
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  await becomeVerified(page);
+  const { accessToken } = await sessionOf(page);
+  // Reykjavik's clocks are always on UTC, so the times need no working out.
+  const inHours = (hours: number) =>
+    new Date(Date.now() + hours * HOUR)
+      .toISOString()
+      .replace(/\.\d+Z$/, "+00:00");
+  for (const [position, { title, at }] of activities.entries()) {
+    const response = await fetch(
+      `${supabase.url}/rest/v1/rpc/create_activity`,
+      {
+        method: "POST",
+        headers: {
+          apikey: supabase.key,
+          Authorization: `Bearer ${accessToken}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          id: crypto.randomUUID(),
+          details: {
+            title,
+            description: null,
+            category: "outdoors",
+            timezone: "Atlantic/Reykjavik",
+            starts_at: inHours(position + 2),
+            ends_at: inHours(position + 3),
+            area_label: "The old harbour",
+            max_participants: 6,
+          },
+          meeting_point: at,
+          meeting_note: null,
+          hostel_id: null,
+        }),
+      },
+    );
+    expect(response.status, await response.text()).toBe(200);
+  }
+  await context.close();
+}
+
+/** The headers Vercel adds, saying a connection is from Reykjavík at this point. */
+export const connectionAt = ({ lat, lng }: Point) => ({
+  "x-vercel-ip-latitude": String(lat),
+  "x-vercel-ip-longitude": String(lng),
+  "x-vercel-ip-city": "Reykjav%C3%ADk",
+});

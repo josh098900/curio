@@ -39,7 +39,6 @@
   --scrim: rgba(42, 24, 56, 0.5);
   --skel: #f3d6c8; /* loading skeleton, on its row */
   --skel-row: #fff7f1;
-  --area: rgba(98, 54, 201, 0.16); /* an approximate area drawn on the map */
 
   /* The top bar, its sunset bands and sky; the focus ring takes the bar's text colour there. */
   --bar: #3e2a63;
@@ -154,7 +153,6 @@
     --scrim: rgba(5, 3, 8, 0.66);
     --skel: #4a3438;
     --skel-row: var(--camp-wood-deep);
-    --area: rgba(255, 210, 63, 0.18);
 
     /* A starry sky over a dark edge, in place of the sunset. */
     --bar: var(--camp-sky);

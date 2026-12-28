@@ -1,9 +1,9 @@
 "use client";
 
 import "mapbox-gl/dist/mapbox-gl.css";
-import { Map, type MapProps } from "@vis.gl/react-mapbox";
+import { AttributionControl, Map, type MapProps } from "@vis.gl/react-mapbox";
 import type { Map as MapboxMap } from "mapbox-gl";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useMediaQuery } from "../media-query";
 import { Banner } from "../ui/Banner";
 import { agree, hasAgreed } from "./agreement";
@@ -19,14 +19,22 @@ type CurioMapProps = Omit<
 > & {
   /** Given the map once it has loaded. */
   onReady: (map: MapboxMap) => void;
+  /** Told if the map can't load. */
+  onFail?: () => void;
 };
 
 /**
  * A Mapbox map in the theme's colours, filling its box, once someone has agreed to what Mapbox keeps
- * in their browser. It brings Mapbox GL JS with it, about half a megabyte, so load it only when a
- * map opens, and only in the browser.
+ * in their browser. Only then is Mapbox GL JS fetched, about half a megabyte. This brings Mapbox's
+ * styles with it, so load it only when a map opens, and only in the browser.
  */
-export function CurioMap(props: CurioMapProps) {
+export function CurioMap({
+  instead,
+  ...props
+}: CurioMapProps & {
+  /** What someone can do rather than agree, under the question. */
+  instead?: ReactNode;
+}) {
   const [agreed, setAgreed] = useState(hasAgreed);
   const box = useRef<HTMLDivElement>(null);
 
@@ -39,12 +47,16 @@ export function CurioMap(props: CurioMapProps) {
 
   return (
     <div ref={box} tabIndex={-1} className={styles.box}>
-      {agreed ? <LoadedMap {...props} /> : <AskFirst onAgree={showMap} />}
+      {agreed ? (
+        <LoadedMap {...props} />
+      ) : (
+        <AskFirst onAgree={showMap} instead={instead} />
+      )}
     </div>
   );
 }
 
-function LoadedMap({ children, onReady, ...props }: CurioMapProps) {
+function LoadedMap({ children, onReady, onFail, ...props }: CurioMapProps) {
   const dark = useMediaQuery("(prefers-color-scheme: dark)");
   const [map, setMap] = useState<MapboxMap | null>(null);
   const [failed, setFailed] = useState(false);
@@ -57,6 +69,13 @@ function LoadedMap({ children, onReady, ...props }: CurioMapProps) {
     return () => sizeWatcher.disconnect();
   }, [map]);
 
+  /** A square of the map that's lost is no reason to say it failed, nor is anything once it's up. */
+  function noteError(error: object) {
+    if (map || "tile" in error) return;
+    setFailed(true);
+    onFail?.();
+  }
+
   return (
     <>
       {/* Inert until it has loaded, so nobody can place anything on a map they can't see. */}
@@ -67,16 +86,18 @@ function LoadedMap({ children, onReady, ...props }: CurioMapProps) {
           mapStyle={dark ? NIGHT_STYLE : DAY_STYLE}
           // Mapbox's report on how fast the map ran, which Curio has no use for.
           performanceMetricsCollection={false}
+          // Replaced below by one that never folds away, as Mapbox's own does on a narrow map.
+          attributionControl={false}
           onLoad={({ target }) => {
             setMap(target);
             onReady(target);
           }}
-          onError={() => setFailed(true)}
+          onError={noteError}
         >
+          <AttributionControl compact={false} />
           {children}
         </Map>
       </div>
-      {/* Once the map is up, a lost tile is no reason to say it failed. */}
       {failed && !map && (
         <div className={styles.failure}>
           <Banner tone="error" title="The map didn't load.">

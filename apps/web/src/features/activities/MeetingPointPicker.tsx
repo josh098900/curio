@@ -14,6 +14,7 @@ import type { Map as MapboxMap } from "mapbox-gl";
 import { useEffect, useId, useRef, useState } from "react";
 import { CurioMap } from "@/shared/map/CurioMap";
 import { PlaceSearch } from "@/shared/places/PlaceSearch";
+import { UseMyLocation } from "@/shared/places/UseMyLocation";
 import { Button } from "@/shared/ui/Button";
 import { Optional, TextArea } from "@/shared/ui/fields";
 import type { MeetingPoint } from "./activityDraft";
@@ -82,9 +83,13 @@ export default function MeetingPointPicker({
     map?.jumpTo({ center, zoom: STREET_ZOOM });
 
   function showPlace(centre: Point) {
-    showPoint(centre);
+    goTo(centre);
     setNotYetMovedFrom(centre);
-    // The result pressed goes, so the focus moves to the map, ready for the arrow keys.
+  }
+
+  function goTo(centre: Point) {
+    showPoint(centre);
+    // What was pressed may be gone, so the focus moves to the map, ready for the arrow keys.
     map?.getCanvas().focus();
   }
 
@@ -129,6 +134,11 @@ export default function MeetingPointPicker({
           disabled={!map}
           near={() => toPoint(map!.getCenter())}
           onChoose={({ centre }) => showPlace(centre)}
+        />
+        <UseMyLocation
+          explanation="Curio uses it to move the map to where you are, and never stores it. Only the pin you place is saved, and people who join see it. Mapbox, which draws the map, sees roughly where you are."
+          disabled={!map}
+          onFound={goTo}
         />
       </div>
 

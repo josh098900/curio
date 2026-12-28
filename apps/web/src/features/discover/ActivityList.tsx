@@ -24,14 +24,23 @@ export function ActivityList({
   loadMore,
   viewerId,
   now,
-}: ViewProps) {
+  picked = [],
+}: ViewProps & {
+  /** The ids of the activities picked out, as those at a pin beside the map. */
+  picked?: string[];
+}) {
   return (
     <div className={styles.list}>
       {inGroups(activities, now).map(({ name, activities }) => (
         <Group key={name} name={name}>
           {activities.map((activity) => (
             <li key={activity.id}>
-              <ActivityCard activity={activity} viewerId={viewerId} now={now} />
+              <ActivityCard
+                activity={activity}
+                viewerId={viewerId}
+                now={now}
+                picked={picked.includes(activity.id)}
+              />
             </li>
           ))}
         </Group>

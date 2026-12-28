@@ -7,9 +7,9 @@
   gap: var(--space-12);
 }
 
-/* The feed fills what the header leaves, however tall that is, so the page itself needn't scroll.
-   A screen too short for a card gets a taller page instead. */
-.discover:has([role="feed"]) {
+/* The feed, and the map on phones, fill what the header leaves, however tall that is, so the page
+   itself needn't scroll. A screen too short for a card gets a taller page instead. */
+.discover:has([data-fills]) {
   grid-template-rows: auto minmax(0, 1fr);
   height: max(var(--room), 30rem);
 }

@@ -1,4 +1,6 @@
+/* The rows are laid out by the list's width, which beside the map is half the page. */
 .list {
+  container-type: inline-size;
   display: grid;
   gap: var(--space-32);
 }
@@ -18,4 +20,9 @@
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+/* Those at the pin pressed get a second, thicker edge, so colour isn't the only sign. */
+.group [data-picked] {
+  outline: 4px solid var(--text);
 }

@@ -13,13 +13,15 @@ import { EmptyState } from "@/shared/ui/StateMessage";
 import { findActivities } from "./actions";
 import { ActivityFeed } from "./ActivityFeed";
 import { ActivityList } from "./ActivityList";
+import { ActivityMap } from "./ActivityMap";
 import styles from "./Results.module.css";
 import type { View, ViewProps } from "./view";
 
-/** What a search found, a page at a time, as the feed or the list: the same activities in both. */
+/** What a search found, a page at a time, as the feed, the map or the list: the same activities in all. */
 export function Results({
   viewerId,
   place,
+  guessed,
   firstPage,
   now,
   view,
@@ -27,6 +29,8 @@ export function Results({
 }: {
   viewerId: string;
   place: SearchPlace;
+  /** Whether the place is a guess from the person's connection. */
+  guessed: boolean;
   firstPage: NearbyPage;
   now: number;
   view: View | null;
@@ -99,10 +103,13 @@ export function Results({
   };
   return (
     <div ref={results} className={view ? styles.one : styles.either}>
-      {view !== "list" && (
+      {(view === "feed" || !view) && (
         <ActivityFeed {...shown} place={place} nextSteps={nextSteps} />
       )}
-      {view !== "feed" && <ActivityList {...shown} />}
+      {view === "map" && (
+        <ActivityMap {...shown} place={place} guessed={guessed} />
+      )}
+      {(view === "list" || !view) && <ActivityList {...shown} />}
     </div>
   );
 }

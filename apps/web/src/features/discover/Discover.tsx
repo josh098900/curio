@@ -22,6 +22,7 @@ import { findActivities } from "./actions";
 import { placeChosenBy, rememberPlace } from "./chosenPlace";
 import styles from "./Discover.module.css";
 import { DiscoverHeader } from "./DiscoverHeader";
+import { countText } from "./facts";
 import { LocationPicker } from "./LocationPicker";
 import { Results } from "./Results";
 import { useView } from "./view";
@@ -31,8 +32,8 @@ type Found = { place: SearchPlace; page: NearbyPage; searchedAt: number };
 type Answer = Found | { place: SearchPlace; failure: string };
 
 /**
- * What's on near a place, as a feed (S09) or a list (S13). The place is where the person's
- * connection is until they choose another (FR-ACT-02).
+ * What's on near a place, as a feed (S09), a map (S11) or a list (S13). The place is where the
+ * person's connection is until they choose another (FR-ACT-02).
  */
 export function Discover({
   viewerId,
@@ -137,6 +138,7 @@ export function Discover({
           key={answer.searchedAt}
           viewerId={viewerId}
           place={answer.place}
+          guessed={!chosen}
           firstPage={answer.page}
           now={now}
           view={view}
@@ -153,7 +155,5 @@ export function Discover({
 
 /** Such as "3 activities near Lisbon", for someone who can't see the list arrive. */
 function summaryOf({ place, page }: { place: SearchPlace; page: NearbyPage }) {
-  const count = page.activities.length;
-  const noun = count === 1 ? "activity" : "activities";
-  return `${count}${page.more ? " or more" : ""} ${noun} near ${nameOf(place)}`;
+  return `${countText(page.activities.length, page.more)} near ${nameOf(place)}`;
 }

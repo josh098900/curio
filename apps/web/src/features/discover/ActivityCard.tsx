@@ -17,10 +17,13 @@ export function ActivityCard({
   activity,
   viewerId,
   now,
+  picked,
 }: {
   activity: NearbyActivity;
   viewerId: string;
   now: number;
+  /** Whether it's at the pin pressed on the map. */
+  picked: boolean;
 }) {
   const titleId = useId();
   const { title, category, hostel_name } = activity;
@@ -30,6 +33,7 @@ export function ActivityCard({
     <article
       tabIndex={-1}
       aria-labelledby={titleId}
+      data-picked={picked || undefined}
       className={`${styles.card} ${kinds[category]}`}
     >
       {/* Large, to find by eye; the line under the title says it in full. */}

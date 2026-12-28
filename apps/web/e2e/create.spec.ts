@@ -1,6 +1,7 @@
-// Creating an activity on the local stack (S24, S25). Playwright answers for Mapbox with an empty map
-// and one place to find, so nothing leaves the machine; the map itself is the real one.
+// Creating an activity on the local stack (S24, S25), its meeting point found with a stand-in for
+// Mapbox's search.
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import { standInForMapbox } from "./mapbox";
 import {
   cspViolations,
   heading,
@@ -15,41 +16,12 @@ import { becomeVerified, onVerify } from "./verified";
 // any zone but its own would show.
 test.use({ timezoneId: "Europe/London" });
 
-const EMPTY_MAP = {
-  version: 8,
-  sources: {},
-  layers: [
-    { id: "land", type: "background", paint: { "background-color": "#dde" } },
-  ],
+const PLAZA_MAYOR = {
+  name: "Plaza Mayor",
+  where: "Madrid, Spain",
+  lat: 40.4155,
+  lng: -3.7074,
 };
-const PLAZA_MAYOR = { lat: 40.4155, lng: -3.7074 };
-const MADRID = {
-  features: [
-    {
-      properties: {
-        mapbox_id: "madrid",
-        name: "Plaza Mayor",
-        place_formatted: "Madrid, Spain",
-        coordinates: { latitude: PLAZA_MAYOR.lat, longitude: PLAZA_MAYOR.lng },
-      },
-    },
-  ],
-};
-
-/** Answers for Mapbox, and gives the addresses it has been asked for. */
-async function standInForMapbox(page: Page) {
-  const asked: string[] = [];
-  await page.route(/^https:\/\/(api|events)\.mapbox\.com\//, (route) => {
-    const { hostname, pathname } = new URL(route.request().url());
-    asked.push(hostname + pathname);
-    if (hostname.startsWith("events.")) return route.fulfill({ status: 204 });
-    if (pathname.startsWith("/styles/"))
-      return route.fulfill({ json: EMPTY_MAP });
-    if (pathname.startsWith("/search/")) return route.fulfill({ json: MADRID });
-    return route.fulfill({ json: {} });
-  });
-  return asked;
-}
 
 /** Tomorrow at a time of day, as a datetime-local input takes it. */
 function tomorrowAt(time: string) {
@@ -103,7 +75,7 @@ for (const colorScheme of ["light", "dark"] as const) {
     test.setTimeout(90_000);
     await page.emulateMedia({ colorScheme });
     const violations = await cspViolations(page);
-    const askedOfMapbox = await standInForMapbox(page);
+    const askedOfMapbox = await standInForMapbox(page, PLAZA_MAYOR);
     await becomeVerified(page);
 
     await page.goto("/create");
@@ -214,7 +186,7 @@ test("E2E-22 published by a try whose answer was lost, an activity isn't publish
   page,
 }) => {
   test.setTimeout(90_000);
-  await standInForMapbox(page);
+  await standInForMapbox(page, PLAZA_MAYOR);
   await becomeVerified(page);
   await page.goto("/create");
   await page.getByLabel("Title").fill("Sunrise run");

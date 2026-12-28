@@ -1,5 +1,5 @@
 // S13 (WEB-UI-21): the list as it opens, every state of a search, and what each row says; and the
-// switch between it and the feed (WEB-UI-13), whose own test is ActivityFeed's. The action is a
+// switch between it, the feed and the map (WEB-UI-13), which have tests of their own. The action is a
 // stand-in; its own test covers it, and LocationPicker's covers choosing a place.
 import { ERROR_MESSAGES, type NearbyActivity } from "@curio/contracts";
 import {
@@ -32,6 +32,15 @@ vi.mock("next/navigation", async (importOriginal) => ({
   ...(await import("../../../test/fake-browser")),
 }));
 vi.mock("./actions", () => ({ findActivities: vi.fn() }));
+const mapArrives = vi.hoisted(() => vi.fn());
+vi.mock("./PinMap", () => {
+  mapArrives();
+  return {
+    default: ({ activities }: { activities: NearbyActivity[] }) => (
+      <p>{activities.length} on the map</p>
+    ),
+  };
+});
 /** What the stand-in picker gives when its button is pressed. */
 let picked: SearchPlace;
 vi.mock("./LocationPicker", () => ({
@@ -385,7 +394,7 @@ describe("WEB-UI-21 a long list", () => {
   });
 });
 
-describe("WEB-UI-13 the switch between the feed and the list", () => {
+describe("WEB-UI-13 the switch between the feed, the map and the list", () => {
   const shown = () => ({
     feed: screen.queryByRole("feed") !== null,
     list: screen.queryByRole("region", { name: "Today" }) !== null,
@@ -420,7 +429,18 @@ describe("WEB-UI-13 the switch between the feed and the list", () => {
     document.body.replaceChildren();
   });
 
-  it("WEB-UI-13 both show the same activities, those loaded since included", async () => {
+  it("WEB-UI-05 the map's code comes only when the map is opened", async () => {
+    openWith([sunsetWalk]);
+    await press("Feed");
+    expect(mapArrives).not.toHaveBeenCalled();
+    await press("Map");
+    expect(mapArrives).toHaveBeenCalledOnce();
+    expect(location.search).toBe("?view=map");
+    expect(inSwitch("Map")).toHaveAttribute("aria-pressed", "true");
+    expect(shown()).toEqual({ feed: false, list: false });
+  });
+
+  it("WEB-UI-13 all three show the same activities, those loaded since included", async () => {
     const walks = manyWalks(3);
     openWith(walks.slice(0, 2), true);
     answer(page(walks.slice(2)));
@@ -431,6 +451,8 @@ describe("WEB-UI-13 the switch between the feed and the list", () => {
         .getAllByRole("article")
         .map((card) => within(card).getByRole("heading").textContent),
     ).toEqual(["Walk 1", "Walk 2", "Walk 3"]);
+    await press("Map");
+    expect(screen.getByText("3 on the map")).toBeVisible();
     expect(findActivities).toHaveBeenCalledOnce();
   });
 
