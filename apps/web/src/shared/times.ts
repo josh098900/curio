@@ -83,3 +83,13 @@ export function daysAway(
   const dateOf = (instant: number) => Date.parse(calendar.format(instant));
   return (dateOf(Date.parse(startsAt)) - dateOf(now)) / DAY;
 }
+
+/** The day of a start as people say it: Today, Tomorrow, or Sat 16 Jan. */
+export function dayText(
+  startsAt: string,
+  timeZone: string,
+  now: number,
+): string {
+  const days = daysAway(startsAt, timeZone, now);
+  return ["Today", "Tomorrow"][days] ?? dayOf(startsAt, timeZone);
+}

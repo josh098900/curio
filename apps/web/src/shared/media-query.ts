@@ -1,6 +1,6 @@
 import { useCallback, useSyncExternalStore } from "react";
 
-/** Whether a media query matches. The server can't know, so it assumes not; hydration corrects it. */
+/** Whether a media query matches, or null on the server and until hydration, which can't know. */
 export function useMediaQuery(query: string) {
   const subscribe = useCallback(
     (onChange: () => void) => {
@@ -10,9 +10,9 @@ export function useMediaQuery(query: string) {
     },
     [query],
   );
-  return useSyncExternalStore(
+  return useSyncExternalStore<boolean | null>(
     subscribe,
     () => matchMedia(query).matches,
-    () => false,
+    () => null,
   );
 }

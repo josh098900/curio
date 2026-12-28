@@ -1,4 +1,6 @@
 import type { NearbyActivity } from "@curio/contracts";
+import type { NearbyPage, SearchPlace } from "@/shared/nearby";
+import { NOW } from "./fake-supabase";
 
 /** An activity in Lisbon this evening, seven and a half hours after the time the tests pin. */
 export const sunsetWalk: NearbyActivity = {
@@ -36,3 +38,21 @@ export const manyWalks = (count: number): NearbyActivity[] =>
       Date.parse(sunsetWalk.starts_at) + position * 60_000,
     ).toISOString(),
   }));
+
+export const LISBON: SearchPlace = {
+  name: "Lisbon",
+  centre: { lat: 38.7223, lng: -9.1393 },
+};
+
+/** A page of activities, as a search answers with. */
+export const pageOf = (
+  activities: NearbyActivity[] = [sunsetWalk],
+  more = false,
+): NearbyPage => ({ activities, more });
+
+/** What the server found near someone's connection, as Discover opens. */
+export const foundNear = (place: SearchPlace, page = pageOf()) => ({
+  place,
+  page,
+  searchedAt: NOW.getTime(),
+});

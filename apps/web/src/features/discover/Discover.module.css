@@ -1,34 +1,29 @@
 .discover {
+  /* What the bars and the page's own margins leave of the screen. */
+  --room: calc(
+    100dvh - var(--top-bar-height) - var(--tab-bar-height) - 2 * var(--space-16)
+  );
   display: grid;
-  gap: var(--space-24);
+  gap: var(--space-12);
 }
 
-.header {
-  display: grid;
-  gap: var(--space-8);
+/* The feed fills what the header leaves, however tall that is, so the page itself needn't scroll.
+   A screen too short for a card gets a taller page instead. */
+.discover:has([role="feed"]) {
+  grid-template-rows: auto minmax(0, 1fr);
+  height: max(var(--room), 30rem);
 }
 
-.header h1 {
-  font-size: var(--display-56);
-}
+@media (min-width: 900px) {
+  .discover {
+    --room: calc(100dvh - var(--top-bar-height) - 2 * var(--space-32));
+    gap: var(--space-24);
+  }
 
-.place {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-8) var(--space-16);
-  font-size: var(--text-18);
-}
-
-.place bdi {
-  font-weight: var(--weight-semibold);
-}
-
-.quiet {
-  color: var(--text2);
-  font-size: var(--text-14);
-  line-height: var(--leading-14);
+  /* Until the page knows the screen, both views are here, and desktops show the list. */
+  .discover:not([data-view]) {
+    height: auto;
+  }
 }
 
 .message {
