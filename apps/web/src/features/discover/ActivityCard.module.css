@@ -1,4 +1,4 @@
-/* A panel with its kind of plan's colour down the leading edge. On phones, the chips share the
+/* A panel with its kind of plan's colour down the leading edge. Where it's narrow, the chips share the
    time's line, or take the next one when they don't fit. */
 .card {
   composes: panel from "../../shared/ui/Panel.module.css";
@@ -67,8 +67,8 @@
   color: var(--on-kind);
 }
 
-/* On desktop, a row of columns: when, what, who's going, and its state. */
-@media (min-width: 900px) {
+/* In a wide list, a row of columns: when, what, who's going, and its state. */
+@container (min-width: 760px) {
   .card {
     display: grid;
     grid-template-columns: 130px 1fr 180px 150px;

@@ -1,0 +1,51 @@
+/* Its middle is on the area's, with no point to it, since it doesn't mark an exact place. */
+.pin {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+  min-height: 36px;
+  padding: 0 var(--space-8);
+  border: 3px solid var(--edge);
+  background: var(--surface);
+  box-shadow: 3px 3px 0 var(--shade);
+  color: var(--text);
+  font: var(--weight-semibold) var(--text-16) / 1 var(--font-label);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+/* Filled with the text's colour, as the view shown is in the switch. */
+.pin[aria-current] {
+  border-color: var(--bg);
+  background: var(--text);
+  color: var(--bg);
+}
+
+.onTop {
+  z-index: 1;
+}
+
+.kind {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  margin-inline-start: calc(-1 * var(--space-8));
+  background: var(--kind);
+  color: var(--on-kind);
+}
+
+.kind svg {
+  width: 20px;
+  height: 20px;
+}
+
+.here {
+  padding: var(--space-4) var(--space-6);
+  border: 3px solid var(--bg);
+  background: var(--focus);
+  color: var(--bg);
+  font: var(--weight-semibold) var(--text-14) / 1 var(--font-label);
+  white-space: nowrap;
+}

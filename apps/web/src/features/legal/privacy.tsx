@@ -67,7 +67,9 @@ export const PRIVACY: LegalSection[] = [
         <li>
           Where to look for activities: the city your internet connection seems
           to be in, a place you search for, or your device&apos;s location, only
-          when you choose Use my location. Curio never stores any of these.
+          when you choose Use my location, which can also move the map when you
+          set a meeting point. Curio never stores any of these, only the meeting
+          point you place.
         </li>
         <li>
           Reports and blocks you make, and any moderation decisions about your
@@ -204,9 +206,10 @@ export const PRIVACY: LegalSection[] = [
         </p>
         <p>
           Curio&apos;s maps come from Mapbox, and we ask before the first one
-          opens. Mapbox then sees the map areas you view. It also keeps a random
-          ID and copies of those areas in your browser, which stay there after
-          you sign out, and uses the ID to measure how its maps are used.
+          opens. Mapbox then sees the map areas you view, which show it roughly
+          where you are if you use your location. It also keeps a random ID and
+          copies of those areas in your browser, which stay there after you sign
+          out, and uses the ID to measure how its maps are used.
         </p>
         <p>
           To take back your agreement, clear Curio&apos;s site data in your

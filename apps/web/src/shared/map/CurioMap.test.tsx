@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   failMap,
   loadMap,
+  loseATile,
   standInForTheBrowser,
   theMap,
 } from "../../../test/fake-map";
@@ -27,7 +28,17 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-const show = () => render(<CurioMap onReady={onReady}>On the map</CurioMap>);
+const onFail = vi.fn();
+const show = () =>
+  render(
+    <CurioMap
+      onReady={onReady}
+      onFail={onFail}
+      instead={<button>Go back</button>}
+    >
+      On the map
+    </CurioMap>,
+  );
 const pressAgree = () =>
   fireEvent.click(
     screen.getByRole("button", { name: "Agree and show the map" }),
@@ -37,6 +48,7 @@ describe("NF-PRIV-03 asking before the first map", () => {
   it("NF-PRIV-03 no map opens and nothing is stored until someone agrees", () => {
     show();
     expect(screen.getByText(/keeps a random ID/)).toBeVisible();
+    expect(screen.getByRole("button", { name: "Go back" })).toBeVisible();
     expect(screen.queryByText("On the map")).toBeNull();
     expect(localStorage).toHaveLength(0);
     pressAgree();
@@ -74,13 +86,17 @@ describe("WEB-UI-04 the map", () => {
     show();
     await failMap();
     expect(screen.getByRole("alert")).toHaveTextContent("The map didn't load.");
+    expect(onFail).toHaveBeenCalledOnce();
   });
 
-  it("WEB-UI-04 a tile lost once it has loaded isn't a failure", async () => {
+  it("WEB-UI-04 a lost tile isn't a failure, nor is anything once it has loaded", async () => {
     show();
+    await loseATile();
+    expect(screen.queryByRole("alert")).toBeNull();
     await loadMap();
     await failMap();
     expect(screen.queryByRole("alert")).toBeNull();
+    expect(onFail).not.toHaveBeenCalled();
   });
 
   it("WEB-UI-04 goes on filling its box as what's round it changes", async () => {

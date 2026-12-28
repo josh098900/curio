@@ -1,0 +1,60 @@
+/* On phones, the map takes the room the header leaves, and gives some of it up to an open sheet. */
+.view {
+  display: grid;
+  gap: var(--space-24);
+  min-height: 0;
+}
+
+.mapSide {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+  min-height: 0;
+}
+
+.map {
+  flex: 1;
+  min-height: 0;
+  border: var(--edge-width) solid var(--edge);
+  background: var(--well);
+}
+
+.loading {
+  padding: var(--space-32) var(--space-16);
+  text-align: center;
+}
+
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-8);
+  font-size: var(--text-14);
+  line-height: var(--leading-14);
+}
+
+.foot p {
+  flex: 1;
+}
+
+.mapSide > button {
+  align-self: flex-start;
+}
+
+/* On desktop, the list scrolls with the page, and the map stays beside it. */
+@media (min-width: 900px) {
+  .view {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    align-items: start;
+  }
+
+  .mapSide {
+    position: sticky;
+    top: calc(var(--top-bar-height) + var(--space-16));
+    grid-column: 2;
+    grid-row: 1;
+    /* What the page's header leaves of the screen, so the foot of the map shows at once. */
+    height: max(calc(var(--room) - 150px), 24rem);
+  }
+}

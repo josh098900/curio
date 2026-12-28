@@ -3,7 +3,7 @@ import { useSearchParams } from "next/navigation";
 import { useMediaQuery } from "@/shared/media-query";
 
 /** The ways Discover shows what a search found, by their names in the address. */
-export const VIEWS = { feed: "Feed", list: "List" };
+export const VIEWS = { feed: "Feed", map: "Map", list: "List" };
 export type View = keyof typeof VIEWS;
 
 /** What every view is given: the same activities, and a way to load more. */

@@ -5,7 +5,7 @@ import { Link } from "@/shared/ui/Link";
 import styles from "./LegalPage.module.css";
 
 /** When the published version of the terms and privacy notice was last changed. */
-const LAST_UPDATED = "27 December 2026";
+const LAST_UPDATED = "28 December 2026";
 
 export type LegalSection = {
   /** The heading's id, which the contents link to. */

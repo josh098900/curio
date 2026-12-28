@@ -12,7 +12,7 @@
 
 .dialog[open] {
   display: grid;
-  grid-template-rows: auto minmax(260px, 1fr) auto;
+  grid-template-rows: auto minmax(220px, 1fr) auto;
 }
 
 .dialog::backdrop {
@@ -56,11 +56,12 @@
   pointer-events: none;
 }
 
-/* On desktop, the map fills the right, beside everything else. */
+/* On desktop, the map fills the right and stays there, while everything beside it can scroll. */
 @media (min-width: 900px) {
   .dialog {
     width: min(1100px, calc(100vw - 2 * var(--space-32)));
-    height: min(720px, calc(100dvh - 2 * var(--space-32)));
+    --height: min(800px, calc(100dvh - 2 * var(--space-32)));
+    height: var(--height);
     border: var(--edge-width) solid var(--edge);
   }
 
@@ -70,8 +71,11 @@
   }
 
   .map {
+    position: sticky;
+    top: 0;
     grid-row: 1 / -1;
     grid-column: 2;
+    height: calc(var(--height) - 2 * var(--edge-width));
     border-block: 0;
     border-inline-start: 3px solid var(--edge);
   }

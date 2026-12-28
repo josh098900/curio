@@ -83,7 +83,7 @@ export function ActivityFeed({
   const end = `That's everything near ${nameOf(place)}`;
 
   return (
-    <div ref={scroller} className={styles.scroller}>
+    <div ref={scroller} data-fills className={styles.scroller}>
       <div
         role="feed"
         aria-label={`Activities near ${nameOf(place)}`}

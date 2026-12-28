@@ -60,7 +60,7 @@ describe("WEB-UI-22 Use my location", () => {
     expect(button("Use my location")).toHaveAttribute("aria-expanded", "true");
     expect(
       screen.getByText(/Other people never see your location/),
-    ).toBeVisible();
+    ).toHaveTextContent(/On the map, Mapbox sees roughly where you are\.$/);
     expect(getCurrentPosition).not.toHaveBeenCalled();
 
     await press("Continue");
@@ -121,7 +121,8 @@ describe("WEB-UI-22 Use my location", () => {
 
   it("WEB-UI-22 found only after the picker was closed, changes nothing", async () => {
     permission("granted");
-    open();
+    const { unmount } = open();
+    onClose.mockImplementation(unmount);
     await press("Use my location");
     expect(screen.getByText("Finding where you are…")).toBeVisible();
     const [found] = getCurrentPosition.mock.calls[0];

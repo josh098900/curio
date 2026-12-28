@@ -32,12 +32,24 @@ export default defineConfig({
   forbidOnly: true,
   reporter: process.env.CI ? [["list"], ["github"]] : "list",
   use: {
-    ...devices["Desktop Chrome"],
     // The full browser in its new headless mode, as the Lighthouse check uses.
     channel: "chromium",
     // The address the local stack's sign-in emails link to (supabase/config.toml, site_url).
     baseURL: "http://127.0.0.1:3000",
   },
+  projects: [
+    {
+      name: "journeys",
+      testIgnore: "budgets.spec.ts",
+      use: devices["Desktop Chrome"],
+    },
+    // After the journeys, which would slow what it measures.
+    {
+      name: "budgets",
+      testMatch: "budgets.spec.ts",
+      dependencies: ["journeys"],
+    },
+  ],
   webServer: {
     command: "pnpm start --hostname 127.0.0.1 --port 3000",
     cwd: "..",

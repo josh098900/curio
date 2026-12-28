@@ -15,29 +15,36 @@ const lngLat = (lng: number, lat: number): LngLat => ({
 
 let canvas: HTMLCanvasElement | null;
 let centre: LngLat;
+let zoom: number;
 let map: MapProps;
 let marker: MarkerProps | null;
 
 /** The map itself, as Mapbox gives it once it has loaded. */
 export const theMap = {
   getCenter: () => centre,
+  getZoom: () => zoom,
   getCanvas: () => canvas,
   getContainer: () => canvas!.parentElement,
   jumpTo: vi.fn(({ center }: { center: { lng: number; lat: number } }) => {
     centre = lngLat(center.lng, center.lat);
     map.onMoveEnd?.({ target: theMap } as never);
   }),
+  easeTo: vi.fn(),
   stop: vi.fn(),
   resize: vi.fn(),
 };
 
 export const thePin = () => marker;
+/** What the map was told as it opened, such as where to look. */
+export const theMapsProps = () => map;
 
 const tell = (event: keyof MapProps, details: object) =>
   act(async () => map[event](details));
 
 export const loadMap = () => tell("onLoad", { target: theMap });
-export const failMap = () => tell("onError", {});
+export const failMap = (error = {}) => tell("onError", error);
+/** One square of the map couldn't be fetched, which Mapbox reports as an error too. */
+export const loseATile = () => tell("onError", { tile: {} });
 export const tapMap = (lng: number, lat: number) =>
   tell("onClick", { lngLat: lngLat(lng, lat) });
 
@@ -49,6 +56,11 @@ export function moveMap(lng: number, lat: number) {
 
 /** Zooms or turns the map where it is, or changes its size, which Mapbox also calls moving. */
 export const zoomMap = () => tell("onMoveEnd", { target: theMap });
+
+export function zoomTo(level: number) {
+  zoom = level;
+  return tell("onZoomEnd", { target: theMap });
+}
 
 export const dropPin = (lng: number, lat: number) =>
   act(async () => marker!.onDragEnd!({ lngLat: lngLat(lng, lat) } as never));
@@ -63,10 +75,26 @@ export const fakeMapbox = () => ({
       </div>
     );
   },
-  Marker: function Marker(props: MarkerProps) {
+  // Mapbox calls every marker an image, unless its element says otherwise.
+  Marker: function Marker({
+    ref,
+    ...props
+  }: MarkerProps & {
+    ref?: (marker: { getElement: () => HTMLElement } | null) => void;
+  }) {
     marker = props;
-    return <span>Pin</span>;
+    return (
+      <div
+        ref={(element) => ref?.(element && { getElement: () => element })}
+        role="img"
+        aria-label="Map marker"
+      >
+        {props.children}
+      </div>
+    );
   },
+  AttributionControl: () => null,
+  NavigationControl: () => null,
 });
 
 /**
@@ -76,6 +104,7 @@ export const fakeMapbox = () => ({
 export function standInForTheBrowser() {
   marker = null;
   centre = lngLat(0, 25);
+  zoom = 14;
   let boxResized = () => {};
   vi.stubGlobal(
     "ResizeObserver",

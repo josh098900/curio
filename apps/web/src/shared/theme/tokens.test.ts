@@ -71,6 +71,7 @@ const TEXT = [
   ["on-toast", "toast"],
   ["on-bar", "bar"], // the wordmark, and desktop's destinations
   ["on-ground", "ground"], // the legal links at the foot of signed-out pages
+  ["bg", "focus"], // "You're here" on the map
   ...KINDS.map((kind) => [`on-cat-${kind}`, `cat-${kind}`]),
 ];
 const NON_TEXT = [

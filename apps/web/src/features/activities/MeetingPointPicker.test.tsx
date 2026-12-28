@@ -184,6 +184,37 @@ describe("WEB-UI-04 search", () => {
   });
 });
 
+describe("WEB-UI-04 Use my location", () => {
+  it("WEB-UI-04 says who sees it first, then moves the map there for the host to place the pin", async () => {
+    const getCurrentPosition = vi.fn<Geolocation["getCurrentPosition"]>(
+      (found) =>
+        found({
+          coords: { latitude: 38.712345, longitude: -9.139876 },
+        } as GeolocationPosition),
+    );
+    vi.stubGlobal("navigator", {
+      geolocation: { getCurrentPosition },
+      permissions: { query: async () => ({ state: "prompt" }) },
+    });
+    open();
+    expect(button("Use my location")).toBeDisabled();
+    await loadMap();
+    await press("Use my location");
+    // The pin can go where they're standing, and people who join see the pin.
+    expect(
+      screen.getByText(/Mapbox, which draws the map, sees roughly where/),
+    ).toHaveTextContent(
+      /Only the pin you place is saved, and people who join see it\./,
+    );
+    expect(getCurrentPosition).not.toHaveBeenCalled();
+    await press("Continue");
+    expect(theMap.getCenter()).toMatchObject({ lat: 38.712, lng: -9.14 });
+    expect(thePin()).toBeNull();
+    await press("Place pin at centre");
+    expect((await used()).point).toEqual({ lat: 38.712, lng: -9.14 });
+  });
+});
+
 describe("WEB-UI-04 the note and the way out", () => {
   const note = () => screen.getByLabelText(/^Note for people going/);
   const write = (value: string) =>

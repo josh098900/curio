@@ -1,93 +1,34 @@
 // Discover on the local stack. The list (S13, S15) opens near where Vercel says the connection is,
 // then near a place found by searching, then near the device; the feed (S09) shows a phone one card
-// at a time. Playwright sends Vercel's headers and answers for Mapbox, so nothing leaves the machine.
-import { expect, test, type Browser, type Page } from "@playwright/test";
+// at a time; the map (S11, S12) has pins to press. Playwright sends Vercel's headers and answers for
+// Mapbox, so nothing leaves the machine.
+import { expect, test, type Page } from "@playwright/test";
+import { connectionAt, publish, quietSpot, type Point } from "./activities";
+import { standInForMapbox } from "./mapbox";
 import {
   cspViolations,
   heading,
   onboard,
   seriousIssues,
-  sessionOf,
   storedIn,
-  supabase,
 } from "./support";
-import { becomeVerified } from "./verified";
-
-const HOUR = 60 * 60 * 1000;
-
-type Point = { lat: number; lng: number };
-
-/**
- * Somewhere in the South Atlantic, where no other journey posts anything. Always to three decimal
- * places, as the page rounds a location, so it can be looked for as it's written.
- */
-function quietSpot(): Point {
-  const within10From = (degrees: number) =>
-    Number(
-      (degrees + Math.floor(Math.random() * 1000) / 100 + 0.005).toFixed(3),
-    );
-  return { lat: within10From(-50), lng: within10From(-30) };
-}
 
 const WALK = "Sunset walk to the viewpoint";
 
-/**
- * Publishes activities as someone new who has passed the ID check: the first two hours from now,
- * and each of the others an hour after the one before.
- */
-async function publishAt(
-  browser: Browser,
-  point: Point,
-  titles: string[] = [WALK],
-) {
-  const context = await browser.newContext();
-  const page = await context.newPage();
-  await becomeVerified(page);
-  const { accessToken } = await sessionOf(page);
-  // Reykjavik's clocks are always on UTC, so the times need no working out.
-  const inHours = (hours: number) =>
-    new Date(Date.now() + hours * HOUR)
-      .toISOString()
-      .replace(/\.\d+Z$/, "+00:00");
-  for (const [position, title] of titles.entries()) {
-    const response = await fetch(
-      `${supabase.url}/rest/v1/rpc/create_activity`,
-      {
-        method: "POST",
-        headers: {
-          apikey: supabase.key,
-          Authorization: `Bearer ${accessToken}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          id: crypto.randomUUID(),
-          details: {
-            title,
-            description: null,
-            category: "outdoors",
-            timezone: "Atlantic/Reykjavik",
-            starts_at: inHours(position + 2),
-            ends_at: inHours(position + 3),
-            area_label: "The old harbour",
-            max_participants: 6,
-          },
-          meeting_point: point,
-          meeting_note: null,
-          hostel_id: null,
-        }),
-      },
-    );
-    expect(response.status, await response.text()).toBe(200);
-  }
-  await context.close();
-}
+/** A button of the switch between Discover's views. */
+const switchTo = (page: Page, name: string) =>
+  page.getByRole("group", { name: "View" }).getByRole("button", { name });
 
-/** The headers Vercel adds, saying a connection is from Reykjavík at this point. */
-const connectionAt = ({ lat, lng }: Point) => ({
-  "x-vercel-ip-latitude": String(lat),
-  "x-vercel-ip-longitude": String(lng),
-  "x-vercel-ip-city": "Reykjav%C3%ADk",
-});
+/** How far past the screen the page itself reaches, and so scrolls. */
+const overflowOf = (page: Page) =>
+  page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
+
+/** What Safari leaves of a recent iPhone's screen. */
+const PHONE = {
+  viewport: { width: 393, height: 660 },
+  hasTouch: true,
+  isMobile: true,
+};
 
 for (const colorScheme of ["light", "dark"] as const) {
   test(`E2E-23 Discover opens near the connection, then near a place searched for, then near the device, keeping none of them, with no critical or serious axe issues (${colorScheme})`, async ({
@@ -100,7 +41,7 @@ for (const colorScheme of ["light", "dark"] as const) {
       lat: Number((spot.lat + 15).toFixed(3)),
       lng: spot.lng,
     };
-    await publishAt(browser, spot);
+    await publish(browser, [{ title: WALK, at: spot }]);
 
     const context = await browser.newContext({
       colorScheme,
@@ -108,25 +49,11 @@ for (const colorScheme of ["light", "dark"] as const) {
     });
     const page = await context.newPage();
     const violations = await cspViolations(page);
-    await page.route("https://api.mapbox.com/search/**", (route) =>
-      route.fulfill({
-        json: {
-          features: [
-            {
-              properties: {
-                mapbox_id: "elsewhere",
-                name: "Elsewhere",
-                place_formatted: "South Atlantic",
-                coordinates: {
-                  latitude: elsewhere.lat,
-                  longitude: elsewhere.lng,
-                },
-              },
-            },
-          ],
-        },
-      }),
-    );
+    await standInForMapbox(page, {
+      name: "Elsewhere",
+      where: "South Atlantic",
+      ...elsewhere,
+    });
     const addresses: string[] = [];
     page.on("request", (request) => addresses.push(request.url()));
     await onboard(page, "Nova");
@@ -218,30 +145,30 @@ for (const colorScheme of ["light", "dark"] as const) {
   }) => {
     test.setTimeout(90_000);
     const spot = quietSpot();
-    await publishAt(browser, spot, [WALK, "Quiz night", "Harbour swim"]);
+    await publish(
+      browser,
+      [WALK, "Quiz night", "Harbour swim"].map((title) => ({
+        title,
+        at: spot,
+      })),
+    );
     const context = await browser.newContext({
+      ...PHONE,
       colorScheme,
-      // What Safari leaves of a recent iPhone's screen.
-      viewport: { width: 393, height: 660 },
-      hasTouch: true,
-      isMobile: true,
       extraHTTPHeaders: connectionAt(spot),
     });
     const page = await context.newPage();
     const violations = await cspViolations(page);
     await onboard(page, "Nova");
 
-    const switchTo = (name: string) =>
-      page.getByRole("group", { name: "View" }).getByRole("button", { name });
     await expect(page.getByRole("feed")).toBeVisible();
-    await expect(switchTo("Feed")).toHaveAttribute("aria-pressed", "true");
+    await expect(switchTo(page, "Feed")).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
     await expect.poll(() => cardsInView(page)).toEqual([WALK]);
     // The page itself doesn't scroll: the cards do, inside it.
-    expect(
-      await page.evaluate(
-        () => document.documentElement.scrollHeight - innerHeight,
-      ),
-    ).toBeLessThanOrEqual(0);
+    expect(await overflowOf(page)).toBeLessThanOrEqual(0);
     expect(await seriousIssues(page), "S09").toEqual([]);
 
     await page.keyboard.press("PageDown");
@@ -267,12 +194,15 @@ for (const colorScheme of ["light", "dark"] as const) {
     ]);
     expect(await seriousIssues(page), "S09's end").toEqual([]);
 
-    await switchTo("List").tap();
+    await switchTo(page, "List").tap();
     await expect(page).toHaveURL("/?view=list");
     await expect(page.getByRole("feed")).toBeHidden();
     await expect(page.getByRole("article")).toHaveCount(3);
     await page.reload();
-    await expect(switchTo("List")).toHaveAttribute("aria-pressed", "true");
+    await expect(switchTo(page, "List")).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
     await expect(page.getByRole("feed")).toBeHidden();
     await page.goBack();
     await expect(page.getByRole("feed")).toBeVisible();
@@ -281,3 +211,140 @@ for (const colorScheme of ["light", "dark"] as const) {
     await context.close();
   });
 }
+
+/** Two activities in one area, and a third about 8 km north of them. */
+const threeRound = (spot: Point) => [
+  { title: WALK, at: spot },
+  { title: "Quiz night", at: spot },
+  { title: "Harbour swim", at: { lat: spot.lat + 0.07, lng: spot.lng } },
+];
+
+/** How many files big enough to be Mapbox's code the page has loaded. The next largest is far smaller. */
+const mapsCodeLoaded = (page: Page) =>
+  page.evaluate(
+    () =>
+      (
+        performance.getEntriesByType("resource") as PerformanceResourceTiming[]
+      ).filter(({ decodedBodySize }) => decodedBodySize > 1_000_000).length,
+  );
+
+const agreeToMaps = (page: Page) =>
+  page.getByRole("button", { name: "Agree and show the map" });
+
+for (const colorScheme of ["light", "dark"] as const) {
+  test(`WEB-UI-05 WEB-UI-23 on a phone the map asks first, and a pin opens a sheet with what's there, with no critical or serious axe issues (${colorScheme})`, async ({
+    browser,
+  }) => {
+    test.setTimeout(90_000);
+    const spot = quietSpot();
+    await publish(browser, threeRound(spot));
+    const context = await browser.newContext({
+      ...PHONE,
+      colorScheme,
+      extraHTTPHeaders: connectionAt(spot),
+    });
+    const page = await context.newPage();
+    const violations = await cspViolations(page);
+    const askedOfMapbox = await standInForMapbox(page);
+    await onboard(page, "Nova");
+    await switchTo(page, "Map").tap();
+
+    await expect(agreeToMaps(page)).toBeVisible();
+    expect(await seriousIssues(page), "S11 before agreeing").toEqual([]);
+    expect(await storedIn(page), "NF-PRIV-03 before agreeing").toEqual([]);
+    expect(askedOfMapbox, "NF-PRIV-03 before agreeing").toEqual([]);
+    expect(await mapsCodeLoaded(page), "before agreeing").toBe(0);
+    await agreeToMaps(page).tap();
+
+    const both = page.getByRole("button", { name: "2 activities" });
+    const swim = page.getByRole("button", { name: /Harbour swim$/ });
+    await expect(both).toBeInViewport({ ratio: 1 });
+    await expect(swim).toBeInViewport({ ratio: 1 });
+    expect(await mapsCodeLoaded(page)).toBe(1);
+    await expect(page.getByLabel("Mapbox homepage")).toBeVisible();
+    await expect(page.getByText("© Mapbox © OpenStreetMap")).toBeVisible();
+    await expect(page.getByRole("article")).toHaveCount(0);
+    expect(await seriousIssues(page), "S11").toEqual([]);
+
+    await both.tap();
+    const sheet = page.getByRole("region", { name: /here$/ });
+    await expect(sheet.getByRole("article", { name: WALK })).toBeFocused();
+    await expect(both).toBeInViewport({ ratio: 1 });
+    expect(await seriousIssues(page), "S12").toEqual([]);
+    await sheet.getByRole("button", { name: "Next" }).tap();
+    await expect(
+      sheet.getByRole("article", { name: "Quiz night" }),
+    ).toBeVisible();
+    await sheet.getByRole("button", { name: "Close" }).tap();
+    await expect(sheet).toBeHidden();
+    await expect(both).toBeFocused();
+    // The page itself doesn't scroll: the map has the room the header leaves.
+    expect(await overflowOf(page)).toBeLessThanOrEqual(0);
+    expect(violations).toEqual([]);
+    await context.close();
+  });
+
+  test(`WEB-UI-05 WEB-UI-23 E2E-19 on desktop a pin picks out its rows by keyboard, and with Mapbox blocked the list stands in, with no critical or serious axe issues (${colorScheme})`, async ({
+    browser,
+  }) => {
+    test.setTimeout(90_000);
+    const spot = quietSpot();
+    await publish(browser, threeRound(spot));
+    const context = await browser.newContext({
+      colorScheme,
+      extraHTTPHeaders: connectionAt(spot),
+    });
+    const page = await context.newPage();
+    const violations = await cspViolations(page);
+    await onboard(page, "Nova");
+
+    // Blocked from the start, as by a content blocker.
+    await page.route(/mapbox\.com/, (route) => route.abort());
+    await page.goto("/?view=map");
+    await agreeToMaps(page).click();
+    await expect(page.getByText("The map couldn't load.")).toBeVisible();
+    await expect(page.getByRole("article")).toHaveCount(3);
+    expect(await seriousIssues(page), "S11 with no map").toEqual([]);
+    await switchTo(page, "Feed").click();
+    await expect(page.getByRole("feed")).toBeVisible();
+    await switchTo(page, "List").click();
+    await expect(page.getByRole("article")).toHaveCount(3);
+
+    await page.unroute(/mapbox\.com/);
+    await standInForMapbox(page);
+    await switchTo(page, "Map").click();
+    const swim = page.getByRole("button", { name: /Harbour swim$/ });
+    await expect(swim).toBeVisible();
+    await swim.focus();
+    await page.keyboard.press("Enter");
+    const row = page.getByRole("article", { name: "Harbour swim" });
+    await expect(row).toBeFocused();
+    await expect(row).toBeInViewport();
+    expect(await seriousIssues(page), "S11 with a row picked out").toEqual([]);
+    expect(violations).toEqual([]);
+    await context.close();
+  });
+}
+
+test("WEB-UI-05 the map can be tried again after the connection drops while its code is on its way", async ({
+  browser,
+}) => {
+  const spot = quietSpot();
+  const context = await browser.newContext({
+    extraHTTPHeaders: connectionAt(spot),
+  });
+  await publish(browser, [{ title: WALK, at: spot }]);
+  const page = await context.newPage();
+  await standInForMapbox(page);
+  await onboard(page, "Nova");
+  await page.route("**/_next/static/**/*.js", (route) => route.abort());
+  await switchTo(page, "Map").click();
+  await expect(page.getByText("The map couldn't load.")).toBeVisible();
+  await expect(page.getByRole("article", { name: WALK })).toBeVisible();
+
+  await page.unroute("**/_next/static/**/*.js");
+  await page.getByRole("button", { name: "Try again" }).click();
+  await agreeToMaps(page).click();
+  await expect(page.getByRole("button", { name: WALK })).toBeVisible();
+  await context.close();
+});
