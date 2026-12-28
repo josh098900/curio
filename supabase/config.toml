@@ -431,6 +431,8 @@ deno_version = 2
 # set here, so the local stack's /reconcile refuses every call until one is.
 [edge_runtime.secrets]
 VERIFICATION_PROVIDER = "simulated"
+# Curio's own emails go to the local inbox. This mode is refused on a hosted project too.
+EMAIL_MODE = "log"
 # The simulated provider signs its events with this; the end-to-end tests sign with it too.
 STRIPE_WEBHOOK_SECRET = "whsec_local_simulated"
 
