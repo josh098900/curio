@@ -2,6 +2,7 @@
 // search, and nothing is kept. The browser's location and Mapbox's search are stand-ins.
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { stubDialogs } from "../../../test/fake-browser";
 import { searchPlaces } from "@/shared/places/places";
 import { LocationPicker } from "./LocationPicker";
 
@@ -26,15 +27,7 @@ const failsWith = (code: number) =>
     failed!({ code, PERMISSION_DENIED: 1 } as GeolocationPositionError),
   );
 
-beforeEach(() => {
-  HTMLDialogElement.prototype.showModal = function () {
-    this.open = true;
-  };
-  HTMLDialogElement.prototype.close = function () {
-    this.open = false;
-    this.dispatchEvent(new Event("close"));
-  };
-});
+beforeEach(stubDialogs);
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.resetAllMocks();

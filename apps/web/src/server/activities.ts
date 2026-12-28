@@ -1,28 +1,50 @@
 import "server-only";
 import type { NearbyActivity, Point } from "@curio/contracts";
-import {
-  SEARCH_RADIUS_KM,
-  type NearbyPage,
-  type NearbySearch,
-} from "@/shared/nearby";
+import timeZoneAt from "@photostructure/tz-lookup";
+import { readFilters, type Filters } from "@/shared/filters";
+import type { NearbyPage, NearbySearch } from "@/shared/nearby";
+import { dateAt, daysAfter } from "@/shared/times";
 import { oneCallBackend, type Backend } from "./backend";
 import { requireUser } from "./session";
 import { createSupabase } from "./supabase";
 
 const PAGE_SIZE = 20;
 
+/** How many days from today each choice of days starts and ends. */
+const SPANS = { today: [0, 0], tomorrow: [1, 1], week: [0, 6] };
+
+/** The dates to look between. Today is the place's own, since the person can be anywhere. */
+function datesOf(
+  { when, from, to }: Filters,
+  { lat, lng }: Point,
+  now: number,
+) {
+  if (when === null || when === "dates")
+    return { date_from: from || null, date_to: to || null };
+  const today = dateAt(timeZoneAt(lat, lng), now);
+  const [first, last] = SPANS[when].map((days) => daysAfter(today, days));
+  return { date_from: first, date_to: last };
+}
+
 /**
- * A page of the activities near a place (FR-ACT-02). supabase-js posts it, which keeps the place in
- * the body: this function could also be called with GET, which would put it in the gateway's logs.
+ * A page of the activities near a place (FR-ACT-02, FR-ACT-03). supabase-js posts it, which keeps
+ * the place in the body: this function could also be called with GET, which would put it in the
+ * gateway's logs.
  */
 export async function searchNearby(
   backend: Backend,
-  { centre, after }: NearbySearch,
+  { centre, filters: written, after }: NearbySearch,
 ): Promise<NearbyPage> {
+  const filters = readFilters(new URLSearchParams(written));
   const found = await backend.rpc("nearby_activities", {
     lat: centre.lat,
     lng: centre.lng,
-    radius_km: SEARCH_RADIUS_KM,
+    radius_km: filters.distanceKm,
+    filters: {
+      ...datesOf(filters, centre, Date.now()),
+      categories: filters.categories.length > 0 ? filters.categories : null,
+      host_type: filters.host,
+    },
     cursor: after,
     // One more than a page holds says whether another follows.
     page_size: PAGE_SIZE + 1,
@@ -34,8 +56,11 @@ export async function searchNearby(
 }
 
 /** The first page of activities near a place, for Discover as it opens. */
-export async function activitiesNear(centre: Point): Promise<NearbyPage> {
+export async function activitiesNear(
+  centre: Point,
+  filters: string,
+): Promise<NearbyPage> {
   await requireUser("/");
   const backend = oneCallBackend(await createSupabase());
-  return searchNearby(backend, { centre, after: null });
+  return searchNearby(backend, { centre, filters, after: null });
 }

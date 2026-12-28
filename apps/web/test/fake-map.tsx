@@ -30,6 +30,14 @@ export const theMap = {
     map.onMoveEnd?.({ target: theMap } as never);
   }),
   easeTo: vi.fn(),
+  /** Everything is in view, unless a test says otherwise. */
+  getBounds: vi.fn<() => { contains: (point: [number, number]) => boolean }>(
+    () => ({ contains: () => true }),
+  ),
+  fitBounds:
+    vi.fn<
+      (box: [[number, number], [number, number]], options: object) => void
+    >(),
   stop: vi.fn(),
   resize: vi.fn(),
 };
@@ -105,6 +113,7 @@ export function standInForTheBrowser() {
   marker = null;
   centre = lngLat(0, 25);
   zoom = 14;
+  theMap.getBounds.mockReset();
   let boxResized = () => {};
   vi.stubGlobal(
     "ResizeObserver",

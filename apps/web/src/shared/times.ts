@@ -70,18 +70,25 @@ export function startsIn(startsAt: string, now: number): string {
   return `Starts in ${parts.filter(Boolean).join(" ")}`;
 }
 
+/** The date on a zone's calendar, such as 2027-01-10, which is how Swedish writes one. */
+export const dateAt = (timeZone: string, instant: number) =>
+  new Intl.DateTimeFormat("sv-SE", { timeZone: knownZone(timeZone) }).format(
+    instant,
+  );
+
+/** The date a number of days after another. */
+export const daysAfter = (date: string, days: number) =>
+  new Date(Date.parse(date) + days * DAY).toISOString().slice(0, 10);
+
 /** How many days from today a start is, by the calendar where it happens: 0 today, 1 tomorrow. */
 export function daysAway(
   startsAt: string,
   timeZone: string,
   now: number,
 ): number {
-  // Swedish writes a date as 2027-01-10, which reads back as midnight UTC.
-  const calendar = new Intl.DateTimeFormat("sv-SE", {
-    timeZone: knownZone(timeZone),
-  });
-  const dateOf = (instant: number) => Date.parse(calendar.format(instant));
-  return (dateOf(Date.parse(startsAt)) - dateOf(now)) / DAY;
+  // A date on its own reads as midnight UTC.
+  const dayAt = (instant: number) => Date.parse(dateAt(timeZone, instant));
+  return (dayAt(Date.parse(startsAt)) - dayAt(now)) / DAY;
 }
 
 /** The day of a start as people say it: Today, Tomorrow, or Sat 16 Jan. */

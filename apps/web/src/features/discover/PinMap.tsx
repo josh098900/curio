@@ -5,7 +5,7 @@ import {
   type MarkerInstance,
 } from "@vis.gl/react-mapbox";
 import type { Map as MapboxMap } from "mapbox-gl";
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { CurioMap } from "@/shared/map/CurioMap";
 import type { SearchPlace } from "@/shared/nearby";
 import { clockTime, dayText, daysAway } from "@/shared/times";
@@ -53,6 +53,22 @@ export default function PinMap({
 }) {
   const [map, setMap] = useState<MapboxMap | null>(null);
   const [zoom, setZoom] = useState(0);
+  const seen = useRef(activities);
+
+  // Zooms out for a new pin that's out of view, and otherwise leaves the map where it is.
+  useEffect(() => {
+    if (!map) return;
+    const added = activities.filter((one) => !seen.current.includes(one));
+    seen.current = activities;
+    const view = map.getBounds()!;
+    // A map that reaches past the 180° line counts on past it, one way or the other.
+    const isInView = ({ approx_lng, approx_lat }: NearbyActivity) =>
+      [-360, 0, 360].some((turn) =>
+        view.contains([approx_lng + turn, approx_lat]),
+      );
+    if (!added.every(isInView))
+      map.fitBounds(boxRound(place.centre, activities), OPENING_FIT);
+  }, [map, activities, place]);
 
   function centreOn({ approx_lng, approx_lat }: NearbyActivity) {
     // Mapbox heads for the middle of the box it last measured, which the sheet has just changed.

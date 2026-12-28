@@ -4,7 +4,7 @@
 }
 
 .label {
-  composes: label from "../../shared/ui/fields.module.css";
+  composes: label from "./fields.module.css";
 }
 
 .choices {
@@ -13,7 +13,7 @@
   gap: var(--space-8);
 }
 
-/* A chip round a radio button. Chosen, it fills with its kind of plan's colour. */
+/* Chosen, a chip fills with its kind of plan's colour, or the text's if it isn't one. */
 .choice {
   display: inline-flex;
   align-items: center;
@@ -44,8 +44,8 @@
 
 .choice:has(input:checked) {
   border-color: var(--edge);
-  background: var(--kind);
-  color: var(--on-kind);
+  background: var(--kind, var(--text));
+  color: var(--on-kind, var(--bg));
 }
 
 .choice:has(input:focus-visible) {

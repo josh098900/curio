@@ -50,9 +50,10 @@ export const pageOf = (
   more = false,
 ): NearbyPage => ({ activities, more });
 
-/** What the server found near someone's connection, as Discover opens. */
+/** What the server found near someone's connection, as Discover opens with no filters. */
 export const foundNear = (place: SearchPlace, page = pageOf()) => ({
   place,
+  filters: "",
   page,
   searchedAt: NOW.getTime(),
 });

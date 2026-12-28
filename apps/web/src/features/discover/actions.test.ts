@@ -44,7 +44,11 @@ async function find(input: unknown) {
 describe("WEB-ACT-17 findActivities()", () => {
   it("WEB-ACT-17 sends the place and the cursor in the request's body, never in its address", async () => {
     const after = { starts_at, id };
-    const { result, calls } = await find({ centre: PORTO, after });
+    const { result, calls } = await find({
+      centre: PORTO,
+      filters: "category=food&category=chilled&within=5&host=traveller",
+      after,
+    });
     expect(result).toEqual({
       ok: true,
       data: { activities: [sunsetWalk], more: false },
@@ -56,28 +60,44 @@ describe("WEB-ACT-17 findActivities()", () => {
     });
     expect(JSON.parse(calls[0].body)).toMatchObject({
       ...PORTO,
+      radius_km: 5,
+      filters: { categories: ["food", "chilled"], host_type: "traveller" },
       cursor: after,
     });
   });
 
   it.each([
-    ["no place", { after: null }, "centre"],
+    ["no place", { filters: "", after: null }, "centre"],
     [
       "a place off the globe",
-      { centre: { lat: 91, lng: 0 }, after: null },
+      { centre: { lat: 91, lng: 0 }, filters: "", after: null },
       "centre",
     ],
-    ["a cursor with no id", { centre: PORTO, after: { starts_at } }, "after"],
-    ["a cursor that isn't one", { centre: PORTO, after: "next" }, "after"],
+    [
+      "a cursor with no id",
+      { centre: PORTO, filters: "", after: { starts_at } },
+      "after",
+    ],
+    [
+      "a cursor that isn't one",
+      { centre: PORTO, filters: "", after: "next" },
+      "after",
+    ],
     [
       "a cursor whose id isn't one",
-      { centre: PORTO, after: { starts_at, id: "\0" } },
+      { centre: PORTO, filters: "", after: { starts_at, id: "\0" } },
       "after",
     ],
     [
       "a cursor whose time isn't one",
-      { centre: PORTO, after: { starts_at: "\0", id } },
+      { centre: PORTO, filters: "", after: { starts_at: "\0", id } },
       "after",
+    ],
+    ["no filters", { centre: PORTO, after: null }, "filters"],
+    [
+      "a filter that isn't one",
+      { centre: PORTO, filters: "category=naps", after: null },
+      "filters",
     ],
   ])("WEB-ACT-17 refuses %s before it's sent", async (_, input, field) => {
     const { result, calls } = await find(input);

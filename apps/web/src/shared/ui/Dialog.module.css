@@ -1,0 +1,30 @@
+/* A dialog that fills the screen on a phone, and its title row. A dialog that composes these sets
+   its own padding and its size on desktop, and nothing set here: which file loads last isn't fixed. */
+.dialog {
+  max-width: none;
+  background: var(--surface);
+  color: var(--text);
+}
+
+@media (max-width: 899.98px) {
+  .dialog {
+    width: 100%;
+    height: 100%;
+    max-height: none;
+    border: 0;
+  }
+}
+
+.dialog::backdrop {
+  background: var(--scrim);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.head h2 {
+  font-size: var(--display-40);
+}

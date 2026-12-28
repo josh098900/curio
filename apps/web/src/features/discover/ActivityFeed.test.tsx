@@ -239,6 +239,7 @@ describe("WEB-UI-11 loading more", () => {
     await act(async () => nearTheEnd());
     expect(findActivities).toHaveBeenCalledExactlyOnceWith({
       centre: LISBON.centre,
+      filters: "",
       after: { starts_at: walks[1].starts_at, id: walks[1].id },
     });
     expect(screen.getByRole("feed")).toHaveAttribute("aria-busy", "true");
