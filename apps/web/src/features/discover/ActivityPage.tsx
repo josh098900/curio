@@ -6,7 +6,6 @@ import type {
   PersonGoing,
 } from "@curio/contracts";
 import { IconLock } from "@tabler/icons-react";
-import dynamic from "next/dynamic";
 import { useId, useState, type ReactNode } from "react";
 import { useNow } from "@/shared/now";
 import { statusAt } from "@/shared/status";
@@ -18,9 +17,7 @@ import styles from "./ActivityPage.module.css";
 import { ActivityPoster } from "./ActivityPoster";
 import { JoinButton } from "./JoinButton";
 import { LeaveButton } from "./LeaveButton";
-import { MeetingPointCard } from "./MeetingPointCard";
-
-const PlaceMap = dynamic(() => import("./PlaceMap"), { ssr: false });
+import { MeetingPointCard, PlaceMap } from "./MeetingPointCard";
 
 /** Why nobody can join it any more. */
 const CLOSED: Partial<Record<ActivityStatus, string>> = {

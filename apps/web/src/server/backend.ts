@@ -12,16 +12,16 @@ import { reportFailure, unexplained, type FailureTags } from "./report";
 import type { ServerSupabase } from "./supabase";
 
 type Functions = Database["public"]["Functions"];
-export type RpcName = keyof Functions;
+type RpcName = keyof Functions;
 
 /**
  * The Edge Function routes the web app calls as the user. The rest take only Stripe's
  * signature or the cron key.
  */
-export type EdgeFunctionName = "verification/start" | "export-data";
+type EdgeFunctionName = "verification/start" | "export-data";
 
 /** What a failed backend call becomes: a signed-out caller, or one of the contract's errors. */
-export type BackendFailureOutcome = { signedOut: true } | { error: ApiError };
+type BackendFailureOutcome = { signedOut: true } | { error: ApiError };
 
 /** Thrown by a backend call that failed, for the action wrapper to turn into its result. */
 export class BackendFailure extends Error {
@@ -97,10 +97,7 @@ export function oneCall(rule: string): () => void {
  * error, a gateway's page or an unreadable body, is UNAVAILABLE, and its text goes no further,
  * since it can repeat what was submitted.
  */
-export function failureOutcome(
-  status: number,
-  body: unknown,
-): BackendFailureOutcome {
+function failureOutcome(status: number, body: unknown): BackendFailureOutcome {
   if (status === 401) return { signedOut: true };
   return { error: parseApiError(body) };
 }

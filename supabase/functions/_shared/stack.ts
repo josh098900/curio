@@ -19,7 +19,7 @@ export function local(name: "API_URL" | "DB_URL"): string {
   return value;
 }
 
-export const API_URL = local("API_URL");
+const API_URL = local("API_URL");
 const FUNCTION_URL = `${API_URL}/functions/v1/verification`;
 const WEBHOOK_URL = `${API_URL}/functions/v1/stripe-webhook`;
 

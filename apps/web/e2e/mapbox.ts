@@ -26,6 +26,14 @@ type FoundPlace = {
   lng: number;
 };
 
+/** For a search to find. In Madrid, so a time zone taken from anywhere but the pin would show. */
+export const PLAZA_MAYOR: FoundPlace = {
+  name: "Plaza Mayor",
+  where: "Madrid, Spain",
+  lat: 40.4155,
+  lng: -3.7074,
+};
+
 const asSearchResult = ({ name, where, lat, lng }: FoundPlace) => ({
   properties: {
     mapbox_id: name,

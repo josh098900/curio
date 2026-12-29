@@ -1,5 +1,6 @@
 import { Fragment } from "react";
 import { CATEGORY_NAMES } from "@/shared/categories";
+import { spacesText } from "@/shared/status";
 import { PixelIcon } from "@/shared/ui/pixel";
 import type { SamplePlan } from "./samples";
 import categories from "./categories.module.css";
@@ -38,8 +39,10 @@ export function PosterCard({
       </p>
       <p className={styles.counts}>
         <span>
-          <strong>{plan.going} going</strong>, {plan.spacesLeft} spaces left
+          <strong>{plan.going} going</strong>
+          {plan.spacesLeft > 0 && `, ${spacesText(plan.spacesLeft)}`}
         </span>
+        {plan.spacesLeft === 0 && <span className={styles.outline}>Full</span>}
         <span className={styles.bands}>
           {plan.ageBands.map((band, position) => (
             <Fragment key={band}>

@@ -37,7 +37,7 @@ const isSameSpot = (one: Point, other: Point) =>
  * the middle of the map, which the keyboard's arrows move. Search only moves the map, so what's used
  * is always the pin's own position. Loaded when it's opened, since it brings the map with it.
  */
-export function PinPicker({
+export default function PinPicker({
   title,
   marks,
   seenBy,

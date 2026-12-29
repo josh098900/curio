@@ -236,7 +236,7 @@ select is_empty(
     where (select count(*) from regexp_matches(b.body, $re$raise_error"?\s*\($re$, 'g'))
       <> (select count(*) from regexp_matches(b.body, $re$raise_error"?\s*\(\s*'$re$, 'g'))
   $$,
-  'DB-SCH-08 every call to raise_error names one of its codes in spec 14.4, as a literal'
+  'DB-SCH-08 every call to raise_error names one of its codes, as a literal'
 );
 
 -- A policy that raised would turn "row hidden" into an error that shows the row exists.

@@ -11,6 +11,7 @@ import {
   checkPhoto,
   COUNTRY_CODES,
   LANGUAGE_CODES,
+  isPhotoPath,
   nextPhotoPath,
   PHOTO_MAX_BYTES,
   photoMessage,
@@ -101,6 +102,21 @@ describe("UT-VAL-17 photos", () => {
     expect(nextPhotoPath(id, null)).toBe(`${id}/avatar`);
     expect(nextPhotoPath(id, `${id}/avatar`)).toBe(`${id}/avatar-2`);
     expect(nextPhotoPath(id, `${id}/avatar-2`)).toBe(`${id}/avatar`);
+  });
+
+  it("knows a photo's path from anything else", () => {
+    const id = "c0000000-0000-4000-8000-000000000002";
+    expect(isPhotoPath(`${id}/avatar`)).toBe(true);
+    expect(isPhotoPath(`${id}/avatar-2`)).toBe(true);
+    for (const other of [
+      null,
+      "avatar",
+      `${id}/avatar-3`,
+      `${id}/avatar/avatar`,
+      "someone/avatar",
+      `${id}/avatar\u0000`,
+    ])
+      expect(isPhotoPath(other), JSON.stringify(other)).toBe(false);
   });
 });
 

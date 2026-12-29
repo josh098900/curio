@@ -85,7 +85,9 @@ describe("WEB-UI-04 the map", () => {
   it("WEB-UI-04 says when it can't load", async () => {
     show();
     await failMap();
-    expect(screen.getByRole("alert")).toHaveTextContent("The map didn't load.");
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "The map couldn't load.",
+    );
     expect(onFail).toHaveBeenCalledOnce();
   });
 

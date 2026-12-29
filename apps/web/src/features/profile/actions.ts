@@ -8,7 +8,9 @@ import {
   checkDisplayName,
   checkLanguages,
   checkPhoto,
+  isPhotoPath,
   nextPhotoPath,
+  TERMS_VERSION,
   type FieldRule,
   type PhotoType,
 } from "@curio/contracts";
@@ -73,14 +75,14 @@ const profileFields: InputParser<ProfileFields> = (raw) => {
   if ("rule" in bio) problems.bio = bio.rule;
   if ("rule" in homeCountry) problems.home_country = homeCountry.rule;
   if ("rule" in languages) problems.languages = languages.rule;
-  if (avatarPath !== null && typeof avatarPath !== "string")
-    problems.avatar_path = "invalid";
+  const photoIsWrong = avatarPath !== null && !isPhotoPath(avatarPath);
+  if (photoIsWrong) problems.avatar_path = "invalid";
   if (
     "rule" in displayName ||
     "rule" in bio ||
     "rule" in homeCountry ||
     "rule" in languages ||
-    problems.avatar_path
+    photoIsWrong
   )
     return { fields: problems };
   return {
@@ -89,7 +91,7 @@ const profileFields: InputParser<ProfileFields> = (raw) => {
       bio: bio.value,
       homeCountry: homeCountry.value,
       languages: languages.value,
-      avatarPath: avatarPath as string | null,
+      avatarPath,
     },
   };
 };
@@ -110,15 +112,14 @@ export const saveProfile = action({
 
 const declarations: InputParser<{
   displayName: string;
-  termsVersion: string;
   next: string | null;
 }> = (raw) => {
   const fields = fieldsOf(raw);
   const displayName = checkDisplayName(fields.displayName);
   const problems: Record<string, FieldRule> = {};
   if ("rule" in displayName) problems.display_name = displayName.rule;
-  if (typeof fields.termsVersion !== "string" || !fields.termsVersion)
-    problems.terms_version = "invalid";
+  // A page left open since before the terms changed showed the older ones.
+  if (fields.termsVersion !== TERMS_VERSION) problems.terms_version = "invalid";
   if (fields.over18 !== true) problems.over_18 = "required";
   if (fields.acceptsTerms !== true) problems.accepts_terms = "required";
   if ("rule" in displayName || Object.keys(problems).length)
@@ -126,15 +127,14 @@ const declarations: InputParser<{
   return {
     value: {
       displayName: displayName.value,
-      termsVersion: fields.termsVersion as string,
       next: safeNextPath(fields.next),
     },
   };
 };
 
 /**
- * S08: both declarations, with the terms version the page showed, which the database accepts only
- * while it's current (FR-ACC-05). Onboarded, the person goes on to `next`, or Discover.
+ * S08: both declarations, with the terms version the page showed, accepted only while it's current
+ * (FR-ACC-05). Onboarded, the person goes on to `next`, or Discover.
  */
 export const completeOnboarding = action({
   input: declarations,
@@ -143,7 +143,7 @@ export const completeOnboarding = action({
       display_name: input.displayName,
       over_18: true,
       accepts_terms: true,
-      terms_version: input.termsVersion,
+      terms_version: TERMS_VERSION,
     });
     redirect(input.next ?? "/");
   },

@@ -44,7 +44,7 @@ select is(
 select throws_ok(
   $$ select private.raise_error('OOPS') $$,
   'P0001', null,
-  'DB-ERR-01 a code that isn''t in spec 14.4 is refused, and never reaches a client as a status'
+  'DB-ERR-01 a code Curio doesn''t have is refused, and never reaches a client as a status'
 );
 
 -- The code, message and detail of the error a statement raises.
@@ -67,9 +67,9 @@ exception when others then
 end;
 $$;
 
--- Details only with INVALID_INPUT, and only as field names and the rule ids in spec 14.4, so
--- nothing a person wrote can reach the client or the log through them. Each refusal has a fixed
--- message and no detail.
+-- Details only with INVALID_INPUT, and only as field names and the field rules' ids, so nothing a
+-- person wrote can reach the client or the log through them. Each refusal has a fixed message and
+-- no detail.
 select is(
   pg_temp.error_of(format('select private.raise_error(%L, %L)', 'INVALID_INPUT', d.details)),
   'P0001 | raise_error was given details that are not INVALID_INPUT field names and rule ids | (no detail)',

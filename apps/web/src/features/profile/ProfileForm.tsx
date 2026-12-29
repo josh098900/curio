@@ -1,6 +1,8 @@
 "use client";
 
 import {
+  BIO,
+  DISPLAY_NAME,
   FIELD_RULE_MESSAGES,
   MAX_LANGUAGES,
   PROFILE_MESSAGES,
@@ -10,6 +12,8 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition, type FormEvent } from "react";
 import type { ActionFailure } from "@/server/action";
 import type { MyProfile } from "@/server/profile";
+import { answerOf } from "@/shared/answer";
+import type { Named } from "@/shared/names";
 import { Banner } from "@/shared/ui/Banner";
 import { Button } from "@/shared/ui/Button";
 import {
@@ -21,7 +25,6 @@ import {
 } from "@/shared/ui/fields";
 import { saveProfile, uploadPhoto } from "./actions";
 import { AvatarUpload, type PhotoChoice } from "./AvatarUpload";
-import type { Named } from "@/shared/names";
 import styles from "./ProfileForm.module.css";
 
 /**
@@ -68,17 +71,19 @@ export function ProfileForm({
         const form = new FormData();
         form.set("photo", photo.photo, "avatar.jpg");
         if (profile.avatarPath) form.set("current", profile.avatarPath);
-        const uploaded = await uploadPhoto(form);
+        const uploaded = await answerOf(uploadPhoto(form));
         if (!uploaded.ok) return setFailure(uploaded);
         avatarPath = uploaded.data.path;
       }
-      const saved = await saveProfile({
-        displayName,
-        bio: withBio ? bio : profile.bio,
-        homeCountry,
-        languages: chosen,
-        avatarPath,
-      });
+      const saved = await answerOf(
+        saveProfile({
+          displayName,
+          bio: withBio ? bio : profile.bio,
+          homeCountry,
+          languages: chosen,
+          avatarPath,
+        }),
+      );
       if (!saved.ok) return setFailure(saved);
       router.push(next);
     });
@@ -96,7 +101,7 @@ export function ProfileForm({
       />
       <TextField
         label="Display name"
-        hint="1–40 characters. A first name is enough."
+        hint={`${DISPLAY_NAME.min}–${DISPLAY_NAME.max} characters. A first name is enough.`}
         autoComplete="nickname"
         value={displayName}
         onChange={(event) => setDisplayName(event.target.value)}
@@ -110,7 +115,7 @@ export function ProfileForm({
               <Optional />
             </>
           }
-          hint="Up to 300 characters."
+          hint={`Up to ${BIO.max} characters.`}
           value={bio}
           onChange={(event) => setBio(event.target.value)}
           error={failure?.fields.bio}

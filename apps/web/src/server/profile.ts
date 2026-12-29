@@ -1,5 +1,7 @@
 import "server-only";
+import { redirect } from "next/navigation";
 import { cache } from "react";
+import { onboardingPath } from "@/shared/navigation";
 import { oneCallBackend } from "./backend";
 import { cameWithSession, currentUser, sendToSignIn } from "./session";
 import { createSupabase } from "./supabase";
@@ -23,9 +25,9 @@ export type MyProfile = {
 };
 
 /**
- * The caller's own profile, through my_profile(), which alone returns their verification, role
- * and onboarding columns. Null when nobody is signed in. Asked once per
- * request: the shell and the page share the answer.
+ * The caller's own profile, through my_profile(), which alone returns their verification, role and
+ * onboarding columns. Null when nobody is signed in. Asked once per request: the shell and the page
+ * share the answer.
  */
 export const myProfile = cache(async (): Promise<MyProfile | null> => {
   if (!(await currentUser())) return null;
@@ -52,6 +54,13 @@ export const myProfile = cache(async (): Promise<MyProfile | null> => {
 export async function requireMyProfile(path: string): Promise<MyProfile> {
   const profile = await myProfile();
   return profile ?? sendToSignIn(path, await cameWithSession());
+}
+
+/** The same, for a page that comes after onboarding: anyone who hasn't finished does that first. */
+export async function requireOnboarded(path: string): Promise<MyProfile> {
+  const profile = await requireMyProfile(path);
+  if (!profile.onboarded) redirect(onboardingPath(path));
+  return profile;
 }
 
 /**

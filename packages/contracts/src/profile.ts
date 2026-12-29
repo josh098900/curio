@@ -1,7 +1,8 @@
-// The profile's input rules (profiles), which
-// complete_onboarding and update_profile check again (T18). The code lists are copied from T07's
-// private.are_language_codes and private.is_country_code, and a test checks they still match.
+// The profile's input rules, which complete_onboarding and update_profile check again (T18). The
+// code lists are copied from T07's private.are_language_codes and private.is_country_code, and a
+// test checks they still match.
 
+import { isUuid } from "./activity";
 import type { FieldRule } from "./errors";
 import { checkText, type TextRule, type TextVerdict } from "./text";
 
@@ -18,8 +19,8 @@ export const MAX_LANGUAGES = 5;
 export const PHOTO_MAX_BYTES = 2_097_152;
 
 /**
- * S07's and S08's refusals, worded as their frames word them, beside sign-in's. S07's
- * name message stands for its empty and too-long rules; hidden characters keep the rule's own.
+ * S07's and S08's refusals. S07's name message stands for its empty and too-long rules; hidden
+ * characters keep the rule's own.
  */
 export const PROFILE_MESSAGES = {
   display_name: "Enter a display name, up to 40 characters.",
@@ -29,7 +30,7 @@ export const PROFILE_MESSAGES = {
   terms_changed: "The terms have changed. Reload the page to read them.",
 } as const;
 
-/** S07's refusal of a photo, worded as its frame words it, with the photo's size when too large. */
+/** S07's refusal of a photo, with the photo's size when too large. */
 export function photoMessage(
   rule: "too_large" | "wrong_type",
   size: number,
@@ -104,11 +105,18 @@ export async function checkPhoto(
 }
 
 /**
- * Each person's two photo names in the avatars bucket, `<id>/avatar` and `<id>/avatar-2` (data
- * dictionary). A new photo goes into the one that isn't current, and saving the profile makes it
- * current, so a save that fails leaves the old photo showing.
+ * Each person's two photo names in the avatars bucket, `<id>/avatar` and `<id>/avatar-2`. A new
+ * photo goes into the one that isn't current, and saving the profile makes it current, so a save
+ * that fails leaves the old photo showing.
  */
-export const PHOTO_NAMES: readonly string[] = ["avatar", "avatar-2"];
+const PHOTO_NAMES: readonly string[] = ["avatar", "avatar-2"];
+
+/** Whether something is a photo's path: someone's id, then one of their two names. */
+export function isPhotoPath(path: unknown): path is string {
+  if (typeof path !== "string") return false;
+  const [owner, name, ...rest] = path.split("/");
+  return isUuid(owner) && PHOTO_NAMES.includes(name) && rest.length === 0;
+}
 
 /** Where a new photo goes: whichever of the person's two names isn't their current photo. */
 export function nextPhotoPath(userId: string, current: string | null): string {

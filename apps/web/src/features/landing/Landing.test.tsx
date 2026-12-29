@@ -4,6 +4,8 @@ import { render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { stubScreen } from "../../../test/fake-browser";
 import { Landing } from "./Landing";
+import { PosterCard } from "./PosterCard";
+import { SAMPLE_PLANS } from "./samples";
 
 // next/font runs only under Next's compiler.
 vi.mock("./fonts", () => ({ campFonts: "" }));
@@ -38,6 +40,16 @@ describe("S01 Landing", () => {
     expect(example).toHaveTextContent("18–24, 25–34");
     expect(screen.queryByRole("button", { name: /join/i })).toBeNull();
     expect(screen.queryByRole("link", { name: /join/i })).toBeNull();
+  });
+
+  it.each([
+    [2, "6 going, 2 spaces left"],
+    [1, "6 going, 1 space left"],
+    [0, "6 goingFull"],
+  ])("WEB-UI-32 a plan's card with %i left says %s", (spacesLeft, counts) => {
+    const plan = { ...SAMPLE_PLANS[0], going: 6, spacesLeft };
+    render(<PosterCard plan={plan} city="Reykjavík" />);
+    expect(screen.getByText(/going/).closest("p")).toHaveTextContent(counts);
   });
 
   it("lists sample plans as buttons with their counts, and keeps the pixel art from screen readers", () => {

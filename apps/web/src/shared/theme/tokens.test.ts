@@ -65,7 +65,6 @@ const TEXT = [
   ["err", "bg"],
   ["err", "surface"],
   ["err", "field"],
-  ["on-err", "err"],
   ["warn", "bg"],
   ["warn", "surface"],
   ["on-toast", "toast"],
@@ -76,8 +75,6 @@ const TEXT = [
   ...KINDS.map((kind) => [`on-cat-${kind}`, `cat-${kind}`]),
 ];
 const NON_TEXT = [
-  ["text3", "bg"],
-  ["text3", "surface"],
   ["input", "field"],
   ["input", "surface"],
   ["input", "bg"],

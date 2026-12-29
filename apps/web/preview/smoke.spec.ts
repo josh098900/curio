@@ -1,10 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
+import { ERROR_MESSAGES } from "@curio/contracts";
 import { expect, test } from "@playwright/test";
 import { SESSION_COOKIE } from "../src/shared/session-cookie";
-
-// The key pages, each checked by axe in both themes: Discover, S53 and S56. Each joins as it's
-// built.
-const keyPages = ["/", "/a-page-that-does-not-exist", "/signed-out"];
 
 test("the home page loads", async ({ page }) => {
   const response = await page.goto("/");
@@ -103,19 +100,28 @@ test("previews have no Vercel toolbar", async ({ page }) => {
   ).toHaveCount(0);
 });
 
-// The accessibility budget (NFR-ACS-01): no critical or serious issue, on each key
-// page in both themes, on a phone (the tab bar) and on desktop (the top bar), signed in and, for
-// the pages people reach signed out, signed out too.
-const signedOutPages = [
-  "/",
-  "/a-page-that-does-not-exist",
-  "/signed-out",
-  "/sign-in",
-  "/auth/confirm",
-];
-for (const [path, signedIn] of [
-  ...keyPages.map((path) => [path, true] as const),
-  ...signedOutPages.map((path) => [path, false] as const),
+// The accessibility budget (NFR-ACS-01): no critical or serious issue, on each key page in both
+// themes, on a phone (the tab bar) and on desktop (the top bar), signed in and, for the pages
+// people reach signed out, signed out too. Each shows its own heading first: axe finds nothing wrong
+// with the error page.
+const missing = {
+  path: "/a-page-that-does-not-exist",
+  title: ERROR_MESSAGES.NOT_FOUND,
+};
+const signedOut = { path: "/signed-out", title: "You've been signed out" };
+for (const { path, title, signedIn } of [
+  { path: "/", title: "Discover", signedIn: true },
+  { ...missing, signedIn: true },
+  { ...signedOut, signedIn: true },
+  { path: "/", title: "Travel solo, never on your own.", signedIn: false },
+  { ...missing, signedIn: false },
+  { ...signedOut, signedIn: false },
+  { path: "/sign-in", title: "Sign in", signedIn: false },
+  {
+    path: "/auth/confirm",
+    title: "This link has expired or been used",
+    signedIn: false,
+  },
 ]) {
   for (const colorScheme of ["light", "dark"] as const) {
     for (const width of [360, 1440]) {
@@ -127,6 +133,9 @@ for (const [path, signedIn] of [
         await page.setViewportSize({ width, height: 800 });
         await page.emulateMedia({ colorScheme });
         await page.goto(path);
+        await expect(
+          page.getByRole("heading", { level: 1, name: title, exact: true }),
+        ).toBeVisible();
         const { violations } = await new AxeBuilder({ page }).analyze();
         const blocking = violations.filter(
           ({ impact }) => impact === "critical" || impact === "serious",

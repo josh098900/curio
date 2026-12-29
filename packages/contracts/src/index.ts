@@ -20,18 +20,20 @@ export {
 export type { ApiError, ErrorCode, FieldRule } from "./errors";
 export { checkCode, checkEmail, SIGN_IN_MESSAGES } from "./sign-in";
 export {
+  BIO,
   checkBio,
   checkCountry,
   checkDisplayName,
   checkLanguages,
   checkPhoto,
   COUNTRY_CODES,
+  DISPLAY_NAME,
+  isPhotoPath,
   LANGUAGE_CODES,
   MAX_LANGUAGES,
   nextPhotoPath,
   PROFILE_MESSAGES,
   PHOTO_MAX_BYTES,
-  PHOTO_NAMES,
   photoMessage,
   TERMS_VERSION,
 } from "./profile";
@@ -53,24 +55,16 @@ export {
 export type {
   ActivityField,
   ActivityInput,
-  ActivityProblem,
   CreateActivityArgs,
 } from "./activity";
 export { checkHostel, HOSTEL_ALREADY_PENDING, HOSTEL_MESSAGES } from "./hostel";
 export type { HostelApplication, HostelDetails, HostelField } from "./hostel";
-export {
-  checkText,
-  countCharacters,
-  hasNoHiddenCharacters,
-  toStoredText,
-} from "./text";
-export type { TextRule, TextVerdict } from "./text";
+export { checkText, countCharacters } from "./text";
 export { isPoint } from "./location";
 export type { Point } from "./location";
 export type {
   ActivityDetails,
   ActivityStatus,
-  ActivitySummary,
   NearbyActivity,
   PersonGoing,
   Plan,

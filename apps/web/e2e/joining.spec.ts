@@ -8,6 +8,7 @@ import {
   cspViolations,
   heading,
   onboard,
+  PHONE,
   seriousIssues,
   storedIn,
 } from "./support";
@@ -15,12 +16,6 @@ import { becomeVerified, standInForStripe, takeCheck } from "./verified";
 
 const WALK = "Sunset walk to the viewpoint";
 const NOTE = "By the fountain, blue cap";
-
-const PHONE = {
-  viewport: { width: 393, height: 660 },
-  hasTouch: true,
-  isMobile: true,
-};
 
 const card = (page: Page, title: string) =>
   page.getByRole("article", { name: title });

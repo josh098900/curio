@@ -100,7 +100,7 @@ function LoadedMap({ children, onReady, onFail, ...props }: CurioMapProps) {
       </div>
       {failed && !map && (
         <div className={styles.failure}>
-          <Banner tone="error" title="The map didn't load.">
+          <Banner tone="error" title="The map couldn't load.">
             Check your connection, then open it again.
           </Banner>
         </div>

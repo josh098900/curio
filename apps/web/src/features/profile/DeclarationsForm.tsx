@@ -4,6 +4,7 @@ import { PROFILE_MESSAGES, TERMS_VERSION } from "@curio/contracts";
 import { IconShieldCheck } from "@tabler/icons-react";
 import { useState, useTransition, type FormEvent } from "react";
 import type { ActionFailure } from "@/server/action";
+import { answerOf } from "@/shared/answer";
 import { Banner } from "@/shared/ui/Banner";
 import { Button } from "@/shared/ui/Button";
 import { Checkbox } from "@/shared/ui/fields";
@@ -34,13 +35,15 @@ export function DeclarationsForm({
     event.preventDefault();
     startTransition(async () => {
       // Once onboarded, the action has already sent the browser on.
-      const result = await completeOnboarding({
-        displayName,
-        over18,
-        acceptsTerms,
-        termsVersion: TERMS_VERSION,
-        next,
-      });
+      const result = await answerOf(
+        completeOnboarding({
+          displayName,
+          over18,
+          acceptsTerms,
+          termsVersion: TERMS_VERSION,
+          next,
+        }),
+      );
       if (result && !result.ok) setFailure(result);
     });
   }

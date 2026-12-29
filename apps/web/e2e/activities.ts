@@ -1,12 +1,11 @@
 // What's on for the journeys: activities published somewhere no other journey looks.
 import { expect, type Browser, type Page } from "@playwright/test";
+import type { Point } from "@curio/contracts";
 import type { Category } from "@/shared/categories";
 import { sessionOf, supabase } from "./support";
 import { becomeVerified } from "./verified";
 
 const HOUR = 60 * 60 * 1000;
-
-export type Point = { lat: number; lng: number };
 
 /**
  * Somewhere far south, in a band most of the way round the world: Discover looks 25 km out, so in a
@@ -35,8 +34,8 @@ type Plan = {
   note?: string;
 };
 
-/** Calls one of the database's functions as the person signed in on a page. */
-export async function callAs(page: Page, name: string, body: object) {
+/** Calls one of the database's functions as the person signed in on a page. Gives its answer. */
+export async function callAs(page: Page, name: string, body: object = {}) {
   const { accessToken } = await sessionOf(page);
   const response = await fetch(`${supabase.url}/rest/v1/rpc/${name}`, {
     method: "POST",
@@ -47,7 +46,9 @@ export async function callAs(page: Page, name: string, body: object) {
     },
     body: JSON.stringify(body),
   });
-  expect(response.ok, await response.text()).toBe(true);
+  const answer = await response.text();
+  expect(response.ok, answer).toBe(true);
+  return answer && JSON.parse(answer);
 }
 
 /**

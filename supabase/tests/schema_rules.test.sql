@@ -1,5 +1,5 @@
--- The data dictionary's rules, enforced by the database itself.
--- DB-SCH-05 covers every CHECK in the dictionary, with a refusing case for each rule and passing
+-- The rules on every column, enforced by the database itself.
+-- DB-SCH-05 covers every CHECK, with a refusing case for each rule and passing
 -- cases at the edges. DB-SCH-06 covers every primary and unique key.
 -- The rows are made here, with their own ids, so the test doesn't depend on the seed cast.
 begin;
@@ -294,7 +294,7 @@ insert into refusals (description, statement, constraint_name) values
    $$ update public.moderation_appeals set status = 'closed' $$, 'moderation_appeals_status_check'),
 
   -- private
-  ('DB-SCH-05 outbox_events: a type not in spec section 11',
+  ('DB-SCH-05 outbox_events: a type Curio doesn''t send',
    $$ update private.outbox_events set type = 'email_sent' $$, 'outbox_events_type_check'),
   ('DB-SCH-05 outbox_events: an unknown status',
    $$ update private.outbox_events set status = 'done' $$, 'outbox_events_status_check'),

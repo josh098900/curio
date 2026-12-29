@@ -18,7 +18,6 @@
   --field: #fffcf9; /* inside text fields */
   --text: #2a1838;
   --text2: #5e4466; /* secondary text */
-  --text3: #8f7290; /* large text only (24px and up) */
   --edge: #2a1838; /* the pixel edge round panels, buttons and cards */
   --edge-width: 3px;
   --lit: #ffffff; /* a panel's lit top edge, never behind text */
@@ -30,7 +29,6 @@
   --verified: #1f7a5c; /* the verified tick's square */
   --on-verified: #ffffff;
   --err: #b0241c; /* error, destructive */
-  --on-err: #ffffff;
   --warn: #874f00;
   --input: #8a6f84; /* input border */
   --div: #efcdbd; /* dashed dividers, never behind text */
@@ -132,7 +130,6 @@
     --field: var(--camp-wood-edge);
     --text: var(--camp-text);
     --text2: var(--camp-text2);
-    --text3: var(--camp-muted);
     --edge: var(--camp-wood-edge);
     --edge-width: 4px;
     --lit: var(--camp-wood-lit);
@@ -144,7 +141,6 @@
     --verified: var(--camp-mint);
     --on-verified: var(--camp-ink);
     --err: #ff7f72;
-    --on-err: var(--camp-wood-edge);
     --warn: #ffb547;
     --input: var(--camp-muted);
     --div: var(--camp-wood-lit);

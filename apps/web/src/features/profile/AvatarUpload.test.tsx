@@ -11,16 +11,16 @@ vi.mock("./reencode", () => ({ reencode: vi.fn() }));
 const JPEG = [0xff, 0xd8, 0xff, 0xe0];
 const onChoose = vi.fn();
 
-function pick(bytes: number[] | Uint8Array, name = "me.png") {
+function pick(bytes: number[] | Uint8Array, current: string | null = null) {
   render(
     <AvatarUpload
-      current={null}
+      current={current}
       name="Ana"
       choice={{ kind: "keep" }}
       onChoose={onChoose}
     />,
   );
-  const file = new File([Uint8Array.from(bytes) as BlobPart], name);
+  const file = new File([Uint8Array.from(bytes) as BlobPart], "me.png");
   fireEvent.change(screen.getByLabelText(/^Photo/), {
     target: { files: [file] },
   });
@@ -74,5 +74,22 @@ describe("UT-VAL-17 AvatarUpload", () => {
       ),
     );
     expect(onChoose).not.toHaveBeenCalled();
+  });
+
+  it("UT-VAL-17 a refusal goes when the photo is removed instead", async () => {
+    vi.mocked(reencode).mockResolvedValue(null);
+    pick(JPEG, "ana/avatar");
+    const refusal = photoMessage("wrong_type", 4);
+    expect(await screen.findByText(refusal)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Remove photo" }));
+    expect(onChoose).toHaveBeenCalledWith({ kind: "none" });
+    expect(screen.queryByText(refusal)).toBeNull();
+  });
+
+  it("WEB-UI-31 empties its input, or the browser wouldn't say when the same file is chosen again", () => {
+    const emptied = vi.spyOn(HTMLInputElement.prototype, "value", "set");
+    pick(JPEG);
+    expect(emptied).toHaveBeenCalledWith("");
+    emptied.mockRestore();
   });
 });

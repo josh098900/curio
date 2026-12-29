@@ -7,7 +7,7 @@ import {
   MEETING_NOTE,
 } from "@curio/contracts";
 import { useState } from "react";
-import { PinPicker } from "@/shared/places/PinPicker";
+import PinPicker from "@/shared/places/PinPicker";
 import { Optional, TextArea } from "@/shared/ui/fields";
 import type { MeetingPoint } from "./activityDraft";
 

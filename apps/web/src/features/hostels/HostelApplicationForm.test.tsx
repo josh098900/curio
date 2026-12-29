@@ -29,7 +29,7 @@ const LISBON: PinnedPlace = {
 };
 /** Gives the form a pin in Lisbon when its button is pressed. */
 vi.mock("@/shared/places/PinPicker", () => ({
-  PinPicker: function Picker({
+  default: function Picker({
     onUse,
     onClose,
   }: {

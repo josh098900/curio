@@ -1,9 +1,11 @@
 import type { Point } from "@curio/contracts";
-import dynamic from "next/dynamic";
 import { ButtonLink } from "@/shared/ui/Button";
+import { onDemand } from "@/shared/ui/on-demand";
 import styles from "./MeetingPointCard.module.css";
 
-const PlaceMap = dynamic(() => import("./PlaceMap"), { ssr: false });
+export const PlaceMap = onDemand(() => import("./PlaceMap"), {
+  failure: "The map couldn't load.",
+});
 
 const directionsTo = ({ lat, lng }: Point) =>
   `https://www.google.com/maps/dir/?${new URLSearchParams({ api: "1", destination: `${lat},${lng}` })}`;

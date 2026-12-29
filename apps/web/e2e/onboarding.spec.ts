@@ -41,8 +41,11 @@ test("E2E-01 signing up with an emailed code, then onboarding, lands on Discover
   await declare(page);
   await expect(page).toHaveURL("/");
 
-  await page.goto("/profile");
+  await page.getByRole("button", { name: "Ana" }).click();
+  const yourProfile = page.getByRole("link", { name: "Your profile" });
+  await yourProfile.click();
   await expect(page.getByRole("heading", { name: "Ana" })).toBeVisible();
+  await expect(yourProfile).toBeHidden();
   await expect(page.getByText("From Portugal")).toBeVisible();
   await expect(page.getByText("Speaks Portuguese")).toBeVisible();
   // The photo, read through /avatars/<id>/<name> with Ana's own session, after the browser drew it

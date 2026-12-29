@@ -26,9 +26,9 @@ const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 /** A start from 15 minutes to 60 days ahead; the database counts the 60 days as 1,440 hours. */
-export const EARLIEST_START = 15 * MINUTE;
-export const LATEST_START = 60 * DAY;
-export const LONGEST = 12 * HOUR;
+const EARLIEST_START = 15 * MINUTE;
+const LATEST_START = 60 * DAY;
+const LONGEST = 12 * HOUR;
 
 /** What an activity's screens say where a rule's or an error code's own message wouldn't help. */
 export const ACTIVITY_MESSAGES = {

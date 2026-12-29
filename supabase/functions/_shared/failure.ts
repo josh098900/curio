@@ -4,7 +4,7 @@ import type { LogFields } from "./log.ts";
 import type { ErrorContext } from "./sentry.ts";
 import { ProviderError } from "./verification/provider.ts";
 
-export type Failure = {
+type Failure = {
   fields: LogFields;
   context: Pick<ErrorContext, "backendCall" | "httpStatus" | "postgresCode">;
   /** The kind with its status or code, such as `ProviderError:503`, for webhook_events.last_error. */

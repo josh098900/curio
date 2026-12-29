@@ -17,8 +17,8 @@ export type PhotoChoice =
 
 /**
  * The profile photo (S07, S32): JPEG, PNG or WebP up to 2 MB, judged by the file's contents, not
- * its name (UT-VAL-17), then drawn again as a JPEG, which drops its metadata.
- * The file input is hidden behind its "Choose a photo" label, which shows its focus.
+ * its name (UT-VAL-17), then drawn again as a JPEG, which drops its metadata. The file input is
+ * hidden behind its "Choose a photo" label, which shows its focus.
  */
 export function AvatarUpload({
   current,
@@ -41,6 +41,11 @@ export function AvatarUpload({
     hint: "JPEG, PNG or WebP, up to 2 MB.",
     error: shown,
   });
+
+  function remove() {
+    setProblem(null);
+    onChoose({ kind: "none" });
+  }
 
   async function choose(file: File | undefined) {
     if (!file) return;
@@ -82,13 +87,17 @@ export function AvatarUpload({
             type="file"
             accept="image/jpeg,image/png,image/webp"
             className={`visually-hidden ${styles.input}`}
-            onChange={(event) => choose(event.target.files?.[0])}
+            onChange={(event) => {
+              choose(event.target.files?.[0]);
+              // Emptied, or choosing the same file again would be no change.
+              event.target.value = "";
+            }}
           />
           <label htmlFor={id} className={styles.choose}>
             Choose a photo
           </label>
           {showing && (
-            <Button variant="text" onClick={() => onChoose({ kind: "none" })}>
+            <Button variant="text" onClick={remove}>
               Remove photo
             </Button>
           )}

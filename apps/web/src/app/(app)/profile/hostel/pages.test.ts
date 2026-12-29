@@ -7,15 +7,15 @@ import { redirectTarget } from "../../../../../test/fake-supabase";
 import { alfamaRest } from "../../../../../test/hostels";
 import { ana } from "../../../../../test/my-profile";
 import { latestHostelApplication } from "@/server/hostels";
-import { requireMyProfile } from "@/server/profile";
+import { requireOnboarded } from "@/server/profile";
 import RegisterHostel from "./apply/page";
 import HostelApplicationPage from "./page";
 
 vi.mock("@/server/hostels", () => ({ latestHostelApplication: vi.fn() }));
-vi.mock("@/server/profile", () => ({ requireMyProfile: vi.fn() }));
+vi.mock("@/server/profile", () => ({ requireOnboarded: vi.fn() }));
 
 beforeEach(() => {
-  vi.mocked(requireMyProfile).mockResolvedValue({ ...ana, verified: true });
+  vi.mocked(requireOnboarded).mockResolvedValue({ ...ana, verified: true });
 });
 
 /** Where a page sends someone with this application, or null when it shows. */
@@ -49,10 +49,3 @@ it.each([
     expect(await sentFrom(RegisterHostel, application)).toBe(sent);
   },
 );
-
-it("WEB-UI-27 someone not yet onboarded does that first, then comes back to the form", async () => {
-  vi.mocked(requireMyProfile).mockResolvedValue({ ...ana, onboarded: false });
-  expect(await sentFrom(RegisterHostel, null)).toBe(
-    "/onboarding?next=%2Fprofile%2Fhostel%2Fapply",
-  );
-});

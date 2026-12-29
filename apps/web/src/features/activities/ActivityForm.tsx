@@ -12,7 +12,6 @@ import {
   type ActivityField,
   type ActivityInput,
 } from "@curio/contracts";
-import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition, type FormEvent } from "react";
 import { flushSync } from "react-dom";
@@ -20,6 +19,7 @@ import { answerOf } from "@/shared/answer";
 import { Banner } from "@/shared/ui/Banner";
 import { Button } from "@/shared/ui/Button";
 import { Optional, TextArea, TextField } from "@/shared/ui/fields";
+import { onDemand } from "@/shared/ui/on-demand";
 import { useToast } from "@/shared/ui/Toast";
 import { createActivity } from "./actions";
 import {
@@ -34,9 +34,9 @@ import { MeetingPointField } from "./MeetingPointField";
 import { useDeviceTimeZone } from "./timeZones";
 import { WhenFields } from "./WhenFields";
 
-const MeetingPointPicker = dynamic(() => import("./MeetingPointPicker"), {
-  ssr: false,
-  loading: () => <p role="status">Opening the map…</p>,
+const MeetingPointPicker = onDemand(() => import("./MeetingPointPicker"), {
+  opening: "Opening the map…",
+  failure: "The map couldn't load.",
 });
 
 /** The first control to fix. A group of controls can't take the focus, so its first control does. */

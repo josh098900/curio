@@ -154,7 +154,7 @@ describe("WEB-ACT-12 the fixed headers", () => {
       "X-Frame-Options": "DENY",
       "Cross-Origin-Opener-Policy": "same-origin",
       "Permissions-Policy":
-        'camera=(self "https://js.stripe.com"), microphone=(), geolocation=(self), payment=(), usb=(), browsing-topics=()',
+        'camera=(self "https://js.stripe.com"), microphone=(), geolocation=(self), payment=(), usb=()',
     });
   });
 });

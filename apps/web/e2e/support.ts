@@ -14,6 +14,13 @@ export const supabase = {
   key: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? "",
 };
 
+/** A phone, with what Safari leaves of a recent iPhone's screen. */
+export const PHONE = {
+  viewport: { width: 393, height: 660 },
+  hasTouch: true,
+  isMobile: true,
+};
+
 /** A new address for each journey, so each signs up its own person. */
 export function newAddress() {
   return `e2e-${crypto.randomUUID()}@example.com`;

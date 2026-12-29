@@ -2,6 +2,7 @@ import type { NearbyActivity } from "@curio/contracts";
 import { IconRefresh } from "@tabler/icons-react";
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
+import { reportBrowserError } from "@/shared/browser-errors";
 import { useMediaQuery } from "@/shared/media-query";
 import type { SearchPlace } from "@/shared/nearby";
 import { Banner } from "@/shared/ui/Banner";
@@ -38,12 +39,16 @@ export function ActivityMap({
   const [picked, setPicked] = useState<string[]>([]);
   const atPin = activities.filter(({ id }) => picked.includes(id));
 
-  // By hand rather than with next/dynamic, which can't try again after a lost connection.
+  // By hand rather than with onDemand(): when the map fails, the list takes its place, and it can also
+  // fail once it has loaded.
   useEffect(() => {
     if (failed) return;
     import("./PinMap")
       .then(({ default: loaded }) => setPinMap(() => loaded))
-      .catch(() => setFailed(true));
+      .catch((error) => {
+        reportBrowserError(error);
+        setFailed(true);
+      });
   }, [failed]);
 
   function tryAgain() {
