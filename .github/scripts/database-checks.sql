@@ -50,6 +50,22 @@ where exists (
     )
 )
 union all
+-- The hourly clean-up deletes personal data on time only if it's on and its owner can delete
+-- sign-in accounts and Auth's log, which Supabase owns, and rows whose policies would hide them.
+select 'DB-JOB-13 the clean-up job is missing or paused'
+where not exists (select 1 from cron.job where jobname = 'delete-expired-data' and active)
+union all
+select 'DB-JOB-12 the clean-up''s owner can''t delete sign-in accounts or Auth''s log, or row security applies to it'
+where not exists (
+  select 1
+  from pg_proc p
+  join pg_roles r on r.oid = p.proowner
+  where p.oid = to_regprocedure('private.delete_expired_data()')
+    and has_table_privilege(r.oid, 'auth.users', 'delete')
+    and has_table_privilege(r.oid, 'auth.audit_log_entries', 'delete')
+    and r.rolbypassrls
+)
+union all
 -- The seed never runs on a hosted project. Its mark would let a setting move private.now().
 select 'The test-clock mark is on the database'
 where shobj_description(
