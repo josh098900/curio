@@ -26,6 +26,7 @@ import { RedirectBoundary } from "../../../test/redirect-boundary";
 import type { NearbyPage, SearchPlace } from "@/shared/nearby";
 import { findActivities } from "./actions";
 import { Discover } from "./Discover";
+import { rememberChange } from "./memory";
 
 vi.mock("next/navigation", async (importOriginal) => ({
   ...(await importOriginal<typeof import("next/navigation")>()),
@@ -69,7 +70,7 @@ const open = (
   start: ReturnType<typeof near> | null,
   viewerId: string = crypto.randomUUID(),
 ) =>
-  render(<Discover viewerId={viewerId} start={start} />, {
+  render(<Discover viewerId={viewerId} standing="verified" start={start} />, {
     wrapper: RedirectBoundary,
   });
 const openWith = (activities: NearbyActivity[], more = false) =>
@@ -117,7 +118,7 @@ describe("WEB-UI-21 Discover as it opens", () => {
   it("WEB-UI-21 opened again without leaving it, shows what's there now, still as a guess", () => {
     const { rerender } = openWith([]);
     const later = { ...near(LISBON), searchedAt: NOW.getTime() + 1 };
-    rerender(<Discover viewerId="ana" start={later} />);
+    rerender(<Discover viewerId="ana" standing="verified" start={later} />);
     expect(screen.getByRole("article")).toBeVisible();
     expect(screen.getByText(/^A guess/)).toBeVisible();
   });
@@ -153,6 +154,10 @@ describe("WEB-UI-21 what a row says", () => {
     expect(getByText("4 going")).toBeVisible();
     expect(getByText("2 spaces left")).toBeVisible();
     expect(getByText("Ages 18–24, 25–34, 55+")).toBeVisible();
+    expect(getByRole("link", { name: sunsetWalk.title })).toHaveAttribute(
+      "href",
+      `/activities/${sunsetWalk.id}`,
+    );
   });
 
   it("WEB-UI-21 names the hostel in place of whoever posted for it", () => {
@@ -363,6 +368,14 @@ describe("WEB-UI-21 searching somewhere else", () => {
     expect(screen.getByText(/^Near/)).toHaveTextContent("Near Lisbon");
     expect(findActivities).toHaveBeenCalledTimes(2);
   });
+
+  it("WEB-UI-21 back after joining or leaving something, searches again rather than show how it was", async () => {
+    const start = { ...near(LISBON), searchedAt: NOW.getTime() - 1000 };
+    answer(page([{ ...sunsetWalk, has_joined: true }]));
+    rememberChange();
+    open(start);
+    expect(await screen.findByText("Joined")).toBeVisible();
+  });
 });
 
 describe("WEB-UI-21 a long list", () => {
@@ -422,7 +435,11 @@ describe("WEB-UI-13 the switch between the feed, the map and the list", () => {
   it("WEB-UI-13 the server, which can't know the screen, sends both and marks neither", () => {
     history.replaceState(null, "", "/");
     const html = renderToString(
-      <Discover viewerId={crypto.randomUUID()} start={near(LISBON)} />,
+      <Discover
+        viewerId={crypto.randomUUID()}
+        standing="verified"
+        start={near(LISBON)}
+      />,
     );
     const { body } = new DOMParser().parseFromString(html, "text/html");
     document.body.replaceChildren(...body.children);

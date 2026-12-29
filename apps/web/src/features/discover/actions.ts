@@ -1,6 +1,6 @@
 "use server";
 
-// Discover's actions (T29, T32; S13 to S15).
+// Discover's actions (T29, T32; S13 to S15), and joining and leaving (T34; S09, S10, S19, S22).
 import { isPoint, isUuid } from "@curio/contracts";
 import { action, fieldsOf, type InputParser } from "@/server/action";
 import { searchNearby } from "@/server/activities";
@@ -38,4 +38,23 @@ const nearbySearch: InputParser<NearbySearch> = (raw) => {
 export const findActivities = action({
   input: nearbySearch,
   run: ({ input, backend }) => searchNearby(backend, input),
+});
+
+const oneActivity: InputParser<{ activity_id: string }> = (raw) => {
+  const { id } = fieldsOf(raw);
+  return isUuid(id)
+    ? { value: { activity_id: id } }
+    : { fields: { id: "invalid" } };
+};
+
+/** Takes a place in an activity (FR-ACT-05). Joining one they're already going to changes nothing. */
+export const joinActivity = action({
+  input: oneActivity,
+  run: ({ input, backend }) => backend.rpc("join_activity", input),
+});
+
+/** Gives the place up again (FR-ACT-07). */
+export const leaveActivity = action({
+  input: oneActivity,
+  run: ({ input, backend }) => backend.rpc("leave_activity", input),
 });

@@ -235,5 +235,5 @@ test("E2E-22 someone not verified is shown how to be, not the form", async ({
   await expect(page.getByLabel("Title")).toHaveCount(0);
   expect(await seriousIssues(page), "S24 unverified").toEqual([]);
   await page.getByRole("link", { name: "Verify my ID" }).click();
-  await expect(page).toHaveURL("/verify");
+  await expect(page).toHaveURL("/verify?next=%2Fcreate");
 });

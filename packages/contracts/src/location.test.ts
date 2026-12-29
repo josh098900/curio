@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, expectTypeOf, it } from "vitest";
 import type { Json, Tables } from "./database.types";
 import { snapToGrid } from "./location";
-import type { ActivitySummary, NearbyActivity } from "./public-activity";
+import type { ActivitySummary, NearbyActivity, Plan } from "./public-activity";
 
 // The points create_activity.test.sql checks the database's grid against, and the digest of every
 // row's cell count it checks there.
@@ -108,6 +108,7 @@ describe("UT-LOC-03 the public activity types", () => {
     expectTypeOf<
       PlaceFields<Tables<"activities">>
     >().toEqualTypeOf<"approx_location">();
+    expectTypeOf<PlaceFields<Plan>>().toEqualTypeOf<never>();
   });
 
   it("UT-LOC-03 unlike the exact meeting point's own", () => {

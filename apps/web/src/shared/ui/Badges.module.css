@@ -10,6 +10,11 @@
   white-space: nowrap;
 }
 
+.numbers {
+  composes: chip;
+  font-family: var(--font-sans);
+}
+
 /* The verified tick: a square in the verified colour. */
 .tick {
   display: grid;

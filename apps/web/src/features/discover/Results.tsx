@@ -10,16 +10,19 @@ import { countFilters, writeFilters, type Filters } from "@/shared/filters";
 import { nameOf, type NearbyPage, type SearchPlace } from "@/shared/nearby";
 import { Button, ButtonLink } from "@/shared/ui/Button";
 import { EmptyState } from "@/shared/ui/StateMessage";
+import type { Standing } from "@/shared/ui/VerifyFirst";
 import { findActivities } from "./actions";
 import { ActivityFeed } from "./ActivityFeed";
 import { ActivityList } from "./ActivityList";
 import { ActivityMap } from "./ActivityMap";
+import type { AttendanceChange } from "./facts";
 import styles from "./Results.module.css";
 import type { View, ViewProps } from "./view";
 
 /** What a search found, a page at a time, as the feed, the map or the list: the same activities in all. */
 export function Results({
   viewerId,
+  standing,
   place,
   guessed,
   filters,
@@ -30,6 +33,7 @@ export function Results({
   onClearFilters,
 }: {
   viewerId: string;
+  standing: Standing;
   place: SearchPlace;
   /** Whether the place is a guess from the person's connection. */
   guessed: boolean;
@@ -64,7 +68,10 @@ export function Results({
       // Rendered at once, so there's something new to give the focus to.
       flushSync(() => {
         setFailure(null);
-        setFound({ ...next, activities: [...activities, ...next.activities] });
+        setFound((found) => ({
+          ...next,
+          activities: [...found.activities, ...next.activities],
+        }));
       });
       if (waiting)
         results.current
@@ -72,6 +79,14 @@ export function Results({
           [upcoming.length]?.focus();
     });
   }
+
+  const update = (id: string, change: AttendanceChange) =>
+    setFound((found) => ({
+      ...found,
+      activities: found.activities.map((activity) =>
+        activity.id === id ? { ...activity, ...change } : activity,
+      ),
+    }));
 
   const changeArea = (
     <Button variant="secondary" onClick={onChangeArea}>
@@ -128,7 +143,9 @@ export function Results({
     failure,
     loadMore,
     viewerId,
+    standing,
     now,
+    onChange: update,
   };
   return (
     <div ref={results} className={view ? styles.one : styles.either}>

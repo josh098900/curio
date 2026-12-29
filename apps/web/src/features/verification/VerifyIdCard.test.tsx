@@ -33,7 +33,7 @@ const verifyIdentity = vi.fn(
 
 function card(
   verification: Partial<MyVerification> = {},
-  { suspended = false } = {},
+  { suspended = false, next = "/" } = {},
 ) {
   return (
     <VerifyIdCard
@@ -49,6 +49,7 @@ function card(
       ageBand="25-34"
       suspended={suspended}
       account={<p>Signed in as ana@example.com.</p>}
+      next={next}
       publishableKey="pk_test_1"
       nonce="page-nonce"
     />
@@ -206,6 +207,13 @@ describe("WEB-UI-17 S18's states", () => {
         expect(document.body.textContent).not.toContain(state.reason);
     },
   );
+
+  it("WEB-UI-17 once verified, leads back to where someone was asked to verify", () => {
+    render(card({ status: "verified" }, { next: "/activities/a1" }));
+    expect(
+      screen.getByRole("link", { name: "Back to the activity" }),
+    ).toHaveAttribute("href", "/activities/a1");
+  });
 
   it("WEB-UI-17 a suspended account hears that first, even when verified", () => {
     render(card({ status: "verified" }, { suspended: true }));
@@ -391,7 +399,7 @@ describe("WEB-UI-19 the result, live", () => {
 describe("WEB-UI-02 VerifiedGuard", () => {
   it("WEB-UI-02 shows its content only to someone verified, and the way to verify to anyone else", () => {
     const { rerender } = render(
-      <VerifiedGuard verified={false} refused={false}>
+      <VerifiedGuard standing="unverified" next="/create">
         <button>Join</button>
       </VerifiedGuard>,
     );
@@ -399,10 +407,10 @@ describe("WEB-UI-02 VerifiedGuard", () => {
     expect(screen.getByText(ERROR_MESSAGES.NOT_VERIFIED)).toBeVisible();
     expect(screen.getByRole("link", { name: "Verify my ID" })).toHaveAttribute(
       "href",
-      "/verify",
+      "/verify?next=%2Fcreate",
     );
     rerender(
-      <VerifiedGuard verified refused={false}>
+      <VerifiedGuard standing="verified" next="/create">
         <button>Join</button>
       </VerifiedGuard>,
     );
@@ -411,7 +419,7 @@ describe("WEB-UI-02 VerifiedGuard", () => {
 
   it("WEB-UI-02 offers someone refused no new check, only where to see why", () => {
     render(
-      <VerifiedGuard verified={false} refused>
+      <VerifiedGuard standing="refused" next="/create">
         <button>Join</button>
       </VerifiedGuard>,
     );
@@ -419,7 +427,17 @@ describe("WEB-UI-02 VerifiedGuard", () => {
     expect(screen.queryByRole("link", { name: "Verify my ID" })).toBeNull();
     expect(screen.getByRole("link", { name: "See why" })).toHaveAttribute(
       "href",
-      "/verify",
+      "/verify?next=%2Fcreate",
     );
+  });
+
+  it("WEB-UI-02 tells someone whose check is running so, rather than asking them to verify", () => {
+    render(
+      <VerifiedGuard standing="checking" next="/create">
+        <button>Join</button>
+      </VerifiedGuard>,
+    );
+    expect(heading()).toBe(CHECKING);
+    expect(screen.queryByRole("link", { name: "Verify my ID" })).toBeNull();
   });
 });

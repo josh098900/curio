@@ -1,5 +1,5 @@
 // What's on for the journeys: activities published somewhere no other journey looks.
-import { expect, type Browser } from "@playwright/test";
+import { expect, type Browser, type Page } from "@playwright/test";
 import type { Category } from "@/shared/categories";
 import { sessionOf, supabase } from "./support";
 import { becomeVerified } from "./verified";
@@ -29,14 +29,36 @@ type Plan = {
   category?: Category;
   /** The first starts two hours from now and each of the others an hour later, unless this says. */
   inHours?: number;
+  /** For how many besides the host. */
+  spaces?: number;
+  /** For the people going. */
+  note?: string;
 };
 
-/** Publishes activities as someone new who has passed the ID check. */
+/** Calls one of the database's functions as the person signed in on a page. */
+export async function callAs(page: Page, name: string, body: object) {
+  const { accessToken } = await sessionOf(page);
+  const response = await fetch(`${supabase.url}/rest/v1/rpc/${name}`, {
+    method: "POST",
+    headers: {
+      apikey: supabase.key,
+      Authorization: `Bearer ${accessToken}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(body),
+  });
+  expect(response.ok, await response.text()).toBe(true);
+}
+
+/**
+ * Publishes activities as someone new who has passed the ID check. Gives the activities' ids, and
+ * the host's session, for a journey that looks at one as its host.
+ */
 export async function publish(browser: Browser, activities: Plan[]) {
   const context = await browser.newContext();
   const page = await context.newPage();
   await becomeVerified(page);
-  const { accessToken } = await sessionOf(page);
+  const ids: string[] = [];
   // Reykjavik's clocks are always on UTC, so the times need no working out.
   const hoursOn = (hours: number) =>
     new Date(Date.now() + hours * HOUR)
@@ -44,38 +66,37 @@ export async function publish(browser: Browser, activities: Plan[]) {
       .replace(/\.\d+Z$/, "+00:00");
   for (const [
     position,
-    { title, at, category = "outdoors", inHours = position + 2 },
+    {
+      title,
+      at,
+      category = "outdoors",
+      inHours = position + 2,
+      spaces = 6,
+      note = null,
+    },
   ] of activities.entries()) {
-    const response = await fetch(
-      `${supabase.url}/rest/v1/rpc/create_activity`,
-      {
-        method: "POST",
-        headers: {
-          apikey: supabase.key,
-          Authorization: `Bearer ${accessToken}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          id: crypto.randomUUID(),
-          details: {
-            title,
-            description: null,
-            category,
-            timezone: "Atlantic/Reykjavik",
-            starts_at: hoursOn(inHours),
-            ends_at: hoursOn(inHours + 1),
-            area_label: "The old harbour",
-            max_participants: 6,
-          },
-          meeting_point: at,
-          meeting_note: null,
-          hostel_id: null,
-        }),
+    const id = crypto.randomUUID();
+    await callAs(page, "create_activity", {
+      id,
+      details: {
+        title,
+        description: null,
+        category,
+        timezone: "Atlantic/Reykjavik",
+        starts_at: hoursOn(inHours),
+        ends_at: hoursOn(inHours + 1),
+        area_label: "The old harbour",
+        max_participants: spaces,
       },
-    );
-    expect(response.status, await response.text()).toBe(200);
+      meeting_point: at,
+      meeting_note: note,
+      hostel_id: null,
+    });
+    ids.push(id);
   }
+  const host = await context.storageState();
   await context.close();
+  return { ids, host };
 }
 
 /** The headers Vercel adds, saying a connection is from Reykjavík at this point. */

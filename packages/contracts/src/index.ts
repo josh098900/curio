@@ -65,4 +65,12 @@ export {
 export type { TextRule, TextVerdict } from "./text";
 export { isPoint } from "./location";
 export type { Point } from "./location";
-export type { ActivitySummary, NearbyActivity } from "./public-activity";
+export type {
+  ActivityDetails,
+  ActivityStatus,
+  ActivitySummary,
+  NearbyActivity,
+  PersonGoing,
+  Plan,
+} from "./public-activity";
+export { VERIFICATION_MESSAGES } from "./verification";

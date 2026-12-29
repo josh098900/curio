@@ -40,6 +40,7 @@ export function VerifyIdCard({
   ageBand,
   suspended,
   account,
+  next,
   publishableKey,
   nonce,
 }: {
@@ -49,6 +50,8 @@ export function VerifyIdCard({
   suspended: boolean;
   /** Whose account this is, with a way out, shown wherever a check can start. */
   account: ReactNode;
+  /** Where to go once verified. */
+  next: string;
   publishableKey: string;
   nonce?: string;
 }) {
@@ -117,6 +120,7 @@ export function VerifyIdCard({
             view={view}
             verification={verification}
             ageBand={ageBand}
+            next={next}
             failure={attempt.failure}
             startButton={startButton}
           />

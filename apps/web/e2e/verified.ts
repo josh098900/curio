@@ -8,8 +8,8 @@ import { promisify } from "node:util";
 import { expect, type Page } from "@playwright/test";
 import { heading, onboard } from "./support";
 
-/** Someone new, onboarded and on S18, and the secrets Stripe's window has been opened with. */
-export async function onVerify(page: Page) {
+/** Stands in for Stripe's window on a page. Gives the secrets it's opened with, as it is. */
+export async function standInForStripe(page: Page) {
   const secrets: string[] = [];
   // The window stays open until the page is listening for the result: a real one is open for
   // minutes, and the page listens from the moment Start is pressed.
@@ -32,6 +32,12 @@ export async function onVerify(page: Page) {
       });`,
     }),
   );
+  return secrets;
+}
+
+/** Someone new, onboarded and on S18, and the secrets Stripe's window has been opened with. */
+export async function onVerify(page: Page) {
+  const secrets = await standInForStripe(page);
   const address = await onboard(page, "Ana");
   await page.goto("/profile");
   await page.getByRole("link", { name: "Verify my ID" }).click();

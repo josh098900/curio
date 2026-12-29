@@ -5,6 +5,7 @@ import { activitiesNear } from "@/server/activities";
 import { placeOfConnection } from "@/server/connection";
 import { myProfile } from "@/server/profile";
 import { currentUser } from "@/server/session";
+import { standingOf } from "@/server/verification";
 import { readFilters, writeFilters } from "@/shared/filters";
 import { onboardingPath, pathWithQuery, queryOf } from "@/shared/navigation";
 
@@ -17,13 +18,16 @@ export default async function Home({ searchParams }: PageProps<"/">) {
   // Someone who hasn't finished onboarding does that first (S07, S08), then comes back.
   if (!profile?.onboarded) redirect(onboardingPath(pathWithQuery("/", params)));
 
+  const [standing, start] = await Promise.all([
+    standingOf(profile),
+    searchNearConnection(writeFilters(readFilters(queryOf(params)))),
+  ]);
   return (
     <Discover
       key={profile.id}
       viewerId={profile.id}
-      start={await searchNearConnection(
-        writeFilters(readFilters(queryOf(params))),
-      )}
+      standing={standing}
+      start={start}
     />
   );
 }

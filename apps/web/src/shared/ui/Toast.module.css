@@ -1,17 +1,20 @@
-/* Above the tab bar on phones, bottom centre on desktop. */
+/* Clear of the feed's buttons: over the empty end of the top bar on phones, and at the foot of the
+   start side on desktop. */
 .region {
   position: fixed;
   inset-inline: var(--space-16);
-  bottom: calc(var(--tab-bar-height) + var(--space-16));
+  top: calc(env(safe-area-inset-top) + var(--space-6));
   z-index: 20;
   display: flex;
-  justify-content: center;
+  justify-content: end;
   pointer-events: none;
 }
 
 @media (min-width: 900px) {
   .region {
+    top: auto;
     bottom: var(--space-32);
+    justify-content: start;
   }
 }
 

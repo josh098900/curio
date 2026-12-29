@@ -1,87 +1,6 @@
-/* The kind's colour inside a pixel edge, bevelled light and dark, with a hard shadow. */
+/* The poster fills the card, whose size the feed sets. */
 .card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-6);
-  padding: var(--space-12) var(--space-16);
-  border: var(--edge-width) solid var(--edge);
-  background: var(--kind);
-  box-shadow:
-    inset 3px 3px 0 var(--hi),
-    inset -3px -3px 0 var(--lo),
-    var(--shadow-hard);
-  color: var(--on-kind);
-  font-variant-numeric: tabular-nums;
-}
-
-.where {
-  font-weight: var(--weight-semibold);
-}
-
-.chips,
-.going,
-.host {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-6) var(--space-8);
-}
-
-/* Outlined rather than filled, so the text keeps the colour's full contrast. */
-.chip {
-  padding: 2px var(--space-6);
-  border: 2px solid currentcolor;
-  font: var(--weight-medium) var(--text-14) / 1.15 var(--font-label);
-}
-
-/* In the text's own type: the pixel type's fives look like S. */
-.ages {
-  composes: chip;
-  font-family: var(--font-sans);
-}
-
-.full {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-4);
-  padding: var(--space-4) var(--space-8);
-  background: var(--on-kind);
-  color: var(--kind);
-  font: var(--weight-medium) var(--text-14) / 1.15 var(--font-label);
-}
-
-.full svg {
-  width: 14px;
-  height: 14px;
-}
-
-/* As large as the card's width and height allow. */
-.time {
-  margin-top: var(--space-6);
-  font: 400 clamp(54px, min(30cqi, 18cqb), 140px) / 0.75 var(--font-display);
-}
-
-.time span {
-  margin-inline-start: 0.08em;
-  font-size: 0.36em;
-}
-
-.title {
-  font-size: clamp(30px, min(11cqi, 8cqb), 56px);
-  line-height: 0.95;
-  overflow-wrap: anywhere;
-}
-
-.foot {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-8);
-  margin-top: auto;
-}
-
-.host {
-  flex: 1;
+  display: grid;
 }
 
 /* Phones have no such keys; their Next button shows there's more. */
@@ -92,10 +11,6 @@
 }
 
 @media (min-width: 900px) {
-  .card {
-    padding: var(--space-24);
-  }
-
   .keys {
     display: block;
   }

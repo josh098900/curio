@@ -1,4 +1,4 @@
-import { ERROR_MESSAGES } from "@curio/contracts";
+import { ERROR_MESSAGES, VERIFICATION_MESSAGES } from "@curio/contracts";
 import {
   IconAlertCircle,
   IconAlertTriangle,
@@ -8,6 +8,7 @@ import {
 } from "@tabler/icons-react";
 import type { ReactNode } from "react";
 import type { MyVerification } from "@/server/verification";
+import { pageName } from "@/shared/navigation";
 import { ageRange, VerifiedBadge } from "@/shared/ui/Badges";
 import { ButtonLink } from "@/shared/ui/Button";
 import { EmptyState, ErrorState } from "@/shared/ui/StateMessage";
@@ -51,12 +52,15 @@ export function VerificationStatusBanner({
   view,
   verification,
   ageBand,
+  next,
   failure,
   startButton,
 }: {
   view: Exclude<VerificationView, "before">;
   verification: MyVerification;
   ageBand: string | null;
+  /** Where to go once verified. */
+  next: string;
   /** Why the check couldn't start. */
   failure?: string;
   startButton: (label: string) => ReactNode;
@@ -66,7 +70,7 @@ export function VerificationStatusBanner({
       return (
         <EmptyState
           icon={<IconClock aria-hidden="true" />}
-          title="We're still checking your ID"
+          title={VERIFICATION_MESSAGES.checking}
           action={<ButtonLink href="/">Keep browsing</ButtonLink>}
         >
           This usually takes a few minutes. Keep browsing, and come back here to
@@ -81,7 +85,9 @@ export function VerificationStatusBanner({
           action={
             <>
               <VerifiedBadge />
-              <ButtonLink href="/">Back to Discover</ButtonLink>
+              <ButtonLink href={next}>
+                Back to {pageName(next) ?? "where you were"}
+              </ButtonLink>
             </>
           }
         >
@@ -110,7 +116,7 @@ export function VerificationStatusBanner({
         <EmptyState
           icon={<IconClock aria-hidden="true" />}
           tone="warning"
-          title="You've used your 3 tries"
+          title={VERIFICATION_MESSAGES.no_tries}
           action={backToDiscover}
         >
           You can try again in about {hours} {hours === 1 ? "hour" : "hours"}.

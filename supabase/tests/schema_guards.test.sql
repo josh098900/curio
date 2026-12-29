@@ -17,6 +17,8 @@ insert into allow_list (signature) values
   ('public.update_profile(text, text, text, text[], text)'),
   ('public.create_activity(uuid, jsonb, jsonb, text, uuid)'),
   ('public.activity_public_summary(uuid)'),
+  ('public.activity_details(uuid)'),
+  ('public.my_plans()'),
   ('public.join_activity(uuid)'),
   ('public.leave_activity(uuid)'),
   ('public.nearby_activities(double precision, double precision, double precision, jsonb, jsonb, integer)'),

@@ -359,7 +359,12 @@ isOneToOne: false
                 }
           }
           Functions: {
-            "activity_public_summary":
+            "activity_details":
+{ Args: { "activity_id": string }; Returns: {
+              "age_bands": Json,"approx_lat": number,"approx_lng": number,"area_label": string,"category": Database["public"]['Enums']["activity_category"],"description": string,"ends_at": string,"exact_lat": number,"exact_lng": number,"going": Json,"has_joined": boolean,"host_avatar_path": string,"host_id": string,"host_name": string,"host_verified": boolean,"hostel_id": string,"hostel_name": string,"id": string,"joined_count": number,"meeting_note": string,"spaces_left": number,"starts_at": string,"status": string,"timezone": string,"title": string
+            }[]
+                           },
+"activity_public_summary":
 { Args: { "activity_id": string }; Returns: {
               "age_bands": Json,"has_joined": boolean,"host_avatar_path": string,"host_id": string,"host_name": string,"host_verified": boolean,"hostel_id": string,"hostel_name": string,"joined_count": number,"spaces_left": number,"status": string
             }[]
@@ -422,6 +427,11 @@ isOneToOne: false
                            },
 "leave_activity":
 { Args: { "activity_id": string }; Returns: undefined
+                           },
+"my_plans":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "area_label": string,"category": Database["public"]['Enums']["activity_category"],"ends_at": string,"host_name": string,"hostel_name": string,"hosting": boolean,"id": string,"joined_count": number,"starts_at": string,"status": string,"timezone": string,"title": string
+            }[]
                            },
 "my_profile":
 { Args: Record<PropertyKey, never>; Returns: {

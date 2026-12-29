@@ -7,6 +7,10 @@
   justify-content: space-between;
   gap: var(--space-12) var(--space-16);
   padding: var(--space-20);
+}
+
+/* Named with its element, to win over the panel's border whichever file loads last. */
+article.card {
   border-inline-start: 12px solid var(--kind);
 }
 
@@ -63,8 +67,15 @@
 
 .kind {
   composes: chip from "../../shared/ui/Badges.module.css";
-  background: var(--kind);
-  color: var(--on-kind);
+  --tint: var(--kind);
+  --on-tint: var(--on-kind);
+}
+
+/* Above the link that covers the card. */
+.action {
+  position: relative;
+  flex-basis: 100%;
+  order: 1;
 }
 
 /* In a wide list, a row of columns: when, what, who's going, and its state. */

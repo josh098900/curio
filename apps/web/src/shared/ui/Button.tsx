@@ -39,7 +39,8 @@ export function Button({
 /**
  * A link that looks like a button, for actions that go somewhere. `reload` makes it a plain link,
  * which the browser loads as a new page, for a route that sends it on to another site, such as
- * Google's sign-in: Next's own navigation would fetch the route in the background instead.
+ * Google's sign-in: Next's own navigation would fetch the route in the background instead. `newTab`
+ * is for another site, which isn't told where the link was.
  */
 export function ButtonLink({
   variant = "primary",
@@ -48,10 +49,15 @@ export function ButtonLink({
   children,
   href,
   reload,
-}: Look & { href: string; reload?: boolean }) {
-  const Anchor = reload ? "a" : Link;
+  newTab,
+}: Look & { href: string; reload?: boolean; newTab?: boolean }) {
+  const Anchor = reload || newTab ? "a" : Link;
   return (
-    <Anchor href={href} className={classes(variant, wide)}>
+    <Anchor
+      href={href}
+      className={classes(variant, wide)}
+      {...(newTab && { target: "_blank", rel: "noopener noreferrer" })}
+    >
       {icon}
       {children}
     </Anchor>

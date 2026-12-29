@@ -72,6 +72,7 @@ const TEXT = [
   ["on-bar", "bar"], // the wordmark, and desktop's destinations
   ["on-ground", "ground"], // the legal links at the foot of signed-out pages
   ["bg", "focus"], // "You're here" on the map
+  // An activity's card, where the focus ring and the buttons' edges are in the text's colour too.
   ...KINDS.map((kind) => [`on-cat-${kind}`, `cat-${kind}`]),
 ];
 const NON_TEXT = [

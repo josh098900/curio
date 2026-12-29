@@ -67,6 +67,17 @@ describe("WEB-UI-09 toasts", () => {
     expect(region).toBeEmptyDOMElement();
   });
 
+  it("Escape closes a toast, which can cover what has the focus (WCAG 2.4.11)", () => {
+    render(
+      <ToastProvider>
+        <Joins />
+      </ToastProvider>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Join" }));
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    expect(screen.getByRole("status")).toBeEmptyDOMElement();
+  });
+
   it("its action runs once and closes the toast", () => {
     const onUndo = vi.fn();
     render(

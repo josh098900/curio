@@ -25,6 +25,9 @@ function followAddress(onChange: () => void) {
   return () => moves.forEach((move) => removeEventListener(move, onChange));
 }
 
+/** Goes nowhere: a page rendered without Next has no router. */
+export const useRouter = () => ({ refresh() {} });
+
 /** A screen whose width a media query such as (min-width: 900px) matches, or doesn't. */
 export function stubScreen({ wide }: { wide: boolean }) {
   vi.stubGlobal("matchMedia", () => ({

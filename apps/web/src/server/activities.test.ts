@@ -2,16 +2,17 @@
 // The search behind Discover, as it's sent, against a fake Supabase.
 import { cookies } from "next/headers";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { manyWalks } from "../../test/activities";
+import { manyWalks, sunsetWalk } from "../../test/activities";
 import {
   cookieJar,
   fakeNetwork,
+  NOW,
   pinTheClock,
   redirectTarget,
   signedIn,
   useSupabaseSettings,
 } from "../../test/fake-supabase";
-import { activitiesNear } from "./activities";
+import { activitiesNear, activityDetails, myPlans } from "./activities";
 
 vi.mock("next/headers", () => ({
   cookies: vi.fn(),
@@ -30,13 +31,15 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-async function find(rows: unknown[], filters = "", centre = LISBON) {
+/** Signs someone in, and answers the read they make. */
+async function answering(answer: () => Response) {
   const session = await signedIn();
   vi.mocked(cookies).mockResolvedValue(cookieJar([session.cookie]) as never);
-  const network = fakeNetwork({
-    keys: session.keys,
-    rpc: () => Response.json(rows),
-  });
+  return fakeNetwork({ keys: session.keys, rpc: answer });
+}
+
+async function find(rows: unknown[], filters = "", centre = LISBON) {
+  const network = await answering(() => Response.json(rows));
   return { page: await activitiesNear(centre, filters), network };
 }
 
@@ -101,5 +104,58 @@ describe("WEB-ACT-17 activitiesNear()", () => {
     );
     expect(sent).toBe("/sign-in?next=%2F");
     expect(network.backendCalls()).toEqual([]);
+  });
+});
+
+const curioError = (status: number, code: string) => () =>
+  Response.json({ message: code, code: `PT${status}` }, { status });
+
+describe("WEB-UI-25 activityDetails()", () => {
+  it("WEB-UI-25 is the one activity asked for", async () => {
+    const network = await answering(() => Response.json([sunsetWalk]));
+    expect(await activityDetails(sunsetWalk.id)).toEqual({
+      activity: sunsetWalk,
+      readAt: NOW.getTime(),
+    });
+    const [read, ...others] = network.backendCalls();
+    expect(others).toEqual([]);
+    expect(read.path).toBe("/rest/v1/rpc/activity_details");
+    expect(JSON.parse(read.body)).toEqual({ activity_id: sunsetWalk.id });
+  });
+
+  it("WEB-UI-25 is null for one the person can't see", async () => {
+    await answering(curioError(404, "NOT_FOUND"));
+    expect(await activityDetails(sunsetWalk.id)).toBeNull();
+  });
+
+  it("WEB-UI-25 is null for an address that names no activity, which isn't looked up", async () => {
+    const network = await answering(() => Response.json([]));
+    expect(await activityDetails("create")).toBeNull();
+    expect(network.backendCalls()).toEqual([]);
+  });
+
+  it("WEB-UI-25 any other failure isn't taken for a missing activity", async () => {
+    await answering(curioError(503, "UNAVAILABLE"));
+    await expect(activityDetails(sunsetWalk.id)).rejects.toThrow();
+  });
+});
+
+describe("WEB-UI-26 myPlans()", () => {
+  it("WEB-UI-26 is what the database gives, in its order", async () => {
+    const network = await answering(() => Response.json(manyWalks(2)));
+    expect((await myPlans()).plans).toHaveLength(2);
+    expect(network.backendCalls().map(({ path }) => path)).toEqual([
+      "/rest/v1/rpc/my_plans",
+    ]);
+  });
+
+  it("WEB-UI-26 sends someone signed out to sign in, and back to their plans", async () => {
+    vi.mocked(cookies).mockResolvedValue(cookieJar() as never);
+    fakeNetwork();
+    const sent = await myPlans().then(
+      () => null,
+      (error: unknown) => redirectTarget(error),
+    );
+    expect(sent).toBe("/sign-in?next=%2Fplans");
   });
 });
