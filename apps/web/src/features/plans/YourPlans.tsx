@@ -4,7 +4,7 @@ import type { Plan } from "@curio/contracts";
 import { IconCalendarEvent } from "@tabler/icons-react";
 import { useId, useState } from "react";
 import { useNow } from "@/shared/now";
-import { STATUS_NAMES, statusAt } from "@/shared/status";
+import { isUpcoming, STATUS_NAMES, statusAt } from "@/shared/status";
 import { clockTime, dayText, whenOf } from "@/shared/times";
 import { StatusChip } from "@/shared/ui/Badges";
 import { ButtonLink } from "@/shared/ui/Button";
@@ -117,7 +117,8 @@ function PlansTabs({
 }
 
 function PlanRow({ plan, now }: { plan: Plan; now: number }) {
-  const status = STATUS_NAMES[statusAt(plan, now)];
+  const status = statusAt(plan, now);
+  const statusName = STATUS_NAMES[status];
   return (
     <li className={`${styles.plan} ${kinds[plan.category]}`}>
       {/* Large, to find by eye; the line under the title says it in full. */}
@@ -141,7 +142,10 @@ function PlanRow({ plan, now }: { plan: Plan; now: number }) {
       </div>
       <div className={styles.chips}>
         <StatusChip>{plan.hosting ? "Hosting" : "Joined"}</StatusChip>
-        {status && <StatusChip>{status}</StatusChip>}
+        {statusName && <StatusChip>{statusName}</StatusChip>}
+        {isUpcoming(status) && plan.time_changed && (
+          <StatusChip>Time changed</StatusChip>
+        )}
       </div>
     </li>
   );

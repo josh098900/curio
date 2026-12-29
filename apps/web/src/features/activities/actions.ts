@@ -1,10 +1,12 @@
 "use server";
 
-// The activities' actions (T27; S24).
+// Creating an activity (T27; S24) and changing one (T35; S26).
 import {
   checkActivity,
+  checkActivityChanges,
   messagesOf,
   type CreateActivityArgs,
+  type UpdateActivityArgs,
 } from "@curio/contracts";
 import { action, fieldsOf, type InputParser } from "@/server/action";
 
@@ -33,4 +35,22 @@ export const createActivity = action({
         Date.parse(activity.created_at) < askedAt - CLOCKS_AGREE_WITHIN_MS,
     };
   },
+});
+
+const changedActivity: InputParser<UpdateActivityArgs> = (raw) => {
+  const { input, original } = fieldsOf(raw);
+  const verdict = checkActivityChanges(
+    fieldsOf(input),
+    fieldsOf(original),
+    new Date(),
+  );
+  return "value" in verdict
+    ? verdict
+    : { messages: messagesOf(verdict.problems) };
+};
+
+/** S26: saves what its host changed about an activity, and nothing else (FR-ACT-09). */
+export const updateActivity = action({
+  input: changedActivity,
+  run: ({ input, backend }) => backend.rpc("update_activity", input),
 });

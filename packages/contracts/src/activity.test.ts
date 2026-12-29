@@ -1,5 +1,5 @@
-// A new activity's input rules (UT-VAL-05 to UT-VAL-11, UT-VAL-20 to UT-VAL-23),
-// which create_activity checks again.
+// A new activity's input rules (UT-VAL-05 to UT-VAL-11, UT-VAL-20 to UT-VAL-23), which
+// create_activity checks again, and changes to one (UT-VAL-24), which update_activity does.
 // Times are local to the activity's own time zone, set explicitly: Europe/Lisbon and
 // Europe/London, whose clocks go forward at 01:00 UTC on 28 March 2027 and back at 01:00 UTC on
 // 31 October 2027.
@@ -7,7 +7,9 @@ import { describe, expect, it } from "vitest";
 import {
   ACTIVITY_MESSAGES,
   checkActivity,
+  checkActivityChanges,
   isTimeZone,
+  messagesOf,
   zonedTime,
   type ActivityInput,
 } from "./activity";
@@ -311,5 +313,91 @@ describe("UT-VAL-21 the other fields", () => {
         meeting_note: "n".repeat(200),
       }),
     ).toEqual([]);
+  });
+});
+
+describe("UT-VAL-24 changes to an activity", () => {
+  /** What's passed on once VALID is changed in its form, or each refused field's message. */
+  function changed(
+    changes: Partial<ActivityInput>,
+    { going = 0, now = NOW } = {},
+  ) {
+    const input = { ...VALID, ...changes };
+    const verdict = checkActivityChanges(input, VALID, now, going);
+    return "value" in verdict ? verdict.value : messagesOf(verdict.problems);
+  }
+  const passesOn = (changes: object) => ({ activity_id: VALID.id, changes });
+
+  it("UT-VAL-24 none: passes on nothing", () => {
+    expect(changed({})).toEqual(passesOn({}));
+    expect(changed({ title: ` ${VALID.title} ` })).toEqual(passesOn({}));
+  });
+
+  it.each<[Partial<ActivityInput>, object]>([
+    [{ title: " Sunrise walk " }, { title: "Sunrise walk" }],
+    [{ description: "" }, { description: null }],
+    [{ start: "2027-01-15T18:30" }, { starts_at: "2027-01-15T18:30:00+00:00" }],
+    [{ end: "2027-01-15T21:00" }, { ends_at: "2027-01-15T21:00:00+00:00" }],
+    [{ max_participants: 8 }, { max_participants: 8 }],
+    [
+      { meeting_point: { lat: 38.7115, lng: -9.13 } },
+      { meeting_point: { lat: 38.7115, lng: -9.13 } },
+    ],
+    [{ meeting_note: "" }, { meeting_note: null }],
+  ])("UT-VAL-24 %j alone: passes on only that", (changes, passedOn) => {
+    expect(changed(changes)).toEqual(passesOn(passedOn));
+  });
+
+  it("UT-VAL-24 only a point's latitude and longitude count", () => {
+    const samePlace = { zoom: 12, lng: -9.13, lat: 38.7114 };
+    expect(changed({ meeting_point: samePlace })).toEqual(passesOn({}));
+  });
+
+  it("UT-VAL-24 a time zone whose clocks differ moves both times", () => {
+    expect(changed({ timezone: "Europe/Madrid" })).toEqual(
+      passesOn({
+        timezone: "Europe/Madrid",
+        starts_at: "2027-01-15T18:00:00+01:00",
+        ends_at: "2027-01-15T20:00:00+01:00",
+      }),
+    );
+  });
+
+  it("UT-VAL-24 a start left as it was isn't held to its limits, but one that moves is", () => {
+    const tenMinutesBefore = { now: new Date("2027-01-15T17:50:00Z") };
+    expect(changed({ title: "Night walk" }, tenMinutesBefore)).toEqual(
+      passesOn({ title: "Night walk" }),
+    );
+    // London's clocks say the same as Lisbon's.
+    expect(changed({ timezone: "Europe/London" }, tenMinutesBefore)).toEqual(
+      passesOn({ timezone: "Europe/London" }),
+    );
+    // Six o'clock in Madrid was fifty minutes ago.
+    for (const moved of [
+      { start: "2027-01-15T18:04" },
+      { timezone: "Europe/Madrid" },
+    ])
+      expect(changed(moved, tenMinutesBefore)).toEqual({
+        starts_at: ACTIVITY_MESSAGES.too_soon,
+      });
+  });
+
+  it("UT-VAL-24 fewer spaces than people going: refused, saying how many are", () => {
+    expect(changed({ max_participants: 2 }, { going: 2 })).toEqual(
+      passesOn({ max_participants: 2 }),
+    );
+    expect(changed({ max_participants: 2 }, { going: 3 })).toEqual({
+      max_participants: "3 people are going, so keep at least 3 spaces.",
+    });
+    expect(changed({ max_participants: 0 }, { going: 1 })).toEqual({
+      max_participants: "1 person is going, so keep at least 1 space.",
+    });
+  });
+
+  it("UT-VAL-24 is held to every other rule for an activity", () => {
+    expect(changed({ title: "ab", end: VALID.start }, { going: 3 })).toEqual({
+      title: "This is too short",
+      ends_at: ACTIVITY_MESSAGES.not_after_start,
+    });
   });
 });

@@ -1,9 +1,0 @@
-.question {
-  display: grid;
-  gap: var(--space-16);
-}
-
-.question h2 {
-  font-size: var(--display-40);
-  overflow-wrap: anywhere;
-}

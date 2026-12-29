@@ -3,13 +3,13 @@ import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
 import { flushSync } from "react-dom";
 import { answerOf } from "@/shared/answer";
+import { rememberChange } from "@/shared/changes";
 import { useOnline } from "@/shared/shell/online";
 import { Button } from "@/shared/ui/Button";
 import { useToast } from "@/shared/ui/Toast";
 import { leaveActivity } from "./actions";
-import styles from "./LeaveButton.module.css";
-import { rememberChange } from "./memory";
 import { SmallDialog } from "./SmallDialog";
+import styles from "./SmallDialog.module.css";
 
 /** Gives up someone's place, once they've said they're sure (S22, FR-ACT-07). On the activity's page. */
 export function LeaveButton({ id, title }: { id: string; title: string }) {

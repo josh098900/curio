@@ -23,10 +23,10 @@ import {
 import { stubScreen } from "../../../test/fake-browser";
 import { NOW, pinTheClock } from "../../../test/fake-supabase";
 import { RedirectBoundary } from "../../../test/redirect-boundary";
+import { rememberChange } from "@/shared/changes";
 import type { NearbyPage, SearchPlace } from "@/shared/nearby";
 import { findActivities } from "./actions";
 import { Discover } from "./Discover";
-import { rememberChange } from "./memory";
 
 vi.mock("next/navigation", async (importOriginal) => ({
   ...(await importOriginal<typeof import("next/navigation")>()),

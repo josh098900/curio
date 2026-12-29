@@ -8,6 +8,7 @@ import {
 import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { answerOf } from "@/shared/answer";
+import { isUpToDate } from "@/shared/changes";
 import {
   NO_FILTERS,
   readFilters,
@@ -21,7 +22,7 @@ import { LoadingSkeleton } from "@/shared/ui/LoadingSkeleton";
 import { EmptyState, ErrorState } from "@/shared/ui/StateMessage";
 import type { Standing } from "@/shared/ui/VerifyFirst";
 import { findActivities } from "./actions";
-import { isUpToDate, placeChosenBy, rememberPlace } from "./memory";
+import { placeChosenBy, rememberPlace } from "./memory";
 import styles from "./Discover.module.css";
 import { DiscoverHeader } from "./DiscoverHeader";
 import { countText } from "./facts";

@@ -21,6 +21,7 @@ const walk: Plan = {
   status: "scheduled",
   joined_count: 4,
   hosting: false,
+  time_changed: false,
 };
 const on = (day: string, plan: Partial<Plan>): Plan => ({
   ...walk,
@@ -95,9 +96,11 @@ describe("WEB-UI-26 Your plans", () => {
         title: "Under way",
         starts_at: "2027-01-10T11:30:00Z",
         ends_at: "2027-01-10T13:00:00Z",
+        time_changed: true,
       }),
       on("2027-01-11", { title: "Mine", hosting: true, status: "full" }),
       on("2027-01-12", { title: "Called off", status: "cancelled" }),
+      on("2027-01-13", { title: "Moved", time_changed: true }),
     ]);
     expect(row("Under way").getByText("Joined")).toBeVisible();
     expect(row("Under way").getByText("Happening now")).toBeVisible();
@@ -107,6 +110,8 @@ describe("WEB-UI-26 Your plans", () => {
       "Alfama, hosted by you",
     );
     expect(row("Called off").getByText("Cancelled")).toBeVisible();
+    expect(row("Moved").getByText("Time changed")).toBeVisible();
+    expect(screen.getAllByText("Time changed")).toHaveLength(1);
   });
 
   it("WEB-UI-26 Past has what's over, latest first, and the arrow keys move between the two", async () => {

@@ -38,6 +38,8 @@ export const sunsetWalkPage: ActivityDetails = {
   exact_lng: null,
   meeting_note: null,
   going: null,
+  time_changed: false,
+  cancel_reason: null,
 };
 
 /** And for Ana, who is, with Pia, who hasn't a photo. */
@@ -51,6 +53,19 @@ export const anaIsGoing: ActivityDetails = {
   going: [
     { id: "ana", name: "Ana", avatar_path: "ana/avatar" },
     { id: "pia", name: "Pia", avatar_path: null },
+  ],
+};
+
+/** And if it were Ana's own, with Pia and someone else going. */
+export const hostedWalk: ActivityDetails = {
+  ...anaIsGoing,
+  host_id: "ana",
+  host_name: "Ana",
+  has_joined: false,
+  spaces_left: 4,
+  going: [
+    { id: "pia", name: "Pia", avatar_path: null },
+    { id: "vic", name: "Vic", avatar_path: null },
   ],
 };
 

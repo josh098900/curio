@@ -1,6 +1,7 @@
-// The input rules for a new activity (activities, activity_locations), which create_activity
-// checks again in the same order, naming the first field that fails. checkActivity lists every
-// problem in that order, so its first is the one the database would name, with the same rule id.
+// The input rules for an activity (activities, activity_locations), which create_activity and
+// update_activity check again in the same order, naming the first field that fails. checkActivity
+// lists every problem in that order, so its first is the one the database would name, with the same
+// rule id.
 //
 // Times: the form holds a local date and time in the activity's time zone. One the clocks skip
 // doesn't happen and is refused; one that happens twice, as the clocks go back, is the first of the
@@ -18,6 +19,7 @@ export const TITLE: TextRule = { min: 3, max: 80, refuseHidden: true };
 export const DESCRIPTION: TextRule = { min: 0, max: 1000 };
 export const AREA_LABEL: TextRule = { min: 2, max: 60 };
 export const MEETING_NOTE: TextRule = { min: 0, max: 200 };
+export const CANCEL_REASON: TextRule = { min: 0, max: 300 };
 /** Places for people joining, not counting the host. */
 export const GROUP_SIZE = { min: 1, max: 20 } as const;
 export const CATEGORIES = Constants.public.Enums.activity_category;
@@ -48,7 +50,17 @@ export const ACTIVITY_MESSAGES = {
     "Your activity was already published, without your latest changes.",
   joined: "Joined",
   left: "You've left this activity",
+  changed: "Your changes are saved",
+  // Only the database knows, when it refuses a number of spaces that was enough as the form opened.
+  more_have_joined:
+    "More people have joined since you opened this. Keep a space for each of them.",
+  cancelled: "Your activity is cancelled",
 } as const;
+
+const tooFewSpaces = (going: number) =>
+  going === 1
+    ? "1 person is going, so keep at least 1 space."
+    : `${going} people are going, so keep at least ${going} spaces.`;
 
 export type ActivityField =
   | "id"
@@ -110,6 +122,17 @@ export type CreateActivityArgs = {
   meeting_point: Point;
   meeting_note: string | null;
   hostel_id: string | null;
+};
+
+/** What someone changes about an activity, by create_activity's names. */
+type ActivityChanges = Partial<
+  ActivityDetails & Pick<CreateActivityArgs, "meeting_point" | "meeting_note">
+>;
+
+/** update_activity's arguments. */
+export type UpdateActivityArgs = {
+  activity_id: string;
+  changes: ActivityChanges;
 };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -208,13 +231,22 @@ export function zonedTime(
   };
 }
 
+/** The moment a form's start is, or undefined if it doesn't give one. */
+function startOf({ start, timezone }: Partial<ActivityInput>) {
+  if (typeof start !== "string" || !isTimeZone(timezone)) return undefined;
+  const time = zonedTime(start, timezone);
+  return time === "skipped" ? undefined : time?.instant.getTime();
+}
+
 /**
- * Checks a new activity against the time given, as create_activity will. Gives its arguments, or
- * every problem in the order the database checks them.
+ * Checks an activity against the time given, as create_activity will. Gives its arguments, or every
+ * problem in the order the database checks them. For one that's being changed, `original` is its form
+ * as it opened: a start that hasn't moved isn't held to its limits again.
  */
 export function checkActivity(
   input: Partial<ActivityInput>,
   now: Date,
+  original: Partial<ActivityInput> = {},
 ): { value: CreateActivityArgs } | { problems: ActivityProblem[] } {
   const problems: ActivityProblem[] = [];
   const refuse = (
@@ -264,7 +296,7 @@ export function checkActivity(
       return time;
     };
     start = read("starts_at", input.start);
-    if (start) {
+    if (start && start.instant.getTime() !== startOf(original)) {
       const lead = start.instant.getTime() - now.getTime();
       if (lead < EARLIEST_START)
         refuse("starts_at", "invalid", ACTIVITY_MESSAGES.too_soon);
@@ -311,6 +343,7 @@ export function checkActivity(
     refuse("hostel_id", "invalid");
 
   if (problems.length > 0 || !start || !end) return { problems };
+  const { lat, lng } = point as Point;
   return {
     value: {
       id: id as string,
@@ -324,9 +357,58 @@ export function checkActivity(
         area_label: area,
         max_participants: size as number,
       },
-      meeting_point: point as Point,
+      meeting_point: { lat, lng },
       meeting_note: note || null,
       hostel_id: (hostel as string | null | undefined) ?? null,
     },
   };
 }
+
+const changeable = ({
+  details,
+  meeting_point,
+  meeting_note,
+}: CreateActivityArgs) => ({ ...details, meeting_point, meeting_note });
+
+/**
+ * Checks changes to an activity, as update_activity will. `input` is its form now and `original` the
+ * form as it opened, when `going` people were going. Gives only what differs, so whatever someone
+ * else changed meanwhile stays.
+ */
+export function checkActivityChanges(
+  input: Partial<ActivityInput>,
+  original: Partial<ActivityInput>,
+  now: Date,
+  going = 0,
+): { value: UpdateActivityArgs } | { problems: ActivityProblem[] } {
+  const after = checkActivity(input, now, original);
+  const problems = "problems" in after ? after.problems : [];
+  const size = input.max_participants;
+  if (typeof size === "number" && size < going)
+    problems.push({
+      field: "max_participants",
+      rule: "invalid",
+      message: tooFewSpaces(going),
+    });
+  if (!("value" in after) || problems.length > 0) return { problems };
+
+  // Refused only where its time zone isn't known, and then every field counts as changed.
+  const before = checkActivity(original, now, original);
+  const saved: ActivityChanges =
+    "value" in before ? changeable(before.value) : {};
+  const differs = ([field, value]: [string, unknown]) =>
+    JSON.stringify(value) !==
+    JSON.stringify(saved[field as keyof ActivityChanges]);
+  return {
+    value: {
+      activity_id: after.value.id,
+      changes: Object.fromEntries(
+        Object.entries(changeable(after.value)).filter(differs),
+      ),
+    },
+  };
+}
+
+/** Why an activity was cancelled, which is optional. */
+export const checkCancelReason = (raw: unknown) =>
+  checkRawText(raw, CANCEL_REASON);

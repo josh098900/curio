@@ -83,6 +83,12 @@ export const dateAt = (timeZone: string, instant: number) =>
     instant,
   );
 
+/** The time on a zone's clocks, such as 2027-01-10T19:30, which is how a datetime-local input has it. */
+export function localTimeAt(timeZone: string, instant: string): string {
+  const { hour, minute } = partsIn(timeZone, instant);
+  return `${dateAt(timeZone, Date.parse(instant))}T${hour}:${minute}`;
+}
+
 /** The date a number of days after another. */
 export const daysAfter = (date: string, days: number) =>
   new Date(Date.parse(date) + days * DAY).toISOString().slice(0, 10);

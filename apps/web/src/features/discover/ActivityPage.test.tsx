@@ -1,23 +1,30 @@
 // An activity's own page (WEB-UI-25; S10, S19 and S22), for each person who can open it and as the
-// activity goes on. What each may see is the database's to decide and has its own tests; here the page
-// shows what it's given. JoinButton has its own tests too.
+// activity goes on, and cancelling it from there (WEB-UI-34; S27). What each may see is the database's
+// to decide and has its own tests; here the page shows what it's given. JoinButton has its own tests
+// too.
 import {
   ACTIVITY_MESSAGES,
   ERROR_MESSAGES,
+  FIELD_RULE_MESSAGES,
   type ActivityDetails,
 } from "@curio/contracts";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { useRouter } from "next/navigation";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { anaIsGoing, sunsetWalkPage } from "../../../test/activities";
+import {
+  anaIsGoing,
+  hostedWalk,
+  sunsetWalkPage,
+} from "../../../test/activities";
 import { refusal } from "../../../test/answers";
 import { stubDialogs } from "../../../test/fake-browser";
 import { standInForTheBrowser, theMapsProps } from "../../../test/fake-map";
 import { NOW, pinTheClock } from "../../../test/fake-supabase";
+import { isUpToDate } from "@/shared/changes";
 import { agree } from "@/shared/map/agreement";
 import { ToastProvider } from "@/shared/ui/Toast";
 import type { Standing } from "@/shared/ui/VerifyFirst";
-import { leaveActivity } from "./actions";
+import { cancelActivity, leaveActivity } from "./actions";
 import { ActivityPage } from "./ActivityPage";
 // Loaded before the tests, so none of them waits for it.
 import "./PlaceMap";
@@ -29,7 +36,11 @@ vi.mock("next/navigation", async (importOriginal) => ({
 vi.mock("@vis.gl/react-mapbox", async () =>
   (await import("../../../test/fake-map")).fakeMapbox(),
 );
-vi.mock("./actions", () => ({ joinActivity: vi.fn(), leaveActivity: vi.fn() }));
+vi.mock("./actions", () => ({
+  cancelActivity: vi.fn(),
+  joinActivity: vi.fn(),
+  leaveActivity: vi.fn(),
+}));
 
 const refresh = vi.fn();
 const HERE = `/activities/${sunsetWalkPage.id}`;
@@ -58,6 +69,7 @@ beforeEach(() => {
   agree();
   vi.mocked(useRouter).mockReturnValue({ refresh } as never);
   vi.mocked(leaveActivity).mockResolvedValue({ ok: true, data: undefined });
+  vi.mocked(cancelActivity).mockResolvedValue({ ok: true, data: undefined });
 });
 afterEach(() => {
   localStorage.clear();
@@ -225,6 +237,34 @@ describe("WEB-UI-25 for someone going", () => {
     expect(screen.queryByRole("button", { name: /^Leave/ })).toBeNull();
   });
 
+  it("WEB-UI-25 cancelled with a reason: gives it", () => {
+    show({
+      ...anaIsGoing,
+      status: "cancelled",
+      cancel_reason: "Heavy rain is forecast.",
+    });
+    expect(
+      screen.getByText("Heavy rain is forecast.").parentElement,
+    ).toHaveTextContent(
+      "This activity was cancelled. Reason: “Heavy rain is forecast.”",
+    );
+  });
+
+  it("WEB-UI-25 its time changed since they joined: says so, and when it is now, until it starts", () => {
+    const { unmount } = show({ ...anaIsGoing, time_changed: true });
+    expect(screen.getByText("Time changed")).toBeVisible();
+    expect(screen.getByText("Time changed.").parentElement).toHaveTextContent(
+      "Time changed. It's now Sun 10 Jan, 7:30 pm to 9:00 pm, Lisbon time.",
+    );
+    unmount();
+    show({
+      ...anaIsGoing,
+      time_changed: true,
+      starts_at: "2027-01-10T11:00:00Z",
+    });
+    expect(screen.queryByText(/^Time changed/)).toBeNull();
+  });
+
   const revoked = {
     ...anaIsGoing,
     exact_lat: null,
@@ -257,24 +297,50 @@ describe("WEB-UI-25 for someone going", () => {
 });
 
 describe("WEB-UI-25 for the host", () => {
-  const hosted = { ...anaIsGoing, host_id: "ana", has_joined: false };
+  const edit = () => screen.queryByRole("link", { name: "Edit" });
+  const cancel = () => screen.queryByRole("button", { name: /^Cancel/ });
 
   it("WEB-UI-25 where to meet and who's going, with nothing to join or leave", () => {
-    show(hosted);
+    show(hostedWalk);
     expect(screen.getByText("Hosting")).toBeVisible();
     expect(
       section("Meeting point").getByRole("link", { name: /^Directions/ }),
     ).toBeVisible();
     expect(section("Who's going").getAllByRole("listitem")).toHaveLength(2);
     expect(screen.queryByRole("button", { name: /join|leave/i })).toBeNull();
-    expect(screen.queryByRole("link", { name: "Manage" })).toBeNull();
   });
 
   it("WEB-UI-25 says when nobody has joined yet", () => {
-    show({ ...hosted, going: [], joined_count: 0, age_bands: {} });
+    show({ ...hostedWalk, going: [], joined_count: 0, age_bands: {} });
     expect(
       section("Who's going").getByText("Nobody has joined yet."),
     ).toBeVisible();
+  });
+
+  it("WEB-UI-25 only the host can edit or cancel it", () => {
+    const { unmount } = show(hostedWalk);
+    expect(edit()).toHaveAttribute("href", `${HERE}/edit`);
+    expect(cancel()).toBeEnabled();
+    unmount();
+    show(anaIsGoing);
+    expect(edit()).toBeNull();
+    expect(cancel()).toBeNull();
+  });
+
+  it("WEB-UI-25 it can be edited until it starts, and cancelled until it ends", () => {
+    const started = { ...hostedWalk, starts_at: "2027-01-10T11:00:00Z" };
+    const { unmount } = show(started);
+    expect(edit()).toBeNull();
+    expect(cancel()).toBeEnabled();
+    unmount();
+    show({ ...started, ends_at: "2027-01-10T11:30:00Z" });
+    expect(cancel()).toBeNull();
+  });
+
+  it("WEB-UI-25 once cancelled, it can be neither edited nor cancelled again", () => {
+    show({ ...hostedWalk, status: "cancelled" });
+    expect(edit()).toBeNull();
+    expect(cancel()).toBeNull();
   });
 });
 
@@ -339,5 +405,105 @@ describe("WEB-UI-25 leaving (S22)", () => {
     vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
     show(anaIsGoing);
     expect(button("Leave this activity")).toBeDisabled();
+  });
+});
+
+describe("WEB-UI-34 cancelling (S27)", () => {
+  const ask = () => press("Cancel activity");
+  const dialog = () => within(screen.getByRole("dialog"));
+  const cancelIt = () =>
+    act(async () =>
+      fireEvent.click(
+        dialog().getByRole("button", { name: "Cancel activity" }),
+      ),
+    );
+  const reason = () => dialog().getByLabelText(/^Reason/);
+  const give = (value: string) =>
+    fireEvent.change(reason(), { target: { value } });
+
+  it.each([
+    [0, "Nobody is going yet. This can't be undone."],
+    [1, "The 1 person going will be told. This can't be undone."],
+    [3, "The 3 people going will be told. This can't be undone."],
+  ])(
+    "WEB-UI-34 asks first, with %i going, and Keep it changes nothing",
+    async (joined_count, warning) => {
+      show({ ...hostedWalk, joined_count });
+      await ask();
+      expect(
+        dialog().getByRole("heading", {
+          name: "Cancel Sunset walk to the viewpoint?",
+        }),
+      ).toBeVisible();
+      expect(dialog().getByText(warning)).toBeVisible();
+      await press("Keep it");
+      expect(screen.queryByRole("dialog")).toBeNull();
+      expect(cancelActivity).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(["", "Heavy rain is forecast."])(
+    "WEB-UI-34 cancels it with the reason %j, says so and reads the page again",
+    async (given) => {
+      show(hostedWalk);
+      await ask();
+      give(given);
+      await cancelIt();
+      expect(cancelActivity).toHaveBeenCalledExactlyOnceWith({
+        id: hostedWalk.id,
+        reason: given,
+      });
+      expect(screen.queryByRole("dialog")).toBeNull();
+      expect(screen.getByText(ACTIVITY_MESSAGES.cancelled)).toBeVisible();
+      expect(refresh).toHaveBeenCalledOnce();
+      expect(isUpToDate(NOW.getTime() - 1)).toBe(false);
+      expect(screen.getByRole("article")).toHaveFocus();
+    },
+  );
+
+  it("WEB-UI-34 a reason of 301 characters is marked, and can't be sent", async () => {
+    show(hostedWalk);
+    await ask();
+    give("a".repeat(301));
+    expect(reason()).toHaveAttribute("aria-invalid", "true");
+    expect(reason()).toHaveAccessibleDescription(
+      new RegExp(FIELD_RULE_MESSAGES.too_long),
+    );
+    await cancelIt();
+    expect(cancelActivity).not.toHaveBeenCalled();
+    give("a".repeat(300));
+    await cancelIt();
+    expect(cancelActivity).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    [
+      "refused",
+      () => Promise.resolve(refusal("CLOSED")),
+      ERROR_MESSAGES.CLOSED,
+    ],
+    [
+      "with the connection lost",
+      () => Promise.reject(new TypeError("offline")),
+      ERROR_MESSAGES.UNAVAILABLE,
+    ],
+  ])(
+    "WEB-UI-34 %s, says why and keeps the reason, to try again",
+    async (_, answer, message) => {
+      vi.mocked(cancelActivity).mockImplementation(answer as never);
+      show(hostedWalk);
+      await ask();
+      give("Heavy rain is forecast.");
+      await cancelIt();
+      expect(dialog().getByRole("alert")).toHaveTextContent(message);
+      expect(reason()).toHaveValue("Heavy rain is forecast.");
+      expect(refresh).not.toHaveBeenCalled();
+    },
+  );
+
+  it("WEB-UI-34 can't be asked for offline", () => {
+    vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    show(hostedWalk);
+    expect(button("Cancel activity")).toBeDisabled();
   });
 });

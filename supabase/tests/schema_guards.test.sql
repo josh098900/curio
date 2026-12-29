@@ -16,6 +16,8 @@ insert into allow_list (signature) values
   ('public.complete_onboarding(text, boolean, boolean, text)'),
   ('public.update_profile(text, text, text, text[], text)'),
   ('public.create_activity(uuid, jsonb, jsonb, text, uuid)'),
+  ('public.update_activity(uuid, jsonb)'),
+  ('public.cancel_activity(uuid, text)'),
   ('public.activity_public_summary(uuid)'),
   ('public.activity_details(uuid)'),
   ('public.my_plans()'),
@@ -30,6 +32,7 @@ insert into allow_list (signature) values
   ('private.has_onboarded()'),
   ('private.is_blocked(uuid)'),
   ('private.can_see_host(uuid)'),
+  ('private.cancel_reason(uuid)'),
   ('private.now()'),
   ('private.raise_error(text, jsonb)');
 
@@ -94,11 +97,11 @@ select is_empty(
     where signature like 'private.%'
       and signature not in (
         'private.is_participant(uuid)', 'private.is_admin()', 'private.is_blocked(uuid)',
-        'private.is_active()', 'private.has_onboarded()', 'private.can_see_host(uuid)', 'private.now()',
-        'private.raise_error(text, jsonb)'
+        'private.is_active()', 'private.has_onboarded()', 'private.can_see_host(uuid)',
+        'private.cancel_reason(uuid)', 'private.now()', 'private.raise_error(text, jsonb)'
       )
   $$,
-  'DB-SCH-02 in private, the allow-list holds only the policy helpers, now() and raise_error()'
+  'DB-SCH-02 in private, the allow-list holds only the policy helpers, cancel_reason(), now() and raise_error()'
 );
 
 select is_empty(

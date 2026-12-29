@@ -15,7 +15,7 @@ where exists (
     and p.oid <> 'public.health()'::regprocedure
 )
 union all
-select 'DB-SCH-02 authenticated can run a private function other than the policy helpers, now() and raise_error()'
+select 'DB-SCH-02 authenticated can run a private function other than the policy helpers, cancel_reason(), now() and raise_error()'
 where exists (
   select 1
   from pg_proc p
@@ -24,8 +24,8 @@ where exists (
     and has_function_privilege('authenticated', p.oid, 'execute')
     and n.nspname || '.' || p.proname || '(' || oidvectortypes(p.proargtypes) || ')' not in (
       'private.is_participant(uuid)', 'private.is_admin()', 'private.is_blocked(uuid)',
-      'private.is_active()', 'private.has_onboarded()', 'private.can_see_host(uuid)', 'private.now()',
-      'private.raise_error(text, jsonb)'
+      'private.is_active()', 'private.has_onboarded()', 'private.can_see_host(uuid)',
+      'private.cancel_reason(uuid)', 'private.now()', 'private.raise_error(text, jsonb)'
     )
 )
 union all

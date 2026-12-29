@@ -29,14 +29,14 @@ export function WhenFields({
 }) {
   const headingId = useId();
   const zoneId = useId();
-  const { start, end, meetingPoint, inDeviceTime } = draft;
+  const { start, end, meetingPoint, chosenZone } = draft;
   const timeZone = timeZoneOf(draft, deviceTimeZone);
 
   let source = "until you set the meeting point";
   if (meetingPoint)
-    source = `taken from ${inDeviceTime ? "this device" : "the meeting point"}`;
+    source = chosenZone ? "as you chose" : "taken from the meeting point";
 
-  const otherZone = inDeviceTime ? meetingPoint?.timeZone : deviceTimeZone;
+  const otherZone = chosenZone ? meetingPoint?.timeZone : deviceTimeZone;
   const canSwap =
     meetingPoint &&
     otherZone &&
@@ -72,7 +72,9 @@ export function WhenFields({
         {canSwap && (
           <Button
             variant="text"
-            onClick={() => onChange({ inDeviceTime: !inDeviceTime })}
+            onClick={() =>
+              onChange({ chosenZone: chosenZone ? null : otherZone })
+            }
           >
             Use {cityOf(otherZone)} time instead
           </Button>

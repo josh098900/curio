@@ -361,7 +361,7 @@ isOneToOne: false
           Functions: {
             "activity_details":
 { Args: { "activity_id": string }; Returns: {
-              "age_bands": Json,"approx_lat": number,"approx_lng": number,"area_label": string,"category": Database["public"]['Enums']["activity_category"],"description": string,"ends_at": string,"exact_lat": number,"exact_lng": number,"going": Json,"has_joined": boolean,"host_avatar_path": string,"host_id": string,"host_name": string,"host_verified": boolean,"hostel_id": string,"hostel_name": string,"id": string,"joined_count": number,"meeting_note": string,"spaces_left": number,"starts_at": string,"status": string,"timezone": string,"title": string
+              "age_bands": Json,"approx_lat": number,"approx_lng": number,"area_label": string,"cancel_reason": string,"category": Database["public"]['Enums']["activity_category"],"description": string,"ends_at": string,"exact_lat": number,"exact_lng": number,"going": Json,"has_joined": boolean,"host_avatar_path": string,"host_id": string,"host_name": string,"host_verified": boolean,"hostel_id": string,"hostel_name": string,"id": string,"joined_count": number,"meeting_note": string,"spaces_left": number,"starts_at": string,"status": string,"time_changed": boolean,"timezone": string,"title": string
             }[]
                            },
 "activity_public_summary":
@@ -393,6 +393,9 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"cancel_activity":
+{ Args: { "activity_id": string,"reason": string }; Returns: undefined
+                           },
 "complete_onboarding":
 { Args: { "accepts_terms": boolean,"display_name": string,"over_18": boolean,"terms_version": string }; Returns: {
               "account_status": string,
@@ -459,7 +462,7 @@ isOneToOne: false
                            },
 "my_plans":
 { Args: Record<PropertyKey, never>; Returns: {
-              "area_label": string,"category": Database["public"]['Enums']["activity_category"],"ends_at": string,"host_name": string,"hostel_name": string,"hosting": boolean,"id": string,"joined_count": number,"starts_at": string,"status": string,"timezone": string,"title": string
+              "area_label": string,"category": Database["public"]['Enums']["activity_category"],"ends_at": string,"host_name": string,"hostel_name": string,"hosting": boolean,"id": string,"joined_count": number,"starts_at": string,"status": string,"time_changed": boolean,"timezone": string,"title": string
             }[]
                            },
 "my_profile":
@@ -496,6 +499,9 @@ isOneToOne: false
 { Args: { "cursor"?: Json,"filters"?: Json,"lat": number,"lng": number,"page_size"?: number,"radius_km": number }; Returns: {
               "age_bands": Json,"approx_lat": number,"approx_lng": number,"area_label": string,"category": Database["public"]['Enums']["activity_category"],"distance_m": number,"ends_at": string,"has_joined": boolean,"host_avatar_path": string,"host_id": string,"host_name": string,"host_verified": boolean,"hostel_id": string,"hostel_name": string,"id": string,"joined_count": number,"spaces_left": number,"starts_at": string,"status": string,"timezone": string,"title": string
             }[]
+                           },
+"update_activity":
+{ Args: { "activity_id": string,"changes": Json }; Returns: undefined
                            },
 "update_profile":
 { Args: { "avatar_path": string,"bio": string,"display_name": string,"home_country": string,"languages": (string)[] }; Returns: {

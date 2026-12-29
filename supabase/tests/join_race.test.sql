@@ -6,7 +6,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 create extension if not exists dblink with schema extensions;
-select plan(8);
+select plan(9);
 
 select tests.connect_racers();
 
@@ -21,6 +21,15 @@ create function pg_temp.join_as(person text, number integer) returns text
 as $$
   select format('do $do$ begin perform tests.act_as(%L); perform public.join_activity(%L); end $do$',
                 person, pg_temp.activity(number))
+$$;
+
+-- What vic's cut of an activity's places to one runs.
+create function pg_temp.cut_to_one(number integer) returns text
+  language sql
+as $$
+  select format(
+    'do $do$ begin perform tests.act_as(%L); perform public.update_activity(%L, %L); end $do$',
+    'vic', pg_temp.activity(number), '{"max_participants": 1}')
 $$;
 
 -- Runs both, the first holding its locks until the second is waiting for them, and says how the second
@@ -50,7 +59,7 @@ begin
 end;
 $$;
 
--- vic's activities, with hal already going to 3.
+-- vic's activities, with hal already going to 3 and 6.
 select extensions.dblink_exec('first', format(
   $sql$
     insert into public.activities (id, host_id, title, category, starts_at, ends_at, timezone, area_label,
@@ -58,9 +67,12 @@ select extensions.dblink_exec('first', format(
     select ('e0000000-0000-4000-8000-0000000000b' || f.number)::uuid, %L, 'Race ' || f.number, 'food',
       '2027-01-15 18:00:00+00', '2027-01-15 20:00:00+00', 'Europe/Lisbon', 'Baixa',
       'SRID=4326;POINT(-9.1366 38.7105)', f.places
-    from (values (1, 6), (2, 6), (3, 2), (4, 6), (5, 1)) as f (number, places);
-    insert into public.activity_participants (activity_id, user_id, status) values (%L, %L, 'joined');
-  $sql$, tests.id('vic'), pg_temp.activity(3), tests.id('hal')));
+    from (values (1, 6), (2, 6), (3, 2), (4, 6), (5, 1), (6, 2)) as f (number, places);
+    insert into public.activity_locations (activity_id, location)
+    select id, approx_location from public.activities where title like 'Race _' and host_id = %L;
+    insert into public.activity_participants (activity_id, user_id, status)
+    select id, %L, 'joined' from public.activities where id in (%L, %L);
+  $sql$, tests.id('vic'), tests.id('vic'), tests.id('hal'), pg_temp.activity(3), pg_temp.activity(6)));
 
 select is(
   pg_temp.race(
@@ -90,19 +102,26 @@ select is(
 -- The cancellation's time is a second after the join's, as when the join's call began first.
 select is(
   pg_temp.race(
-    format($sql$ update public.activities set cancelled_at = private.now() + interval '1 second' where id = %L $sql$,
-           pg_temp.activity(2)),
+    format(
+      $sql$
+        do $do$ begin
+          perform tests.set_clock(tests.seed_time() + interval '1 second');
+          perform tests.act_as('vic');
+          perform public.cancel_activity(%L, null);
+        end $do$
+      $sql$, pg_temp.activity(2)),
     pg_temp.join_as('sta', 2)),
   'waited, then CLOSED',
   'DB-JOIN-20 a join waits for a cancellation, then is refused'
 );
 
 select is(
-  pg_temp.race(
-    format('update public.activities set max_participants = 1 where id = %L', pg_temp.activity(3)),
-    pg_temp.join_as('sta', 3)),
-  'waited, then FULL',
+  pg_temp.race(pg_temp.cut_to_one(3), pg_temp.join_as('sta', 3)), 'waited, then FULL',
   'DB-JOIN-21 a join waits for the group size to be cut to the one going, then is refused'
+);
+select is(
+  pg_temp.race(pg_temp.join_as('sta', 6), pg_temp.cut_to_one(6)), 'waited, then INVALID_INPUT',
+  'DB-UPD-11 a cut to the one going waits for a join, then is refused'
 );
 
 -- As block_user will: the lock on the host's activity first, then the block.

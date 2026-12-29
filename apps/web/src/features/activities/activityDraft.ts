@@ -22,8 +22,8 @@ export type ActivityDraft = {
   area: string;
   spaces: string;
   meetingPoint: MeetingPoint | null;
-  /** Whether the times are in the device's zone, as the host chose, not the meeting point's. */
-  inDeviceTime: boolean;
+  /** The time zone the host chose for the times, if it isn't the meeting point's. */
+  chosenZone: string | null;
 };
 
 /** Changes some parts of the draft. */
@@ -38,7 +38,7 @@ export const EMPTY_DRAFT: ActivityDraft = {
   area: "",
   spaces: "",
   meetingPoint: null,
-  inDeviceTime: false,
+  chosenZone: null,
 };
 
 const USUAL_HOURS = 2;
@@ -76,11 +76,11 @@ export function withChanges(
   return { ...changed, end: usualEnd(changed, deviceTimeZone) };
 }
 
-/** The zone the times are in: the meeting point's, or the device's if chosen or until there's one. */
+/** The zone the times are in: the one chosen, or the meeting point's, or the device's until there's one. */
 export const timeZoneOf = (
-  { meetingPoint, inDeviceTime }: ActivityDraft,
+  { chosenZone, meetingPoint }: ActivityDraft,
   deviceTimeZone: string | null,
-) => (meetingPoint && !inDeviceTime ? meetingPoint.timeZone : deviceTimeZone);
+) => chosenZone ?? meetingPoint?.timeZone ?? deviceTimeZone;
 
 /** The draft as checkActivity takes it, here and on the server. */
 export function toActivityInput(

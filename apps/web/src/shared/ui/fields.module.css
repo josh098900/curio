@@ -1,6 +1,8 @@
 .field {
   display: grid;
   gap: var(--space-6);
+  /* A small dialog centres its words, but not what's typed in one. */
+  text-align: start;
 }
 
 .label {

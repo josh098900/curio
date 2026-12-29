@@ -14,16 +14,6 @@ export function rememberPlace(viewerId: string, place: SearchPlace) {
   chosen = { by: viewerId, place };
 }
 
-/** When someone last joined or left anything. */
-let changedAt = 0;
-
-export function rememberChange() {
-  changedAt = Date.now();
-}
-
-/** Whether an answer from then still holds: the browser's Back can bring back an older page. */
-export const isUpToDate = (searchedAt: number) => searchedAt >= changedAt;
-
 /** The feed's card on screen as someone left it, and whose search found it. */
 let left: { search: string; id: string | undefined } | null = null;
 
