@@ -15,6 +15,10 @@ $$;
 -- tests.set_clock(), below.
 comment on database postgres is 'curio:test-clock';
 
+-- The clean-up job reads the real time, and the test cast is dated around 10 January 2027, so on the
+-- hour it would delete fixtures from under the tests. It's paused here; its tests call it themselves.
+select cron.alter_job(jobid, active := false) from cron.job where jobname = 'delete-expired-data';
+
 -- Test helpers (T09), local and CI only. They live in their own schema, outside public and
 -- private, so the schema guards and the generated types never see them, and the Data API
 -- doesn't expose it. Tests call them after switching roles, so both client roles may run them.

@@ -250,6 +250,10 @@ export const PRIVACY: LegalSection[] = [
         <li>Your stay: until your check-out date has passed.</li>
         <li>A sign-up that&apos;s never confirmed: 24 hours.</li>
         <li>
+          The log of sign-ins, which has your email address in it, and your name
+          if you sign in with Google: 24 hours.
+        </li>
+        <li>
           A hostel application: while the hostel is listed, or, if it&apos;s
           turned down, until the project has been assessed.
         </li>
