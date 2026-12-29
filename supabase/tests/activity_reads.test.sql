@@ -2,7 +2,7 @@
 -- clock pinned to the seed's time, Sunday 10 January 2027, 12:00 UTC.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(22);
+select plan(23);
 
 select tests.set_clock();
 
@@ -87,6 +87,15 @@ select tests.act_as('sta');
 select ok(
   (select s.has_joined from public.activity_public_summary(tests.id('A1')) as s),
   'DB-SUM-01 sta is told she has joined A1'
+);
+
+-- DB-SUM-05: someone whose verification was revoked after joining keeps their place.
+
+select tests.act_as('rex');
+select row_eq(
+  $$ select s.has_joined, s.joined_count from public.activity_public_summary(tests.id('A1')) as s $$,
+  row(true, 3),
+  'DB-SUM-05 rex, whose verification was revoked after joining A1, is still told he has joined, and still counted'
 );
 
 -- DB-SUM-01: neither badge outlasts what it stands for.

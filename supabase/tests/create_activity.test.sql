@@ -533,7 +533,8 @@ select is(
   'DB-CRE-10 neither uses a token'
 );
 
--- DB-RLS-38: an activity's exact meeting point is only for its host, while their account is active.
+-- DB-RLS-38: a host reads the exact meeting points of their own activities, while their account is
+-- active. participant_reads.test.sql covers the people going.
 -- activity_reads.test.sql covers who reads the activity itself.
 
 select tests.act_as('vic');

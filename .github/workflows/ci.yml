@@ -84,6 +84,17 @@ jobs:
       - name: The functions' log, when their tests failed
         if: ${{ failure() && steps.functions.outcome == 'failure' }}
         run: cat "$RUNNER_TEMP/functions.log"
+      - name: Twenty joins at once, with k6 (NF-CON-01)
+        if: ${{ !cancelled() && steps.stack.outcome == 'success' }}
+        env:
+          K6_VERSION: 2.4.0
+          K6_SHA256: 5a5ecf23529ccf93135bc7e5b0c1cd5126ecf5f2672e22eed1556a0ab74abb87
+        run: |
+          curl -fsSLo "$RUNNER_TEMP/k6.tar.gz" \
+            "https://github.com/grafana/k6/releases/download/v${K6_VERSION}/k6-v${K6_VERSION}-linux-amd64.tar.gz"
+          echo "${K6_SHA256}  $RUNNER_TEMP/k6.tar.gz" | sha256sum --check --strict
+          tar -xzf "$RUNNER_TEMP/k6.tar.gz" -C "$RUNNER_TEMP" --strip-components=1 "k6-v${K6_VERSION}-linux-amd64/k6"
+          PATH="$RUNNER_TEMP:$PATH" pnpm test:load:join
 
   build:
     name: Build the web app
