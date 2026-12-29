@@ -20,10 +20,10 @@ const nextConfig: NextConfig = {
   },
 };
 
-// Sentry's build step. With SENTRY_AUTH_TOKEN, it uploads the source maps to
-// the SENTRY_ORG and SENTRY_PROJECT named, under the commit, and deletes them from the build;
-// without it, nothing is uploaded. Curio doesn't trace, so that code is left out of the browser's
-// Sentry chunk, and Sentry's own build telemetry is off.
+// Sentry's build step. With SENTRY_AUTH_TOKEN, it uploads the source maps to the SENTRY_ORG and
+// SENTRY_PROJECT named, under the commit, and deletes them from the build; without it, nothing is
+// uploaded. Curio doesn't trace, so that code is left out of the browser's Sentry chunk, and
+// Sentry's own build telemetry is off.
 export default withSentryConfig(nextConfig, {
   telemetry: false,
   bundleSizeOptimizations: {

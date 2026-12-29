@@ -1,5 +1,5 @@
--- The seed cast (the fixtures table and its note on how they connect).
--- The test specification gives T09 no test IDs, so these checks are named after the cast.
+-- The seed cast: who's in it, and how they connect.
+-- These checks have no test IDs of their own, so they're named after the cast.
 begin;
 create extension if not exists pgtap with schema extensions;
 select plan(47);

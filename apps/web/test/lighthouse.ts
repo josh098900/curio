@@ -63,7 +63,8 @@ export async function expectWithinBudgets(
     });
   for (let run = 0; run < runs; run++) {
     // Now and then Lighthouse fails to record the page load at all (NO_NAVSTART, about one preview
-    // run in eight), and says to run it again: such a run gets one more try (T17). Any other failure, or a page over budget, still fails the check.
+    // run in eight), and says to run it again: such a run gets one more try (T17). Any other
+    // failure, or a page over budget, still fails the check.
     let result = await measure();
     if (result?.lhr.runtimeError?.code === "NO_NAVSTART")
       result = await measure();

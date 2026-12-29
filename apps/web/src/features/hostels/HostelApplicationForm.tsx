@@ -8,7 +8,6 @@ import {
   type HostelField,
   type Point,
 } from "@curio/contracts";
-import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import {
   useRef,
@@ -26,12 +25,13 @@ import { Button } from "@/shared/ui/Button";
 import { Optional, Select, TextField } from "@/shared/ui/fields";
 import styles from "@/shared/ui/Form.module.css";
 import { Link } from "@/shared/ui/Link";
+import { onDemand } from "@/shared/ui/on-demand";
 import { applyHostel } from "./actions";
 
-const PinPicker = dynamic(
-  () => import("@/shared/places/PinPicker").then((module) => module.PinPicker),
-  { ssr: false, loading: () => <p role="status">Opening the map…</p> },
-);
+const PinPicker = onDemand(() => import("@/shared/places/PinPicker"), {
+  opening: "Opening the map…",
+  failure: "The map couldn't load.",
+});
 
 /** The first control to fix. The location is a group, so its button takes the focus. */
 const FIRST_WRONG = "[aria-invalid], [data-invalid] button";

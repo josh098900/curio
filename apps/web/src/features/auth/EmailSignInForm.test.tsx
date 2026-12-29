@@ -7,6 +7,7 @@ import { ERROR_MESSAGES, SIGN_IN_MESSAGES } from "@curio/contracts";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { useEffect } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { refusal } from "../../../test/answers";
 import { requestCode, signInWithCode } from "./actions";
 import { EmailSignInForm } from "./EmailSignInForm";
 
@@ -38,15 +39,14 @@ const passTheCheck = () =>
   act(() => latestWidget().callback("turnstile-token"));
 const sendButton = () => screen.getByRole("button", { name: "Send code" });
 
-const invalid = (fields: Record<string, string>) => ({
-  ok: false as const,
-  code: "INVALID_INPUT" as const,
-  message: ERROR_MESSAGES.INVALID_INPUT,
-  fields,
-});
-
 function showForm() {
-  render(<EmailSignInForm next="/plans" siteKey="site-key" otherWays={null} />);
+  render(
+    <EmailSignInForm
+      next="/plans"
+      siteKey="site-key"
+      otherWays={<p>Other ways to sign in</p>}
+    />,
+  );
   fireEvent.change(screen.getByLabelText("Email address"), {
     target: { value: "ana@example.com" },
   });
@@ -113,7 +113,7 @@ describe("WEB-ACT-13 the sign-in form", () => {
 
   it("WEB-ACT-13 a CAPTCHA Auth refused is announced, in place of the general message", async () => {
     vi.mocked(requestCode).mockResolvedValue(
-      invalid({ captcha: SIGN_IN_MESSAGES.captcha_failed }),
+      refusal("INVALID_INPUT", { captcha: SIGN_IN_MESSAGES.captcha_failed }),
     );
     await sendCode();
     expect(screen.getByRole("alert")).toHaveTextContent(
@@ -133,6 +133,19 @@ describe("WEB-ACT-13 the sign-in form", () => {
     expect(again).toBeDisabled();
     passTheCheck();
     expect(again).toBeEnabled();
+  });
+
+  it("WEB-UI-28 a lost connection says so, keeps the address, and asks for a fresh check, as a token works once", async () => {
+    vi.mocked(requestCode).mockRejectedValueOnce(new TypeError("offline"));
+    await sendCode();
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      ERROR_MESSAGES.UNAVAILABLE,
+    );
+    expect(screen.getByLabelText("Email address")).toHaveValue(
+      "ana@example.com",
+    );
+    expect(turnstile.widgets).toHaveLength(2);
+    expect(sendButton()).toBeDisabled();
   });
 
   it("WEB-ACT-13 a check that fails says so, and Try again mounts a fresh widget", async () => {
@@ -159,6 +172,18 @@ describe("WEB-ACT-13 the sign-in form", () => {
     expect(
       screen.getByRole("button", { name: "Try again" }),
     ).toBeInTheDocument();
+    expect(sendButton()).toBeDisabled();
+  });
+
+  it("WEB-ACT-13 a site key Cloudflare refuses says so, and leaves the other ways to sign in", () => {
+    window.turnstile!.render = () => {
+      throw new Error("Invalid input for parameter sitekey");
+    };
+    showForm();
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "The check didn't finish.",
+    );
+    expect(screen.getByText("Other ways to sign in")).toBeInTheDocument();
     expect(sendButton()).toBeDisabled();
   });
 
@@ -199,12 +224,22 @@ describe("WEB-ACT-13 the sign-in form", () => {
 describe("WEB-ACT-08 a code that can't sign in", () => {
   it("WEB-ACT-08 a wrong or expired code says so beside the field", async () => {
     vi.mocked(signInWithCode).mockResolvedValue(
-      invalid({ code: SIGN_IN_MESSAGES.code_rejected }),
+      refusal("INVALID_INPUT", { code: SIGN_IN_MESSAGES.code_rejected }),
     );
     await sendCode();
     await enterCode();
     expect(screen.getByLabelText("Code")).toHaveAccessibleDescription(
       SIGN_IN_MESSAGES.code_rejected,
     );
+  });
+
+  it("WEB-UI-28 a lost connection says so, and keeps the code", async () => {
+    vi.mocked(signInWithCode).mockRejectedValue(new TypeError("offline"));
+    await sendCode();
+    await enterCode();
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      ERROR_MESSAGES.UNAVAILABLE,
+    );
+    expect(screen.getByLabelText("Code")).toHaveValue("123456");
   });
 });

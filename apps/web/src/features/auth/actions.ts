@@ -1,7 +1,7 @@
 "use server";
 
-// Signing in by email (ADR-010; S02 to S04). These are sign-in actions: for people signed out, the
-// one exception to WEB-ACT-01, and each makes one call to Auth.
+// Signing in by email (S02 to S04). These are sign-in actions: for people signed out, the one
+// exception to WEB-ACT-01, and each makes one call to Auth.
 import { checkCode, checkEmail, type FieldRule } from "@curio/contracts";
 import { redirect } from "next/navigation";
 import {
@@ -87,8 +87,8 @@ export const signOut = signInAction({
 
 /**
  * S04's Sign in button: spends the link's token only now, never when the page opens, so an email
- * scanner can't use it up (WEB-ACT-06 to WEB-ACT-08). Signed in, it goes on; S04 shows
- * any refusal (LinkSignIn).
+ * scanner can't use it up (WEB-ACT-06 to WEB-ACT-08). Signed in, it goes on; S04 shows any refusal
+ * (LinkSignIn).
  */
 export const confirmSignIn = signInAction({
   input: linkConfirmation,

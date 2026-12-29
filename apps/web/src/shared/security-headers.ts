@@ -1,7 +1,7 @@
-// The web app's security headers, from one place (WEB-ACT-12). src/proxy.ts sends
-// the Content Security Policy, which carries a fresh nonce for each request; next.config.ts sends
-// the fixed headers on every path, static files included. Each origin here was a decision, and
-// widening one needs another.
+// The web app's security headers, from one place (WEB-ACT-12). src/proxy.ts sends the Content
+// Security Policy, which carries a fresh nonce for each request; next.config.ts sends the fixed
+// headers on every path, static files included. Each origin here was a decision, and widening one
+// needs another.
 import { isLocalStack } from "./supabase-settings";
 
 /** Stripe.js, which shows the ID check in a modal on Curio's own page. */
@@ -12,7 +12,7 @@ const TURNSTILE = "https://challenges.cloudflare.com";
 /** Mapbox GL JS, in a classic 2D style, which needs no WebAssembly (OWASP A02). */
 const MAPBOX = ["https://api.mapbox.com", "https://events.mapbox.com"];
 
-export type CspSettings = {
+type CspSettings = {
   /** The Supabase project's address, for the Data API, Realtime and Storage. */
   supabaseUrl: string | undefined;
   /** The Sentry DSN, whose host receives error reports (T16). */
@@ -122,6 +122,6 @@ export const FIXED_HEADERS: readonly { key: string; value: string }[] = [
   { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
   {
     key: "Permissions-Policy",
-    value: `camera=(self "${STRIPE_JS}"), microphone=(), geolocation=(self), payment=(), usb=(), browsing-topics=()`,
+    value: `camera=(self "${STRIPE_JS}"), microphone=(), geolocation=(self), payment=(), usb=()`,
   },
 ];

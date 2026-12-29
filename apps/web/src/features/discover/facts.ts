@@ -1,5 +1,5 @@
 import type { NearbyActivity } from "@curio/contracts";
-import { STATUS_NAMES, statusAt } from "@/shared/status";
+import { spacesText, STATUS_NAMES, statusAt } from "@/shared/status";
 import { startsIn } from "@/shared/times";
 import { ageRange } from "@/shared/ui/Badges";
 
@@ -27,9 +27,7 @@ export function factsOf(
   const soon = Date.parse(starts_at) - now <= SOON_MS;
   const hosting = activity.host_id === viewerId;
   return {
-    spaces:
-      status === "scheduled" &&
-      `${spaces_left} ${spaces_left === 1 ? "space" : "spaces"} left`,
+    spaces: status === "scheduled" && spacesText(spaces_left),
     ages: Object.keys(age_bands).sort().map(ageRange),
     host: hostel_name ?? (hosting ? "you" : activity.host_name),
     countdown: upcoming && soon && startsIn(starts_at, now),

@@ -1,8 +1,7 @@
--- The sign-up trigger (data dictionary, profiles: "A trigger creates it at sign-up, and onboarding
--- fills it in"). Supabase Auth inserts into auth.users as its own role, which a test can't
--- become, so this inserts as the migrations' role and checks in the catalogue what makes the
--- real path work: the function runs as its owner. T08 also checked once through the local Auth
--- API.
+-- The sign-up trigger, which makes a profile for onboarding to fill in. Supabase Auth inserts into
+-- auth.users as its own role, which a test can't become, so this inserts as the migrations' role
+-- and checks in the catalogue what makes the real path work: the function runs as its owner. T08
+-- also checked once through the local Auth API.
 begin;
 create extension if not exists pgtap with schema extensions;
 select plan(13);
@@ -96,8 +95,7 @@ select ok(
   'DB-JOB-01 the trigger is enabled, and fires after each insert only'
 );
 
--- Beyond DB-JOB-01's case: the dictionary's "deleted with it", which shows the profile doesn't
--- stop Auth deleting an account (account deletion).
+-- Beyond DB-JOB-01's case: a profile goes with its account, so it doesn't stop Auth deleting one.
 delete from auth.users where id = '11111111-1111-4111-8111-111111111111';
 select is_empty(
   $$ select id from public.profiles where id = '11111111-1111-4111-8111-111111111111' $$,

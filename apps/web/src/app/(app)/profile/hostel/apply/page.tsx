@@ -3,10 +3,9 @@ import { redirect } from "next/navigation";
 import { HostelApplicationForm } from "@/features/hostels/HostelApplicationForm";
 import { VerifiedGuard } from "@/features/verification/VerifiedGuard";
 import { latestHostelApplication } from "@/server/hostels";
-import { requireMyProfile } from "@/server/profile";
+import { requireOnboarded } from "@/server/profile";
 import { standingOf } from "@/server/verification";
 import { countries } from "@/shared/names";
-import { onboardingPath } from "@/shared/navigation";
 
 export const metadata: Metadata = { title: "Register a hostel" };
 
@@ -14,9 +13,7 @@ const PATH = "/profile/hostel/apply";
 
 /** S40 Register a hostel, for someone whose ID is checked (FR-HOS-01, FR-VER-05). */
 export default async function RegisterHostel() {
-  const profile = await requireMyProfile(PATH);
-  // Someone who hasn't finished onboarding does that first, then comes back here.
-  if (!profile.onboarded) redirect(onboardingPath(PATH));
+  const profile = await requireOnboarded(PATH);
   const application = await latestHostelApplication(PATH);
   // Only a rejected one can be sent again.
   if (application && application.status !== "rejected")

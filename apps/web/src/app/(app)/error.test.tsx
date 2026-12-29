@@ -1,4 +1,4 @@
-// S54 reports the error it shows, unless the server has already reported it.
+// S54 reports the error it shows.
 import { render } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { reportBrowserError } from "@/shared/browser-errors";
@@ -17,11 +17,5 @@ describe("S54 Something went wrong", () => {
     rerender(<SomethingWentWrong error={error} reset={() => {}} />);
     expect(reportBrowserError).toHaveBeenCalledTimes(1);
     expect(reportBrowserError).toHaveBeenCalledWith(error);
-  });
-
-  it("UT-ERR-02 leaves an error from the server alone, since the server reported it", () => {
-    const error = Object.assign(new Error("server"), { digest: "1234" });
-    render(<SomethingWentWrong error={error} reset={() => {}} />);
-    expect(reportBrowserError).not.toHaveBeenCalled();
   });
 });

@@ -1,39 +1,43 @@
 "use client";
 
 import { IconLogout } from "@tabler/icons-react";
-import { useState, useTransition } from "react";
+import { useTransition } from "react";
+import { answerOf } from "../answer";
+import { useToast } from "../ui/Toast";
+
+export type SignOut = () => Promise<
+  { ok: true } | { ok: false; message: string } | undefined
+>;
 
 /**
- * Sign out, showing why if it couldn't (S07 and the profile menu). `signOut` is the auth feature's
- * action, which the page passes in, since shared code imports no feature.
+ * Sign out, saying why if it couldn't in a toast, since the profile menu it sits in can close
+ * before the answer comes. `signOut` is the auth feature's action, which the page passes in, since
+ * shared code imports no feature.
  */
 export function SignOutButton({
   signOut,
   className,
 }: {
-  signOut: () => Promise<{ ok: boolean; message?: string } | undefined>;
+  signOut: SignOut;
   className?: string;
 }) {
-  const [failure, setFailure] = useState<string | null>(null);
+  const showToast = useToast();
   const [pending, startTransition] = useTransition();
   return (
-    <>
-      <button
-        type="button"
-        disabled={pending}
-        className={className}
-        onClick={() =>
-          startTransition(async () => {
-            // Signed out, the action has already sent the browser on.
-            const result = await signOut();
-            if (result?.ok === false) setFailure(result.message ?? null);
-          })
-        }
-      >
-        <IconLogout aria-hidden="true" />
-        Sign out
-      </button>
-      {failure && <span role="alert">{failure}</span>}
-    </>
+    <button
+      type="button"
+      disabled={pending}
+      className={className}
+      onClick={() =>
+        startTransition(async () => {
+          // Signed out, the action has already sent the browser on.
+          const result = await answerOf(signOut());
+          if (result?.ok === false) showToast({ message: result.message });
+        })
+      }
+    >
+      <IconLogout aria-hidden="true" />
+      Sign out
+    </button>
   );
 }

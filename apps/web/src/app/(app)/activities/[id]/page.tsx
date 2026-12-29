@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { ActivityPage } from "@/features/discover/ActivityPage";
 import { activityDetails } from "@/server/activities";
-import { requireMyProfile } from "@/server/profile";
+import { requireOnboarded } from "@/server/profile";
 import { standingOf } from "@/server/verification";
-import { onboardingPath } from "@/shared/navigation";
 
 export const metadata: Metadata = { title: "Activity" };
 
@@ -14,9 +13,7 @@ export default async function Activity({
 }: PageProps<"/activities/[id]">) {
   const { id } = await params;
   const here = `/activities/${id}`;
-  const profile = await requireMyProfile(here);
-  // Someone who hasn't finished onboarding does that first, then comes back here.
-  if (!profile.onboarded) redirect(onboardingPath(here));
+  const profile = await requireOnboarded(here);
   const [read, standing] = await Promise.all([
     activityDetails(id),
     standingOf(profile),

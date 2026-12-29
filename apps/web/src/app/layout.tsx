@@ -13,8 +13,9 @@ export const metadata: Metadata = {
 };
 
 /**
- * Every page: the theme and its pixel type, the skip link, the toasts and the error reporter. Whether a page
- * has the shell is up to its group: (app) has it for someone signed in, (plain) never does.
+ * Every page: the theme and its pixel type, the skip link, the toasts and the error reporter.
+ * Whether a page has the shell is up to its group: (app) has it for someone signed in, (plain)
+ * never does.
  */
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   // Every page renders on request, so each gets the fresh nonce its CSP names: Next can stamp a

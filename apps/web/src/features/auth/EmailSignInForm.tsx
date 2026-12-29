@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from "react";
 import type { ActionFailure } from "@/server/action";
+import { answerOf } from "@/shared/answer";
 import { Banner } from "@/shared/ui/Banner";
 import { Button } from "@/shared/ui/Button";
 import { TextField } from "@/shared/ui/fields";
@@ -74,10 +75,9 @@ export function EmailSignInForm({
   function sendCode(event: FormEvent) {
     event.preventDefault();
     startTransition(async () => {
-      const result = await requestCode({
-        email: address,
-        captchaToken: captcha,
-      });
+      const result = await answerOf(
+        requestCode({ email: address, captchaToken: captcha }),
+      );
       // A CAPTCHA token works once, so the next request gets a fresh widget.
       setCaptcha(null);
       setWidget((count) => count + 1);
@@ -94,7 +94,9 @@ export function EmailSignInForm({
     event.preventDefault();
     startTransition(async () => {
       // Once signed in, the action has already sent the browser on.
-      const result = await signInWithCode({ email: address, code, next });
+      const result = await answerOf(
+        signInWithCode({ email: address, code, next }),
+      );
       if (result && !result.ok) setFailure(result);
     });
   }

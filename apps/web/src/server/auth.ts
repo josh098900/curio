@@ -14,8 +14,8 @@ import { createSupabase, type ServerSupabase } from "./supabase";
 
 /**
  * Sign-in, as a sign-in action sees it: one call to Supabase Auth at most, which sets the session
- * cookie when it signs someone in (ADR-010). Like the backend calls, a refusal is thrown as a
- * BackendFailure holding one of Curio's codes, and anything else is UNAVAILABLE, reported.
+ * cookie when it signs someone in. Like the backend calls, a refusal is thrown as a BackendFailure
+ * holding one of Curio's codes, and anything else is UNAVAILABLE, reported.
  */
 export type SignIn = {
   /** Emails a code and a sign-in link (S02). Auth checks the CAPTCHA token first. */
@@ -32,8 +32,8 @@ export type SignIn = {
 };
 
 /**
- * Auth's refusal as one of Curio's codes, or null when it isn't
- * an answer someone can act on. Auth gives a wrong code and an expired one the same answer.
+ * Auth's refusal as one of Curio's codes, or null when it isn't an answer someone can act on. Auth
+ * gives a wrong code and an expired one the same answer.
  */
 function refusal(error: AuthError): ApiError | null {
   if (error.status === 429) return apiError("RATE_LIMITED");

@@ -1,8 +1,8 @@
 // The Supabase values the web app holds and the session cookie's settings, shared by the data
-// access layer (src/server) and src/proxy.ts. Both values are public: anything
-// secret belongs in an Edge Function.
+// access layer (src/server) and src/proxy.ts. Both values are public: anything secret belongs in an
+// Edge Function.
 
-export type SupabaseSettings = { url: string; publishableKey: string };
+type SupabaseSettings = { url: string; publishableKey: string };
 
 /** The project's address and publishable key, or null when either isn't set. */
 export function supabaseSettings(): SupabaseSettings | null {

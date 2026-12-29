@@ -58,7 +58,7 @@ export function fieldsOf(raw: unknown): Record<string, unknown> {
 export const noInput: InputParser<undefined> = (raw) =>
   raw === undefined ? { value: undefined } : { fields: { input: "invalid" } };
 
-export type ActionCall<Input> = {
+type ActionCall<Input> = {
   user: SessionUser;
   input: Input;
   backend: Backend;
@@ -80,9 +80,9 @@ function failure(
 }
 
 /**
- * Makes a server action. Every one is made this way (.claude/rules/frontend/web.md), and the tests find
- * each one in src/features/<feature>/actions.ts and check it (WEB-ACT-01, 02 and 04). A server
- * action is a public endpoint, so in order it:
+ * Makes a server action. Every one is made this way, and the tests find each one in
+ * src/features/<feature>/actions.ts and check it (WEB-ACT-01, 02 and 04). A server action is a
+ * public endpoint, so in order it:
  * 1. checks the session with getClaims(), sending anyone signed out to sign in, or to S56 if their
  *    session stopped working, and back to the page they posted from afterwards (E2E-20);
  * 2. validates the input, refusing it with field messages before anything reaches the backend;

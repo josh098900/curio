@@ -1,15 +1,17 @@
 // Discover on the local stack. The list (S13, S15) opens near where Vercel says the connection is,
 // then near a place found by searching, then near the device; the feed (S09) shows a phone one card
-// at a time; the map (S11, S12) has pins to press; the filters (S14) narrow all three. Playwright sends Vercel's headers and answers for
-// Mapbox, so nothing leaves the machine.
+// at a time; the map (S11, S12) has pins to press; the filters (S14) narrow all three. Playwright
+// sends Vercel's headers and answers for Mapbox, so nothing leaves the machine.
+import type { Point } from "@curio/contracts";
 import { expect, test, type Page } from "@playwright/test";
 import { dateAt, daysAfter } from "@/shared/times";
-import { connectionAt, publish, quietSpot, type Point } from "./activities";
+import { connectionAt, publish, quietSpot } from "./activities";
 import { standInForMapbox } from "./mapbox";
 import {
   cspViolations,
   heading,
   onboard,
+  PHONE,
   seriousIssues,
   storedIn,
 } from "./support";
@@ -23,13 +25,6 @@ const switchTo = (page: Page, name: string) =>
 /** How far past the screen the page itself reaches, and so scrolls. */
 const overflowOf = (page: Page) =>
   page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
-
-/** What Safari leaves of a recent iPhone's screen. */
-const PHONE = {
-  viewport: { width: 393, height: 660 },
-  hasTouch: true,
-  isMobile: true,
-};
 
 for (const colorScheme of ["light", "dark"] as const) {
   test(`E2E-23 Discover opens near the connection, then near a place searched for, then near the device, keeping none of them, with no critical or serious axe issues (${colorScheme})`, async ({

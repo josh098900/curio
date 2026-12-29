@@ -18,3 +18,7 @@ export function statusAt(
   if (Date.parse(activity.starts_at) <= now) return "in_progress";
   return activity.status;
 }
+
+/** How many more people can join, in words. */
+export const spacesText = (left: number) =>
+  `${left} ${left === 1 ? "space" : "spaces"} left`;

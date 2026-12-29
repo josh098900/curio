@@ -1,8 +1,5 @@
-import { checkPhoto, PHOTO_NAMES } from "@curio/contracts";
+import { checkPhoto, isPhotoPath } from "@curio/contracts";
 import { photoOf } from "@/server/profile";
-
-const USER_ID =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 /** Kept out of shared devices' caches, which outlive a sign-out. */
 const NOT_STORED = { "Cache-Control": "private, no-store" };
@@ -19,10 +16,8 @@ export async function GET(
   { params }: RouteContext<"/avatars/[userId]/[name]">,
 ) {
   const { userId, name } = await params;
-  const photo =
-    USER_ID.test(userId) && PHOTO_NAMES.includes(name)
-      ? await photoOf(`${userId}/${name}`)
-      : null;
+  const path = `${userId}/${name}`;
+  const photo = isPhotoPath(path) ? await photoOf(path) : null;
   const verdict = photo && (await checkPhoto(photo));
   if (!photo || !verdict || !("type" in verdict))
     return new Response(null, { status: 404, headers: NOT_STORED });

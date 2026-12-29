@@ -1,5 +1,5 @@
-// Signing in by email on the local stack (ADR-010): the real Auth, Turnstile's test keys, and the
-// sign-in emails read from the local inbox.
+// Signing in by email on the local stack: the real Auth, Turnstile's test keys, and the sign-in
+// emails read from the local inbox.
 import { expect, test } from "@playwright/test";
 import {
   askForCode,

@@ -1,39 +1,10 @@
 // Registering a hostel on the local stack (S30, S40, S41), its place found with a stand-in for
 // Mapbox's search.
 import { expect, test, type Page } from "@playwright/test";
-import { standInForMapbox } from "./mapbox";
-import {
-  cspViolations,
-  heading,
-  seriousIssues,
-  sessionOf,
-  supabase,
-} from "./support";
+import { callAs } from "./activities";
+import { PLAZA_MAYOR, standInForMapbox } from "./mapbox";
+import { cspViolations, heading, seriousIssues } from "./support";
 import { becomeVerified, onVerify } from "./verified";
-
-/** In Madrid, so a time zone taken from anywhere but the pin would show. */
-const PLAZA_MAYOR = {
-  name: "Plaza Mayor",
-  where: "Madrid, Spain",
-  lat: 40.4155,
-  lng: -3.7074,
-};
-
-/** The signed-in person's applications, read with their own session. */
-async function applicationsOf(page: Page) {
-  const { accessToken } = await sessionOf(page);
-  const response = await fetch(
-    `${supabase.url}/rest/v1/rpc/my_hostel_applications`,
-    {
-      method: "POST",
-      headers: {
-        apikey: supabase.key,
-        Authorization: `Bearer ${accessToken}`,
-      },
-    },
-  );
-  return response.json();
-}
 
 const openFromProfile = async (page: Page) => {
   await page.goto("/profile");
@@ -103,7 +74,10 @@ for (const colorScheme of ["light", "dark"] as const) {
     await expect(page).toHaveURL("/profile/hostel");
     await expect(submit).toHaveCount(0);
 
-    const [application, ...others] = await applicationsOf(page);
+    const [application, ...others] = await callAs(
+      page,
+      "my_hostel_applications",
+    );
     expect(others).toEqual([]);
     expect(application).toMatchObject({
       name: "Hostal del Sol",

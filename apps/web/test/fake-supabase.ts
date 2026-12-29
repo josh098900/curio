@@ -28,7 +28,7 @@ const base64url = (value: string | ArrayBuffer) =>
     typeof value === "string" ? value : new Uint8Array(value),
   ).toString("base64url");
 
-export type SigningKey = {
+type SigningKey = {
   privateKey: CryptoKey;
   jwk: JsonWebKey & { kid: string };
 };
@@ -210,7 +210,7 @@ export function refreshedSession(accessToken: string) {
   };
 }
 
-export type FakeCall = {
+type FakeCall = {
   method: string;
   path: string;
   authorization: string | null;
@@ -232,7 +232,7 @@ export const hangs: Responder = (_call, request, signal = request.signal) =>
     signal.addEventListener("abort", () => reject(signal.reason)),
   );
 
-export type FakeNetwork = {
+type FakeNetwork = {
   calls: FakeCall[];
   /**
    * The calls a server action makes: to the Data API, an Edge Function or Storage, or, for a

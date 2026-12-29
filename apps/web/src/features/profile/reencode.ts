@@ -3,8 +3,8 @@ const LONGEST_SIDE = 1024;
 
 /**
  * A photo drawn again as a JPEG, at most 1,024 pixels on its longest side, which leaves behind
- * everything in the file but the picture, its location and camera details among them (open
- * question 27). Null when the browser can't read it as a picture.
+ * everything in the file but the picture, its location and camera details among them. Null when the
+ * browser can't read it as a picture.
  */
 export async function reencode(photo: Blob): Promise<Blob | null> {
   try {

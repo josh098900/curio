@@ -13,7 +13,7 @@ import {
   unauthorized,
 } from "../_shared/errors.ts";
 import { describeFailure } from "../_shared/failure.ts";
-import { type Logger, requestId } from "../_shared/log.ts";
+import { type LogFields, type Logger, requestId } from "../_shared/log.ts";
 import {
   type ApplyOutcome,
   DOB_READABLE_FOR_MS,
@@ -179,9 +179,35 @@ function answer(handle: SessionHandle, client: Client): Response {
   });
 }
 
+/** Refuses to start a check, and logs why. */
+function refuse(
+  log: Logger,
+  code: Exclude<ErrorCode, "INVALID_INPUT">,
+  about: LogFields = {},
+): Response {
+  log.info("start_refused", { code, ...about });
+  return errorResponse(code);
+}
+
 export function verificationHandler(
   deps: Dependencies,
 ): (request: Request) => Promise<Response> {
+  /** Applies a session's result, and logs what came of it. */
+  async function apply(
+    session: string,
+    result: Result,
+    log: Logger,
+  ): Promise<ApplyOutcome> {
+    const outcome = await deps.store.apply(session, result);
+    log.info("result_applied", {
+      session,
+      outcome,
+      status: result.status,
+      last_error_code: result.last_error_code,
+    });
+    return outcome;
+  }
+
   async function start(
     request: Request,
     userId: string,
@@ -194,19 +220,12 @@ export function verificationHandler(
     }
 
     const refused = refusal(await deps.store.profile(userId));
-    if (refused) {
-      log.info("start_refused", { code: refused });
-      return errorResponse(refused);
-    }
+    if (refused) return refuse(log, refused);
     // A check being processed can't be resumed or replaced, and its result is on its way: no
     // try is used and Stripe isn't asked.
     const latest = await deps.store.latestSession(userId);
     if (latest?.status === "processing") {
-      log.info("start_refused", {
-        code: "NOT_VERIFIED",
-        session: latest.sessionId,
-      });
-      return errorResponse("NOT_VERIFIED");
+      return refuse(log, "NOT_VERIFIED", { session: latest.sessionId });
     }
 
     // Its own short transaction: the bucket's lock is never held across a call to Stripe. A
@@ -216,8 +235,7 @@ export function verificationHandler(
     } catch (error) {
       const code = curioCode(error);
       if (code !== "RATE_LIMITED" && code !== "NOT_ALLOWED") throw error;
-      log.info("start_refused", { code });
-      return errorResponse(code);
+      return refuse(log, code);
     }
 
     const { provider, name } = deps.provider();
@@ -230,18 +248,9 @@ export function verificationHandler(
         now,
       );
       if (result) {
-        const outcome = await deps.store.apply(latest.sessionId, result);
-        log.info("result_applied", {
-          session: latest.sessionId,
-          outcome,
-          status: result.status,
-          last_error_code: result.last_error_code,
-        });
+        await apply(latest.sessionId, result, log);
         const after = refusal(await deps.store.profile(userId));
-        if (after) {
-          log.info("start_refused", { code: after });
-          return errorResponse(after);
-        }
+        if (after) return refuse(log, after);
       }
       if (result?.status === "requires_input") {
         const handle = await provider.resumeSession(
@@ -253,11 +262,7 @@ export function verificationHandler(
         return answer(handle, client);
       }
       if (result?.status === "processing") {
-        log.info("start_refused", {
-          code: "NOT_VERIFIED",
-          session: latest.sessionId,
-        });
-        return errorResponse("NOT_VERIFIED");
+        return refuse(log, "NOT_VERIFIED", { session: latest.sessionId });
       }
       // A result that can't be applied yet: a new session now would stop it reaching the
       // profile.
@@ -310,13 +315,7 @@ export function verificationHandler(
           log.warn("result_skipped", { session: session.sessionId });
           continue;
         }
-        const outcome = await deps.store.apply(session.sessionId, result);
-        log.info("result_applied", {
-          session: session.sessionId,
-          outcome,
-          status: result.status,
-          last_error_code: result.last_error_code,
-        });
+        const outcome = await apply(session.sessionId, result, log);
         if (outcome === "applied") updated++;
       } catch (error) {
         // One session's failure doesn't stop the rest; the next run tries it again.

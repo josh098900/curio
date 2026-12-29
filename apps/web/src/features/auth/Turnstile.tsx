@@ -2,6 +2,7 @@
 
 import Script from "next/script";
 import { useEffect, useRef, useState } from "react";
+import { reportBrowserError } from "@/shared/browser-errors";
 import { Banner } from "@/shared/ui/Banner";
 import { Button } from "@/shared/ui/Button";
 import styles from "./Turnstile.module.css";
@@ -21,10 +22,10 @@ declare global {
 }
 
 /**
- * Cloudflare Turnstile, the CAPTCHA Auth checks before it emails a code. Its script
- * loads only here, with the page's nonce (WEB-ACT-12), and each token it gives works once, so the
- * form mounts a fresh widget for each request. When the widget fails, or its script doesn't load,
- * an alert says so, with a way to try again.
+ * Cloudflare Turnstile, the CAPTCHA Auth checks before it emails a code. Its script loads only
+ * here, with the page's nonce (WEB-ACT-12), and each token it gives works once, so the form mounts
+ * a fresh widget for each request. When the widget fails, or its script doesn't load, an alert says
+ * so, with a way to try again.
  */
 export function Turnstile({
   siteKey,
@@ -43,20 +44,29 @@ export function Turnstile({
   useEffect(() => {
     const container = box.current;
     if (!ready || !container || !window.turnstile) return;
-    const widget = window.turnstile.render(container, {
-      sitekey: siteKey,
-      callback: (token: string) => {
-        // Turnstile may try again by itself after an error.
-        setFailed(null);
-        onToken(token);
-      },
-      "expired-callback": () => onToken(null),
-      "error-callback": () => {
-        onToken(null);
-        setFailed("widget");
-      },
-      theme: "auto",
-    });
+    let widget: string;
+    try {
+      widget = window.turnstile.render(container, {
+        sitekey: siteKey,
+        callback: (token: string) => {
+          // Turnstile may try again by itself after an error.
+          setFailed(null);
+          onToken(token);
+        },
+        "expired-callback": () => onToken(null),
+        "error-callback": () => {
+          onToken(null);
+          setFailed("widget");
+        },
+        theme: "auto",
+      });
+    } catch (error) {
+      // It throws on a site key that can't be one, which would take the whole page with it.
+      reportBrowserError(error);
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- Its one failure not told by callback.
+      setFailed("widget");
+      return;
+    }
     return () => window.turnstile?.remove(widget);
   }, [ready, siteKey, onToken, attempt]);
 

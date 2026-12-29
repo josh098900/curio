@@ -22,21 +22,21 @@ import { createSupabase, type ServerSupabase } from "./supabase";
 /** The signed-in user, as the rest of the app sees them: their id and nothing else. */
 export type SessionUser = { id: string };
 
-export type SessionCheck =
+type SessionCheck =
   | { user: SessionUser; email: string | null }
   | { signedOut: true }
   | { unavailable: true };
 
 /**
- * Who the session cookie belongs to, verified. getClaims() checks the access token's
- * signature against the project's published keys, refreshing an expiring session first, so a
- * forged or tampered cookie, or one whose refresh token has expired or been revoked, counts as
- * signed out (WEB-ACT-02). getSession() would read the cookie without checking it, so it's never
- * called (WEB-ACT-03).
+ * Who the session cookie belongs to, verified. getClaims() checks the access token's signature
+ * against the project's published keys, refreshing an expiring session first, so a forged or
+ * tampered cookie, or one whose refresh token has expired or been revoked, counts as signed out
+ * (WEB-ACT-02). getSession() would read the cookie without checking it, so it's never called
+ * (WEB-ACT-03).
  *
  * A token stays valid until it expires, so a session signed out on another device keeps working
- * until then. Suspension and deletion don't rely on ending sessions: the functions
- * that act, and the access rules, check the account's status in the database.
+ * until then. Suspension and deletion don't rely on ending sessions: the functions that act, and
+ * the access rules, check the account's status in the database.
  */
 export async function checkSession(
   supabase: ServerSupabase,
@@ -98,10 +98,11 @@ export async function signedInAddress(): Promise<string | null> {
 }
 
 /**
- * The session's access token, for the browser's live connection: the session cookie is HttpOnly, so page scripts can't read it themselves. It lasts 15
- * minutes at most, and the refresh token never leaves the server. The token read from the cookie is
- * itself verified, so what's handed over is what was checked. For a server action, whose session
- * action() has checked and, if it was about to expire, refreshed.
+ * The session's access token, for the browser's live connection: the session cookie is HttpOnly, so
+ * page scripts can't read it themselves. It lasts 15 minutes at most, and the refresh token never
+ * leaves the server. The token read from the cookie is itself verified, so what's handed over is
+ * what was checked. For a server action, whose session action() has checked and, if it was about to
+ * expire, refreshed.
  */
 export async function verifiedAccessToken(): Promise<LiveToken> {
   const token = storedAccessToken((await cookies()).getAll());
@@ -115,11 +116,10 @@ export async function verifiedAccessToken(): Promise<LiveToken> {
 }
 
 /**
- * AuthGuard: a page only signed-in people may see
- * calls this with its own path. It returns the user, or sends the person away and never returns:
- * to S56 "You've been signed out" if they came with a session that no longer works, and straight
- * to sign-in if they came with none. Either way, `next` brings them back, if it's a path on
- * Curio itself.
+ * AuthGuard: a page only signed-in people may see calls this with its own path. It returns the
+ * user, or sends the person away and never returns: to S56 "You've been signed out" if they came
+ * with a session that no longer works, and straight to sign-in if they came with none. Either way,
+ * `next` brings them back, if it's a path on Curio itself.
  */
 export async function requireUser(path: string): Promise<SessionUser> {
   const user = await currentUser();

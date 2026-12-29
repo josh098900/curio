@@ -11,13 +11,17 @@ import {
 import { useRouter } from "next/navigation";
 import { ana as onboardedAna } from "../../../test/my-profile";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { refusal } from "../../../test/answers";
 import { saveProfile, uploadPhoto } from "./actions";
 import { ProfileForm } from "./ProfileForm";
 import { reencode } from "./reencode";
 
 vi.mock("./actions", () => ({ saveProfile: vi.fn(), uploadPhoto: vi.fn() }));
 vi.mock("./reencode", () => ({ reencode: vi.fn() }));
-vi.mock("next/navigation", () => ({ useRouter: vi.fn() }));
+vi.mock("next/navigation", async (original) => ({
+  ...(await original<typeof import("next/navigation")>()),
+  useRouter: vi.fn(),
+}));
 
 const ana = { ...onboardedAna, onboarded: false };
 const push = vi.fn();
@@ -53,13 +57,6 @@ async function submit() {
   });
 }
 
-const refused = (fields: Record<string, string>) => ({
-  ok: false as const,
-  code: "INVALID_INPUT" as const,
-  message: ERROR_MESSAGES.INVALID_INPUT,
-  fields,
-});
-
 beforeEach(() => {
   vi.mocked(useRouter).mockReturnValue({ push } as never);
   vi.stubGlobal("URL", { ...URL, createObjectURL: () => "blob:preview" });
@@ -72,7 +69,10 @@ afterEach(() => {
 describe("UT-ERR-03 ProfileForm", () => {
   it("UT-ERR-03 each field's message appears beside it, with Check the highlighted fields above", async () => {
     vi.mocked(saveProfile).mockResolvedValue(
-      refused({ display_name: "This is too long", home_country: "Check this" }),
+      refusal("INVALID_INPUT", {
+        display_name: "This is too long",
+        home_country: "Check this",
+      }),
     );
     form();
     await submit();
@@ -88,7 +88,9 @@ describe("UT-ERR-03 ProfileForm", () => {
   });
 
   it("UT-ERR-03 a refusal naming no field the form shows still says Check the highlighted fields", async () => {
-    vi.mocked(saveProfile).mockResolvedValue(refused({ input: "Check this" }));
+    vi.mocked(saveProfile).mockResolvedValue(
+      refusal("INVALID_INPUT", { input: "Check this" }),
+    );
     form();
     await submit();
     expect(screen.getByRole("alert")).toHaveTextContent(
@@ -112,7 +114,9 @@ describe("UT-ERR-03 ProfileForm", () => {
   });
 
   it("names the current photo, so a new one goes into the other name until the save makes it current", async () => {
-    vi.mocked(uploadPhoto).mockResolvedValue(refused({ photo: "invalid" }));
+    vi.mocked(uploadPhoto).mockResolvedValue(
+      refusal("INVALID_INPUT", { photo: "invalid" }),
+    );
     form({ ...ana, avatarPath: `${ana.id}/avatar` });
     await choosePhoto();
     await submit();
@@ -120,4 +124,29 @@ describe("UT-ERR-03 ProfileForm", () => {
     expect(sent.get("current")).toBe(`${ana.id}/avatar`);
     expect(saveProfile).not.toHaveBeenCalled();
   });
+
+  it.each([
+    ["uploading the photo", uploadPhoto],
+    ["saving", saveProfile],
+  ])(
+    "WEB-UI-28 a lost connection while %s says so, and keeps what was typed",
+    async (_step, action) => {
+      vi.mocked(uploadPhoto).mockResolvedValue({
+        ok: true,
+        data: { path: `${ana.id}/avatar` },
+      });
+      vi.mocked(action).mockRejectedValue(new TypeError("offline"));
+      form();
+      fireEvent.change(screen.getByLabelText("Display name"), {
+        target: { value: "Ana M" },
+      });
+      await choosePhoto();
+      await submit();
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        ERROR_MESSAGES.UNAVAILABLE,
+      );
+      expect(screen.getByLabelText("Display name")).toHaveValue("Ana M");
+      expect(push).not.toHaveBeenCalled();
+    },
+  );
 });

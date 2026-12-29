@@ -108,7 +108,7 @@ describe("GET /auth/google and /auth/apple when Auth can't be asked", () => {
   });
 });
 
-// Sign in with Apple (FR-ACC-06) works only while APPLE_SIGN_IN is on (ADR-010).
+// Sign in with Apple (FR-ACC-06) works only while APPLE_SIGN_IN is on.
 describe("GET /auth/apple", () => {
   it("is not found while Apple sign-in is off", async () => {
     vi.stubEnv("APPLE_SIGN_IN", "off");

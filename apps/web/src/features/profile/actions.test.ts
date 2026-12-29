@@ -125,6 +125,20 @@ describe("saveProfile", () => {
       avatar_path: `${USER_ID}/avatar`,
     });
   });
+
+  it("WEB-ACT-04 a photo that isn't one of anyone's two is refused before the database", async () => {
+    const { result, network } = await runSignedIn(saveProfile, {
+      displayName: "Ana",
+      languages: [],
+      avatarPath: `${USER_ID}/avatar\u0000`,
+    });
+    expect(result).toMatchObject({
+      ok: false,
+      code: "INVALID_INPUT",
+      fields: { avatar_path: "Check this" },
+    });
+    expect(network.backendCalls()).toEqual([]);
+  });
 });
 
 describe("completeOnboarding", () => {
@@ -142,6 +156,24 @@ describe("completeOnboarding", () => {
     });
     expect(network.backendCalls()).toEqual([]);
   });
+
+  it.each(["0", "\u0000"])(
+    "WEB-ACT-04 terms version %j is refused before the database",
+    async (termsVersion) => {
+      const { result, network } = await runSignedIn(completeOnboarding, {
+        displayName: "Ana",
+        over18: true,
+        acceptsTerms: true,
+        termsVersion,
+      });
+      expect(result).toMatchObject({
+        ok: false,
+        code: "INVALID_INPUT",
+        fields: { terms_version: "Check this" },
+      });
+      expect(network.backendCalls()).toEqual([]);
+    },
+  );
 
   it.each([
     [null, "/"],

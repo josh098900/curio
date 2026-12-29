@@ -1,5 +1,5 @@
--- The activity_status view at each edge (FR-ACT-10, D13, ADR-008), with the clock pinned
--- through private.now(). The rows are made here, with their own ids, so the test doesn't depend on the seed cast.
+-- The activity_status view at each edge (FR-ACT-10), with the clock pinned through private.now().
+-- The rows are made here, with their own ids, so the test doesn't depend on the seed cast.
 begin;
 create extension if not exists pgtap with schema extensions;
 select plan(18);
@@ -39,7 +39,7 @@ create function pg_temp.joined_count_of(activity uuid) returns integer
 
 select columns_are(
   'public', 'activity_status', array['activity_id', 'status', 'joined_count'],
-  'DB-JOB-10 the view has the data dictionary''s columns'
+  'DB-JOB-10 the view has its three columns and no more'
 );
 
 select set_config('curio.test_now', '2027-01-10 12:00:00+00', true);

@@ -1,7 +1,8 @@
--- Two calls at the same moment (T33). join_activity locks the caller's profile before it checks their
--- account, and the activity before it looks at anything a block, a cancellation or another join could
--- be changing, so the second call waits for the first and then sees what it did. The two connections of tests.connect_racers() commit for real, so the end
--- deletes what they made. The joiners are sta, hal and bea, whose join buckets no other test commits.
+-- Two calls at the same moment (T33). join_activity locks the caller's profile before it checks
+-- their account, and the activity before it looks at anything a block, a cancellation or another
+-- join could be changing, so the second call waits for the first and then sees what it did. The two
+-- connections of tests.connect_racers() commit for real, so the end deletes what they made. The
+-- joiners are sta, hal and bea, whose join buckets no other test commits.
 begin;
 create extension if not exists pgtap with schema extensions;
 create extension if not exists dblink with schema extensions;

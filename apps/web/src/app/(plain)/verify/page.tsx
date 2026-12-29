@@ -1,11 +1,10 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
-import { redirect } from "next/navigation";
 import { ProfilePage } from "@/features/profile/ProfilePage";
 import { VerifyIdCard } from "@/features/verification/VerifyIdCard";
-import { requireMyProfile } from "@/server/profile";
+import { requireOnboarded } from "@/server/profile";
 import { myVerification } from "@/server/verification";
-import { onboardingPath, safeNextPath, withNext } from "@/shared/navigation";
+import { safeNextPath, withNext } from "@/shared/navigation";
 import { SignedInAs } from "../SignedInAs";
 
 export const metadata: Metadata = { title: "Verify my ID" };
@@ -16,9 +15,7 @@ export default async function VerifyMyId({
 }: PageProps<"/verify">) {
   const next = safeNextPath((await searchParams).next);
   const here = withNext("/verify", next);
-  const profile = await requireMyProfile(here);
-  // Someone who hasn't finished onboarding does that first, then comes back here.
-  if (!profile.onboarded) redirect(onboardingPath(here));
+  const profile = await requireOnboarded(here);
   return (
     <ProfilePage back={next ?? "/profile"}>
       <VerifyIdCard

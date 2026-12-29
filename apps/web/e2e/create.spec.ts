@@ -1,7 +1,7 @@
 // Creating an activity on the local stack (S24, S25), its meeting point found with a stand-in for
 // Mapbox's search.
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { standInForMapbox } from "./mapbox";
+import { PLAZA_MAYOR, standInForMapbox } from "./mapbox";
 import {
   cspViolations,
   heading,
@@ -15,13 +15,6 @@ import { becomeVerified, onVerify } from "./verified";
 // The meeting point is in Madrid, an hour ahead of here, and never on UTC as CI is, so times sent in
 // any zone but its own would show.
 test.use({ timezoneId: "Europe/London" });
-
-const PLAZA_MAYOR = {
-  name: "Plaza Mayor",
-  where: "Madrid, Spain",
-  lat: 40.4155,
-  lng: -3.7074,
-};
 
 /** Tomorrow at a time of day, as a datetime-local input takes it. */
 function tomorrowAt(time: string) {
@@ -67,6 +60,26 @@ async function hostedBy(page: Page) {
   );
   return response.json();
 }
+
+test("WEB-UI-29 what's typed in the form stays when the connection drops while the map's code is on its way, and the map can be tried again", async ({
+  page,
+}) => {
+  const code = "**/_next/static/**/*.js";
+  await standInForMapbox(page);
+  await becomeVerified(page);
+  await page.goto("/create");
+  await page.getByLabel("Title").fill("Quiz night");
+  await page.route(code, (route) => route.abort());
+  await page.getByRole("button", { name: "Set meeting point" }).click();
+  await expect(page.getByText("The map couldn't load.")).toBeVisible();
+  await expect(page.getByLabel("Title")).toHaveValue("Quiz night");
+
+  await page.unroute(code);
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(
+    page.getByRole("button", { name: "Agree and show the map" }),
+  ).toBeVisible();
+});
 
 for (const colorScheme of ["light", "dark"] as const) {
   test(`E2E-22 a verified person publishes an activity, by keyboard, with no critical or serious axe issues (${colorScheme})`, async ({

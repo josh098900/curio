@@ -1,3 +1,4 @@
+import { spacesText } from "@/shared/status";
 import { SAMPLE_PLANS, type SamplePlan } from "./samples";
 
 // What happens on the landing page's list of sample plans: every few seconds someone joins one, and
@@ -114,7 +115,6 @@ export function placesOf({ going, spacesLeft }: ListedPlan): {
   kind: "full" | "spaces" | "going";
 } {
   if (spacesLeft === 0) return { text: "Full", kind: "full" };
-  if (spacesLeft === 1) return { text: "1 space left", kind: "spaces" };
-  if (spacesLeft === 2) return { text: "2 spaces left", kind: "spaces" };
+  if (spacesLeft <= 2) return { text: spacesText(spacesLeft), kind: "spaces" };
   return { text: `${going} going`, kind: "going" };
 }
