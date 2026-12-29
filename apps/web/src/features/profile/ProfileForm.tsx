@@ -21,7 +21,7 @@ import {
 } from "@/shared/ui/fields";
 import { saveProfile, uploadPhoto } from "./actions";
 import { AvatarUpload, type PhotoChoice } from "./AvatarUpload";
-import type { Named } from "./names";
+import type { Named } from "@/shared/names";
 import styles from "./ProfileForm.module.css";
 
 /**

@@ -22,6 +22,8 @@ insert into allow_list (signature) values
   ('public.join_activity(uuid)'),
   ('public.leave_activity(uuid)'),
   ('public.nearby_activities(double precision, double precision, double precision, jsonb, jsonb, integer)'),
+  ('public.apply_hostel(jsonb)'),
+  ('public.my_hostel_applications()'),
   ('private.is_participant(uuid)'),
   ('private.is_admin()'),
   ('private.is_active()'),

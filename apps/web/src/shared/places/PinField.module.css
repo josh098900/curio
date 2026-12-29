@@ -1,0 +1,9 @@
+.field {
+  display: grid;
+  gap: var(--space-8);
+  justify-items: start;
+}
+
+.label {
+  composes: label from "../ui/fields.module.css";
+}

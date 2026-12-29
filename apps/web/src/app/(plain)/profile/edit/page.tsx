@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { countries, languageList } from "@/features/profile/names";
+import { countries, languageList } from "@/shared/names";
 import { ProfileForm } from "@/features/profile/ProfileForm";
 import { ProfilePage } from "@/features/profile/ProfilePage";
 import { requireMyProfile } from "@/server/profile";

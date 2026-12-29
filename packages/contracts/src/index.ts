@@ -56,6 +56,8 @@ export type {
   ActivityProblem,
   CreateActivityArgs,
 } from "./activity";
+export { checkHostel, HOSTEL_ALREADY_PENDING, HOSTEL_MESSAGES } from "./hostel";
+export type { HostelApplication, HostelDetails, HostelField } from "./hostel";
 export {
   checkText,
   countCharacters,

@@ -26,6 +26,8 @@ const PAGE_NAMES: Record<string, string> = {
   "/": "Discover",
   "/create": "Create activity",
   "/plans": "Your plans",
+  "/profile/hostel": "Hostel application",
+  "/profile/hostel/apply": "Register a hostel",
   "/verify": "Verify my ID",
 };
 

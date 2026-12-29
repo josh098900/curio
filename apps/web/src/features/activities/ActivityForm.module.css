@@ -1,35 +1,13 @@
 .form {
-  composes: panel from "../../shared/ui/Panel.module.css";
-  display: grid;
-  gap: var(--space-24);
-  max-width: 640px;
-  margin: 0 auto;
-  padding: var(--space-20) var(--space-20) var(--space-24);
+  composes: form from "../../shared/ui/Form.module.css";
 }
 
 .title {
-  font-size: var(--display-56);
+  composes: title from "../../shared/ui/Form.module.css";
 }
 
 .group {
-  display: grid;
-  gap: var(--space-16);
-  padding-top: var(--space-16);
-  border-top: 2px dashed var(--div);
-}
-
-.group h2 {
-  font-size: var(--display-32);
-}
-
-.field {
-  display: grid;
-  gap: var(--space-8);
-  justify-items: start;
-}
-
-.label {
-  composes: label from "../../shared/ui/fields.module.css";
+  composes: group from "../../shared/ui/Form.module.css";
 }
 
 .note {

@@ -12,7 +12,7 @@
 import { Constants } from "./database.types";
 import { FIELD_RULE_MESSAGES, type FieldRule } from "./errors";
 import { isPoint, type Point } from "./location";
-import { checkText, type TextRule, type TextVerdict } from "./text";
+import { checkRawText, type TextRule } from "./text";
 
 export const TITLE: TextRule = { min: 3, max: 80, refuseHidden: true };
 export const DESCRIPTION: TextRule = { min: 0, max: 1000 };
@@ -222,15 +222,9 @@ export function checkActivity(
     rule: FieldRule,
     message: string = FIELD_RULE_MESSAGES[rule],
   ) => problems.push({ field, rule, message });
-  // A text field's value as stored, or "" once refused. Missing is empty; anything not text is
-  // invalid.
+  // A text field's value as stored, or "" once refused.
   const text = (field: ActivityField, raw: unknown, rule: TextRule) => {
-    const verdict: TextVerdict =
-      raw === undefined || raw === null
-        ? checkText("", rule)
-        : typeof raw === "string"
-          ? checkText(raw, rule)
-          : { rule: "invalid" };
+    const verdict = checkRawText(raw, rule);
     if ("rule" in verdict) {
       refuse(field, verdict.rule);
       return "";

@@ -1,6 +1,13 @@
 // When an activity is, in words: always on the activity's own clocks, whoever is looking.
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { clockTime, dayText, daysAway, startsIn, whenOf } from "./times";
+import {
+  clockTime,
+  dayText,
+  daysAway,
+  longDate,
+  startsIn,
+  whenOf,
+} from "./times";
 
 const MINUTE = 60 * 1000;
 const lisbon = "Europe/Lisbon";
@@ -32,6 +39,12 @@ describe("UT-TIME-01 whose clocks an activity's times are on", () => {
   ])("UT-TIME-01 %s in Lisbon is %s", (instant, time) =>
     expect(clockTime(instant, lisbon)).toBe(time),
   );
+
+  it("UT-TIME-01 a date in words is the one on that zone's calendar", () => {
+    const instant = "2026-10-13T23:30:00Z";
+    expect(longDate(instant, lisbon)).toBe("14 October 2026");
+    expect(longDate(instant, "Europe/Atlantis")).toBe("13 October 2026");
+  });
 
   it("UT-TIME-01 a zone this browser doesn't know shows in UTC, and says so", () => {
     const timezone = "Europe/Atlantis";

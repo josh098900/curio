@@ -1,4 +1,5 @@
-// S30's ID check: offered to someone who can still take it, and never to someone refused.
+// S30's ID check, offered to someone who can still take it and never to someone refused, and its way
+// to register a hostel.
 import { ERROR_MESSAGES } from "@curio/contracts";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
@@ -30,4 +31,11 @@ describe("WEB-UI-17 S30's ID check", () => {
       "/verify",
     );
   });
+});
+
+it("WEB-UI-27 S30 leads to registering a hostel", () => {
+  render(<ProfileCard profile={ana} />);
+  expect(
+    screen.getByRole("link", { name: /^Register a hostel/ }),
+  ).toHaveAttribute("href", "/profile/hostel");
 });

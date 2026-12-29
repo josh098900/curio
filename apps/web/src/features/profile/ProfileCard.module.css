@@ -44,3 +44,23 @@
   height: 28px;
   color: var(--on-tint);
 }
+
+/* A panel that's one link: an icon, the words, and an arrow at the end. */
+.row {
+  composes: panel from "../../shared/ui/Panel.module.css";
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: var(--space-12);
+  align-items: center;
+  padding: var(--space-16) var(--space-20);
+  font: var(--weight-semibold) var(--text-16) / var(--leading-16)
+    var(--font-label);
+  text-decoration: none;
+}
+
+.quiet {
+  display: block;
+  color: var(--text2);
+  font: var(--weight-regular) var(--text-14) / var(--leading-14)
+    var(--font-sans);
+}
