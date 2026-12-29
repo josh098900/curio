@@ -1,7 +1,7 @@
 // @vitest-environment node
 // WEB-ACT-11: proxy.ts refreshes the session cookie, gives each request an id, never allows or
-// blocks a page by itself, and skips static files (proxy-matcher.test.ts). WEB-ACT-12: it gives every page a CSP with a new
-// nonce, which the page sees too.
+// blocks a page by itself, and skips static files (proxy-matcher.test.ts). WEB-ACT-12: it gives
+// every page a CSP with a new nonce, which the page sees too.
 import { NextRequest, type NextResponse } from "next/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {

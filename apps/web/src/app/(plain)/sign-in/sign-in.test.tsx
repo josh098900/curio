@@ -40,7 +40,7 @@ it.each([
   ).toHaveAttribute("href", href);
 });
 
-// Sign in with Apple (FR-ACC-06) appears only while APPLE_SIGN_IN is on (ADR-010).
+// Sign in with Apple (FR-ACC-06) appears only while APPLE_SIGN_IN is on.
 it.each([
   ["off", 0],
   ["on", 1],

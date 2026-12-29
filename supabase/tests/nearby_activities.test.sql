@@ -177,8 +177,8 @@ select is(
   'DB-NEAR-08 a date is the one where the activity is'
 );
 
--- DB-NEAR-09: 120 results in pages of 50. They start in threes, so a page
--- can end between two that start together.
+-- DB-NEAR-09: 120 results in pages of 50. They start in threes, so a page can end between two that
+-- start together.
 
 select tests.stop_acting();
 select pg_temp.add_activity(

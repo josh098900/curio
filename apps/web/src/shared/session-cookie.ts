@@ -9,11 +9,12 @@ export const SESSION_COOKIE = /^sb-[a-z0-9]+-auth-token(\.\d+)?$/;
  * Whether the project's session cookie holds an access token getClaims() can check only by asking
  * Auth: one claiming a symmetric (HS*) algorithm, or no key id. Curio's projects sign with ES256
  * (T17), so no real session holds one, and a forged cookie that did would send every page's check
- * to Auth from the web server's own address, whose limits all its users share (T15). Such a session counts as signed out without asking. So does a cookie this
- * can't read exactly as supabase-js would, which a forger could otherwise craft to read as ES256
- * here and HS256 there; supabase-js finds no session in one it can't read, so no real session is
- * affected. Nothing else is refused here: a token naming a key id Auth doesn't publish still sends
- * getClaims() to Auth, for the key set and then getUser.
+ * to Auth from the web server's own address, whose limits all its users share (T15). Such a session
+ * counts as signed out without asking. So does a cookie this can't read exactly as supabase-js
+ * would, which a forger could otherwise craft to read as ES256 here and HS256 there; supabase-js
+ * finds no session in one it can't read, so no real session is affected. Nothing else is refused
+ * here: a token naming a key id Auth doesn't publish still sends getClaims() to Auth, for the key
+ * set and then getUser.
  */
 export function holdsForeignToken(cookies: Cookie[]): boolean {
   try {

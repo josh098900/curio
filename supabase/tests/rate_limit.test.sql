@@ -1,6 +1,6 @@
--- The rate limiter: a token bucket per user and action. A bucket holds up
--- to the action's limit, gets one token back each period divided by the limit, and refuses with
--- RATE_LIMITED when empty. Uses the seed cast, with the clock pinned to the seed's time.
+-- The rate limiter: a token bucket per user and action. A bucket holds up to the action's limit,
+-- gets one token back each period divided by the limit, and refuses with RATE_LIMITED when empty.
+-- Uses the seed cast, with the clock pinned to the seed's time.
 begin;
 create extension if not exists pgtap with schema extensions;
 select plan(34);

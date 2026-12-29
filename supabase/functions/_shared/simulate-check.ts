@@ -1,7 +1,8 @@
 // Finishes an ID check on the local stack by hand, as Stripe's window and webhooks would:
 //   pnpm simulate:check <outcome> [session id]
 // Press Start in the app first, with the functions served. Without a session id it picks the open
-// check changed last; a refused one is final. It reaches only the local stack (stack.ts), and no function imports it.
+// check changed last; a refused one is final. It reaches only the local stack (stack.ts), and no
+// function imports it.
 import { database, finishCheck } from "./stack.ts";
 import { type Outcome, OUTCOMES } from "./verification/simulated.ts";
 

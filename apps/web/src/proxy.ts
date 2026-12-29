@@ -16,12 +16,13 @@ import {
 
 /**
  * Refreshes the session cookie, sets the Content Security Policy and gives the request an id, and
- * nothing else (WEB-ACT-11 and WEB-ACT-12). It never allows, redirects or blocks a request: CVE-2025-29927
- * showed a proxy can be skipped entirely, so every page, server action and route handler checks
- * the user itself. Server components can't write cookies, so this is where an expiring session is
- * refreshed before a page renders. The CSP's nonce must be new for each request, and Next stamps it
- * on a page's own scripts and styles when it finds the CSP on the request, so it's made here too.
- * The request id follows the request into every Supabase call and error report.
+ * nothing else (WEB-ACT-11 and WEB-ACT-12). It never allows, redirects or blocks a request:
+ * CVE-2025-29927 showed a proxy can be skipped entirely, so every page, server action and route
+ * handler checks the user itself. Server components can't write cookies, so this is where an
+ * expiring session is refreshed before a page renders. The CSP's nonce must be new for each
+ * request, and Next stamps it on a page's own scripts and styles when it finds the CSP on the
+ * request, so it's made here too. The request id follows the request into every Supabase call and
+ * error report.
  */
 export async function proxy(request: NextRequest) {
   const requestId = crypto.randomUUID();

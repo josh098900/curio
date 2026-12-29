@@ -1,7 +1,7 @@
-// The error contract both clients share. The database raises these codes
-// through private.raise_error, and the Edge Functions return them the same way: the code as the
-// message, its HTTP status, and field errors in details. UT-ERR-01 checks this list against
-// raise_error, so neither side can gain a code alone.
+// The error contract both clients share. The database raises these codes through
+// private.raise_error, and the Edge Functions return them the same way: the code as the message,
+// its HTTP status, and field errors in details. UT-ERR-01 checks this list against raise_error, so
+// neither side can gain a code alone.
 
 export const ERROR_CODES = [
   "NOT_VERIFIED",
@@ -35,10 +35,9 @@ export const HTTP_STATUS = {
   UNAVAILABLE: 503,
 } as const satisfies Record<ErrorCode, number>;
 
-// The web's message for each code, from the brief's copy table (section 8). A code without one
-// is a type error, so it fails the build. Screens add what a code alone can't say: whether the
-// check is still running for NOT_VERIFIED, why for VERIFICATION_FINAL, and the decision for
-// SUSPENDED. BLOCKED gives no reason and names nobody.
+// The web's message for each code. A code without one is a type error, so it fails the build.
+// Screens add what a code alone can't say: whether the check is still running for NOT_VERIFIED, why
+// for VERIFICATION_FINAL, and the decision for SUSPENDED. BLOCKED gives no reason and names nobody.
 export const ERROR_MESSAGES = {
   NOT_VERIFIED: "Verify your ID to join",
   VERIFICATION_FINAL: "In-person features aren't available on this account",

@@ -24,8 +24,8 @@ export function useOnline() {
 
 /**
  * S55: the notice while the device is offline. Nothing waits to be sent later, so it says what
- * needs a connection. Its live region is always on the page,
- * so the notice is announced when it appears.
+ * needs a connection. Its live region is always on the page, so the notice is announced when it
+ * appears.
  */
 export function OfflineNotice({ className }: { className?: string }) {
   const online = useOnline();

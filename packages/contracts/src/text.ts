@@ -1,6 +1,5 @@
-// The text rules every validation schema shares (data dictionary conventions). Each matches the
-// database's CHECK helpers in T07's migration exactly, so the package and the database give the
-// same verdict (UT-VAL-18):
+// The text rules every validation schema shares. Each matches the database's CHECK helpers in T07's
+// migration exactly, so the package and the database give the same verdict (UT-VAL-18):
 // - lengths count characters (code points, as Postgres's char_length does), after trimming the
 //   whitespace String.prototype.trim() removes, which private.trimmed_length removes too;
 // - text is stored in NFC form;
@@ -141,8 +140,7 @@ export function hasNoHiddenCharacters(value: string): boolean {
 }
 
 // Text as it's stored: NFC form, trimmed of the whitespace the database trims before counting.
-// Functions store text the same way (data dictionary conventions), so the client and the
-// database check the same value.
+// Functions store text the same way, so the client and the database check the same value.
 export function toStoredText(value: string): string {
   return value.normalize("NFC").trim();
 }

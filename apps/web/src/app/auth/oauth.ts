@@ -25,8 +25,8 @@ function signInAgain(request: NextRequest, next: string | null) {
 /**
  * GET /auth/google and /auth/apple: sends the browser to Auth, which sends it on to the provider.
  * It sets only the PKCE verifier cookie, which ties the callback to this browser, so following a
- * link here from another site signs nobody in (T17). `next` is
- * kept only if it's a path on Curio (WEB-ACT-09).
+ * link here from another site signs nobody in (T17). `next` is kept only if it's a path on Curio
+ * (WEB-ACT-09).
  */
 export async function startOAuth(
   request: NextRequest,

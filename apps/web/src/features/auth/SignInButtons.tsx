@@ -4,9 +4,9 @@ import { ButtonLink } from "@/shared/ui/Button";
 import { PixelIcon } from "@/shared/ui/pixel";
 
 /**
- * Continue with Google, and with Apple only when APPLE_SIGN_IN is on (ADR-010, FR-ACC-06). Each is a
- * plain link to a route that sends the browser to the provider, so it needs no JavaScript and no
- * form, which the CSP's form-action 'self' would stop at the redirect.
+ * Continue with Google, and with Apple only when APPLE_SIGN_IN is on (FR-ACC-06). Each is a plain
+ * link to a route that sends the browser to the provider, so it needs no JavaScript and no form,
+ * which the CSP's form-action 'self' would stop at the redirect.
  */
 export function SignInButtons({ next }: { next: string | null }) {
   return (

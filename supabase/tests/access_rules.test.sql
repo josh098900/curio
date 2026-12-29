@@ -1,5 +1,5 @@
--- Access rules that cover every table. Each feature's own policies
--- are tested with the feature. The rows are made here, with their own ids, so the test doesn't depend on the seed cast.
+-- Access rules that cover every table. Each feature's own policies are tested with the feature. The
+-- rows are made here, with their own ids, so the test doesn't depend on the seed cast.
 begin;
 create extension if not exists pgtap with schema extensions;
 select plan(6);

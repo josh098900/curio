@@ -12,8 +12,8 @@ import styles from "./page.module.css";
 export const metadata: Metadata = { title: "Sign in" };
 
 /**
- * S02 and S03: Google, or an emailed code (ADR-010). `next` brings the person back once they're
- * signed in, if it's a path on Curio (WEB-ACT-09). Turnstile's script gets this page's nonce.
+ * S02 and S03: Google, or an emailed code. `next` brings the person back once they're signed in, if
+ * it's a path on Curio (WEB-ACT-09). Turnstile's script gets this page's nonce.
  */
 export default async function SignIn({ searchParams }: PageProps<"/sign-in">) {
   const params = await searchParams;
