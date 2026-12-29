@@ -51,6 +51,10 @@
 
 .add {
   composes: control from "../../shared/ui/fields.module.css";
+}
+
+/* Named with its element, to win over the control's width whichever file loads last. */
+select.add {
   width: auto;
 }
 

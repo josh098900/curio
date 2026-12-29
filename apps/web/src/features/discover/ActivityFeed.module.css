@@ -47,10 +47,23 @@
   width: 100%;
 }
 
+/* At the foot of the screen on a card that's taller than it, and above the link that covers the
+   card. Its padding is room the card already has round it, filled in so nothing shows through. */
 .moves {
+  position: sticky;
+  bottom: 0;
   display: flex;
   gap: var(--space-8);
-  margin-inline-start: auto;
+  margin-block: calc(-1 * var(--space-6)) calc(-1 * var(--space-8));
+  padding-block: var(--space-6) var(--space-8);
+  background: var(--kind);
+}
+
+/* The theme's edges and ring fade into some of the kinds' colours. */
+.moves > :is(a, button) {
+  min-height: 44px;
+  border-color: var(--on-kind);
+  outline-color: var(--on-kind);
 }
 
 /* An arrow on phones, with its word beside it on desktop, in the colour of the text around it. */
@@ -67,10 +80,6 @@
   color: inherit;
   font: var(--weight-semibold) var(--text-16) / 1 var(--font-label);
   cursor: pointer;
-}
-
-.move:focus-visible {
-  outline-color: currentcolor;
 }
 
 .move:disabled {

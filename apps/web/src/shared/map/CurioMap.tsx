@@ -18,7 +18,7 @@ type CurioMapProps = Omit<
   "mapboxAccessToken" | "mapStyle" | "onLoad" | "onError"
 > & {
   /** Given the map once it has loaded. */
-  onReady: (map: MapboxMap) => void;
+  onReady?: (map: MapboxMap) => void;
   /** Told if the map can't load. */
   onFail?: () => void;
 };
@@ -90,7 +90,7 @@ function LoadedMap({ children, onReady, onFail, ...props }: CurioMapProps) {
           attributionControl={false}
           onLoad={({ target }) => {
             setMap(target);
-            onReady(target);
+            onReady?.(target);
           }}
           onError={noteError}
         >

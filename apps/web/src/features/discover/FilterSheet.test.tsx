@@ -13,7 +13,7 @@ import { stubDialogs, stubScreen } from "../../../test/fake-browser";
 import { NOW, pinTheClock } from "../../../test/fake-supabase";
 import type { NearbyPage } from "@/shared/nearby";
 import { findActivities } from "./actions";
-import { rememberPlace } from "./chosenPlace";
+import { rememberPlace } from "./memory";
 import { Discover } from "./Discover";
 
 vi.mock("next/navigation", async (importOriginal) => ({
@@ -34,6 +34,7 @@ function openWith(
   render(
     <Discover
       viewerId={viewerId}
+      standing="verified"
       start={{
         ...foundNear(LISBON, page),
         filters,

@@ -1,0 +1,18 @@
+.map {
+  height: 280px;
+  border: 3px solid var(--edge);
+}
+
+.pin {
+  width: 44px;
+  height: 44px;
+  color: var(--err);
+}
+
+/* Its middle is on the area's, with no point to it, since it doesn't mark an exact place. */
+.area {
+  padding: var(--space-6) var(--space-8);
+  border: 3px solid var(--edge);
+  background: var(--surface);
+  font: var(--weight-semibold) var(--text-16) / 1 var(--font-label);
+}

@@ -21,10 +21,11 @@ export function safeNextPath(value: unknown): string | null {
   return path.startsWith("//") ? null : path;
 }
 
-/** Each page's name, as S56's "You'll go back to …" says it. Add a page here as it's built. */
+/** Each page's name, as S56's "You'll go back to …" and S18 say it. Add a page here as it's built. */
 const PAGE_NAMES: Record<string, string> = {
   "/": "Discover",
   "/create": "Create activity",
+  "/plans": "Your plans",
   "/verify": "Verify my ID",
 };
 
@@ -56,5 +57,7 @@ export function onboardingPath(next: string | null): string {
 
 /** The name of the page at a path checked by safeNextPath(), or null for one without a name. */
 export function pageName(path: string): string | null {
-  return PAGE_NAMES[new URL(path, ORIGIN).pathname] ?? null;
+  const { pathname } = new URL(path, ORIGIN);
+  if (pathname.startsWith("/activities/")) return "the activity";
+  return PAGE_NAMES[pathname] ?? null;
 }

@@ -11,7 +11,8 @@ import {
   signedIn,
   useSupabaseSettings,
 } from "../../../test/fake-supabase";
-import { findActivities } from "./actions";
+import type { ServerAction } from "@/server/action";
+import { findActivities, joinActivity, leaveActivity } from "./actions";
 
 vi.mock("next/headers", () => ({
   cookies: vi.fn(),
@@ -31,15 +32,16 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-async function find(input: unknown) {
+async function call<Output>(action: ServerAction<Output>, input: unknown) {
   const session = await signedIn();
   vi.mocked(cookies).mockResolvedValue(cookieJar([session.cookie]) as never);
   const network = fakeNetwork({
     keys: session.keys,
     rpc: () => Response.json([sunsetWalk]),
   });
-  return { result: await findActivities(input), calls: network.backendCalls() };
+  return { result: await action(input), calls: network.backendCalls() };
 }
+const find = (input: unknown) => call(findActivities, input);
 
 describe("WEB-ACT-17 findActivities()", () => {
   it("WEB-ACT-17 sends the place and the cursor in the request's body, never in its address", async () => {
@@ -107,4 +109,33 @@ describe("WEB-ACT-17 findActivities()", () => {
     });
     expect(calls).toEqual([]);
   });
+});
+
+describe("WEB-ACT-18 joinActivity() and leaveActivity()", () => {
+  const actions = [
+    ["join_activity", joinActivity],
+    ["leave_activity", leaveActivity],
+  ] as const;
+
+  it.each(actions)(
+    "WEB-ACT-18 makes one call to %s, with the activity's id",
+    async (rpc, act) => {
+      const { result, calls } = await call(act, { id });
+      expect(result.ok).toBe(true);
+      expect(calls).toHaveLength(1);
+      expect(calls[0].path).toBe(`/rest/v1/rpc/${rpc}`);
+      expect(JSON.parse(calls[0].body)).toEqual({ activity_id: id });
+    },
+  );
+
+  it.each(actions)(
+    "WEB-ACT-18 refuses anything that isn't an id before %s is called",
+    async (_, act) => {
+      for (const input of [undefined, {}, { id: 7 }, { id: "A1" }]) {
+        const { result, calls } = await call(act, input);
+        expect(result).toMatchObject({ ok: false, code: "INVALID_INPUT" });
+        expect(calls).toEqual([]);
+      }
+    },
+  );
 });

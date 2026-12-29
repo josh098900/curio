@@ -2,7 +2,7 @@ import type { LegalSection } from "./LegalPage";
 
 // A draft from Curio's design, for the developer to edit; text in [brackets] is still to be
 // supplied. It names every service that handles personal data, and says how long each kind of
-// data is kept, as the daily clean-up jobs keep it.
+// data is kept, as the clean-up jobs keep it.
 
 export const PRIVACY_INTRO = (
   <>
@@ -38,7 +38,10 @@ const SERVICES: [string, string][] = [
     "Cloudflare",
     "Checks that whoever asks for a sign-in code isn't a bot (Turnstile)",
   ],
-  ["Google", "Signs you in, if you choose Continue with Google"],
+  [
+    "Google",
+    "Signs you in, if you choose Continue with Google, and shows the way to a meeting point, if you press Directions",
+  ],
 ];
 
 export const PRIVACY: LegalSection[] = [
@@ -165,6 +168,12 @@ export const PRIVACY: LegalSection[] = [
           blocked you, don&apos;t see each other.
         </p>
         <p>
+          If you press Directions, Google Maps opens with that exact point, and
+          Google may use your location to show the way, under its own privacy
+          policy. Curio sends it nothing about you, and nothing before you
+          press.
+        </p>
+        <p>
           Curio&apos;s admin can see everything Curio holds about you, including
           your ID check result, reports and account status, but uses it only to
           moderate and to run Curio.
@@ -207,9 +216,10 @@ export const PRIVACY: LegalSection[] = [
         <p>
           Curio&apos;s maps come from Mapbox, and we ask before the first one
           opens. Mapbox then sees the map areas you view, which show it roughly
-          where you are if you use your location. It also keeps a random ID and
-          copies of those areas in your browser, which stay there after you sign
-          out, and uses the ID to measure how its maps are used.
+          where you are if you use your location, and the streets round the
+          meeting points you open. It also keeps a random ID and copies of those
+          areas in your browser, which stay there after you sign out, and uses
+          the ID to measure how its maps are used.
         </p>
         <p>
           To take back your agreement, clear Curio&apos;s site data in your

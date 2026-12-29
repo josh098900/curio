@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { ActivityForm } from "@/features/activities/ActivityForm";
 import { VerifiedGuard } from "@/features/verification/VerifiedGuard";
 import { requireMyProfile } from "@/server/profile";
+import { standingOf } from "@/server/verification";
 import { onboardingPath } from "@/shared/navigation";
 
 export const metadata: Metadata = { title: "Create activity" };
@@ -14,9 +15,9 @@ export default async function CreateActivity() {
   if (!profile.onboarded) redirect(onboardingPath("/create"));
   return (
     <VerifiedGuard
-      verified={profile.verified}
-      refused={profile.refused}
+      standing={await standingOf(profile)}
       title="Verify your ID to host"
+      next="/create"
     >
       <ActivityForm />
     </VerifiedGuard>

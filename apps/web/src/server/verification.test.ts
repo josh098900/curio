@@ -11,7 +11,8 @@ import {
   signedIn,
   useSupabaseSettings,
 } from "../../test/fake-supabase";
-import { myVerification } from "./verification";
+import { ana } from "../../test/my-profile";
+import { myVerification, standingOf } from "./verification";
 
 vi.mock("next/headers", () => ({
   cookies: vi.fn(),
@@ -31,13 +32,18 @@ afterEach(() => {
 const inMinutes = (minutes: number) =>
   new Date(NOW.getTime() + minutes * 60_000).toISOString();
 
-async function read(row: Record<string, unknown>) {
+/** Signs someone in, and answers with their ID check. */
+async function answering(row: Record<string, unknown>) {
   const session = await signedIn();
   vi.mocked(cookies).mockResolvedValue(cookieJar([session.cookie]) as never);
-  const network = fakeNetwork({
+  return fakeNetwork({
     keys: session.keys,
-    rpc: () => Response.json([row]),
+    rpc: () => Response.json([{ reason: null, next_try_at: null, ...row }]),
   });
+}
+
+async function read(row: Record<string, unknown>) {
+  const network = await answering(row);
   return { answer: await myVerification(NOW), network };
 }
 
@@ -87,5 +93,38 @@ describe("WEB-UI-17 myVerification()", () => {
     );
     expect(sent).toBe("/sign-in?next=%2Fverify");
     expect(network.backendCalls()).toEqual([]);
+  });
+});
+
+describe("WEB-UI-01 standingOf()", () => {
+  it.each([
+    ["verified", { verified: true }],
+    ["refused", { refused: true }],
+  ])("WEB-UI-01 the profile alone says %s", async (standing, known) => {
+    const network = await answering({});
+    expect(await standingOf({ ...ana, ...known })).toBe(standing);
+    expect(network.backendCalls()).toEqual([]);
+  });
+
+  it.each([
+    [
+      "a check being looked at",
+      { status: "pending", checking: true },
+      "checking",
+    ],
+    [
+      "one started and not submitted",
+      { status: "pending", checking: false },
+      "unverified",
+    ],
+    [
+      "one that failed",
+      { status: "requires_input", checking: false },
+      "unverified",
+    ],
+    ["one revoked", { status: "revoked", checking: false }, "unverified"],
+  ])("WEB-UI-01 %s", async (_, row, standing) => {
+    await answering(row);
+    expect(await standingOf(ana)).toBe(standing);
   });
 });

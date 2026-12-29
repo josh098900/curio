@@ -1,11 +1,13 @@
 import type { NearbyActivity } from "@curio/contracts";
-import { useId } from "react";
+import { useId, type ReactNode } from "react";
 import { CATEGORY_NAMES } from "@/shared/categories";
 import { distanceText } from "@/shared/distance";
 import { clockTime, whenOf } from "@/shared/times";
 import { Avatar } from "@/shared/ui/Avatar";
-import { StatusChip, VerifiedBadge } from "@/shared/ui/Badges";
+import { NumberChip, StatusChip, VerifiedBadge } from "@/shared/ui/Badges";
 import kinds from "@/shared/ui/categories.module.css";
+import cover from "@/shared/ui/Cover.module.css";
+import { Link } from "@/shared/ui/Link";
 import styles from "./ActivityCard.module.css";
 import { factsOf } from "./facts";
 
@@ -18,16 +20,23 @@ export function ActivityCard({
   viewerId,
   now,
   picked,
+  children,
 }: {
   activity: NearbyActivity;
   viewerId: string;
   now: number;
   /** Whether it's at the pin pressed on the map. */
   picked: boolean;
+  /** A button for it, on the map's sheet. */
+  children?: ReactNode;
 }) {
   const titleId = useId();
   const { title, category, hostel_name } = activity;
-  const { full, spaces, ages, host, states } = factsOf(activity, viewerId, now);
+  const { spaces, ages, host, countdown, states } = factsOf(
+    activity,
+    viewerId,
+    now,
+  );
 
   return (
     <article
@@ -42,7 +51,9 @@ export function ActivityCard({
       </p>
       <div className={styles.what}>
         <h3 id={titleId} dir="auto">
-          {title}
+          <Link href={`/activities/${activity.id}`} className={cover.link}>
+            {title}
+          </Link>
         </h3>
         <p>{whenOf(activity)}</p>
         <p>
@@ -68,16 +79,17 @@ export function ActivityCard({
         <p>
           <strong>{activity.joined_count} going</strong>
         </p>
-        {!full && <p>{spaces}</p>}
+        {spaces && <p>{spaces}</p>}
         {ages.length > 0 && <p>Ages {ages.join(", ")}</p>}
       </div>
       <div className={styles.chips}>
         <p className={styles.kind}>{CATEGORY_NAMES[category]}</p>
-        {full && <StatusChip>Full</StatusChip>}
+        {countdown && <NumberChip>{countdown}</NumberChip>}
         {states.map((state) => (
           <StatusChip key={state}>{state}</StatusChip>
         ))}
       </div>
+      {children && <div className={styles.action}>{children}</div>}
     </article>
   );
 }

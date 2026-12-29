@@ -19,8 +19,9 @@ import { useNow } from "@/shared/now";
 import { Button } from "@/shared/ui/Button";
 import { LoadingSkeleton } from "@/shared/ui/LoadingSkeleton";
 import { EmptyState, ErrorState } from "@/shared/ui/StateMessage";
+import type { Standing } from "@/shared/ui/VerifyFirst";
 import { findActivities } from "./actions";
-import { placeChosenBy, rememberPlace } from "./chosenPlace";
+import { isUpToDate, placeChosenBy, rememberPlace } from "./memory";
 import styles from "./Discover.module.css";
 import { DiscoverHeader } from "./DiscoverHeader";
 import { countText } from "./facts";
@@ -41,9 +42,11 @@ type Answer = Found | (Search & { failure: string });
  */
 export function Discover({
   viewerId,
+  standing,
   start,
 }: {
   viewerId: string;
+  standing: Standing;
   /** What the server found near the person's connection, or null when that isn't known. */
   start: Found | null;
 }) {
@@ -53,7 +56,9 @@ export function Discover({
   const written = writeFilters(filters);
   const heading = useRef<HTMLHeadingElement>(null);
   const [chosen, setChosen] = useState(() => placeChosenBy(viewerId));
-  const [latest, setLatest] = useState<Answer | null>(start);
+  const [latest, setLatest] = useState<Answer | null>(() =>
+    start && isUpToDate(start.searchedAt) ? start : null,
+  );
   const [lastStart, setLastStart] = useState(start);
   const [, startSearch] = useTransition();
   const [open, setOpen] = useState<"places" | "filters" | null>(null);
@@ -163,6 +168,7 @@ export function Discover({
         <Results
           key={answer.searchedAt}
           viewerId={viewerId}
+          standing={standing}
           place={answer.place}
           guessed={!chosen}
           filters={filters}

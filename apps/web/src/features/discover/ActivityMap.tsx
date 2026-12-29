@@ -28,7 +28,7 @@ export function ActivityMap({
   /** Whether the place is a guess from the person's connection. */
   guessed: boolean;
 }) {
-  const { activities, more, loading, failure, loadMore, viewerId, now } = shown;
+  const { activities, more, loading, failure, loadMore, now } = shown;
   const wide = useMediaQuery("(min-width: 900px)");
   const view = useRef<HTMLDivElement>(null);
   const mapSide = useRef<HTMLDivElement>(null);
@@ -113,9 +113,8 @@ export function ActivityMap({
             {!wide && atPin.length > 0 ? (
               <MapPinSheet
                 key={picked[0]}
+                {...shown}
                 activities={atPin}
-                viewerId={viewerId}
-                now={now}
                 onClose={closeSheet}
               />
             ) : (

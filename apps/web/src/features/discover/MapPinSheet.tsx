@@ -1,19 +1,22 @@
-import type { NearbyActivity } from "@curio/contracts";
 import { useId, useState } from "react";
 import { Button } from "@/shared/ui/Button";
 import { ActivityCard } from "./ActivityCard";
+import { JoinButton } from "./JoinButton";
 import styles from "./MapPinSheet.module.css";
+import type { ViewProps } from "./view";
 
 /** S12: what's at the pin pressed on a phone, one activity at a time. */
 export function MapPinSheet({
   activities,
   viewerId,
+  standing,
   now,
+  onChange,
   onClose,
-}: {
-  activities: NearbyActivity[];
-  viewerId: string;
-  now: number;
+}: Pick<
+  ViewProps,
+  "activities" | "viewerId" | "standing" | "now" | "onChange"
+> & {
   onClose: () => void;
 }) {
   const titleId = useId();
@@ -55,7 +58,16 @@ export function MapPinSheet({
       <p role="status" dir="auto" className="visually-hidden">
         {shown.title}
       </p>
-      <ActivityCard activity={shown} viewerId={viewerId} now={now} picked />
+      <ActivityCard activity={shown} viewerId={viewerId} now={now} picked>
+        <JoinButton
+          key={shown.id}
+          activity={shown}
+          viewerId={viewerId}
+          standing={standing}
+          now={now}
+          onChange={(change) => onChange(shown.id, change)}
+        />
+      </ActivityCard>
     </section>
   );
 }

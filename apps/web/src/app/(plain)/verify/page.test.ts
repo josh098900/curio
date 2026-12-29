@@ -11,15 +11,16 @@ import Page from "./page";
 vi.mock("@/server/profile", () => ({ requireMyProfile: vi.fn() }));
 vi.mock("@/server/verification", () => ({ myVerification: vi.fn() }));
 
-it("WEB-UI-17 sends someone not yet onboarded to onboarding, then back to /verify", async () => {
+it("WEB-UI-17 sends someone not yet onboarded to onboarding, then back to /verify, and where it was asked for", async () => {
   vi.mocked(requireMyProfile).mockResolvedValue({
     onboarded: false,
   } as MyProfile);
-  const sent = await Page().then(
+  const searchParams = Promise.resolve({ next: "/create" });
+  const sent = await Page({ params: Promise.resolve({}), searchParams }).then(
     () => null,
     (error: unknown) => redirectTarget(error),
   );
-  expect(sent).toBe("/onboarding?next=%2Fverify");
-  expect(requireMyProfile).toHaveBeenCalledWith("/verify");
+  expect(sent).toBe("/onboarding?next=%2Fverify%3Fnext%3D%252Fcreate");
+  expect(requireMyProfile).toHaveBeenCalledWith("/verify?next=%2Fcreate");
   expect(myVerification).not.toHaveBeenCalled();
 });

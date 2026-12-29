@@ -13,14 +13,17 @@ import {
 import { pinTheClock } from "../../../test/fake-supabase";
 import { stubScreen } from "../../../test/fake-browser";
 import type { NearbyPage } from "@/shared/nearby";
-import { findActivities } from "./actions";
+import { findActivities, joinActivity } from "./actions";
 import { Discover } from "./Discover";
 
 vi.mock("next/navigation", async (importOriginal) => ({
   ...(await importOriginal<typeof import("next/navigation")>()),
   ...(await import("../../../test/fake-browser")),
 }));
-vi.mock("./actions", () => ({ findActivities: vi.fn() }));
+vi.mock("./actions", () => ({
+  findActivities: vi.fn(),
+  joinActivity: vi.fn(),
+}));
 
 const SCREEN = 600;
 const cards = () => [...document.querySelectorAll("[data-card]")];
@@ -44,11 +47,17 @@ class FakeObserver {
   }
 }
 
-const open = (activities: NearbyActivity[], more = false) =>
+const open = (
+  activities: NearbyActivity[],
+  more = false,
+  place = LISBON,
+  viewerId = "ana",
+) =>
   render(
     <Discover
-      viewerId="ana"
-      start={foundNear(LISBON, pageOf(activities, more))}
+      viewerId={viewerId}
+      standing="verified"
+      start={foundNear(place, pageOf(activities, more))}
     />,
   );
 const card = (title: string) =>
@@ -75,9 +84,9 @@ beforeEach(() => {
   shown = 0;
   nearTheEnd = () => {};
   vi.stubGlobal("IntersectionObserver", FakeObserver);
-  Element.prototype.scrollIntoView = function () {
+  Element.prototype.scrollIntoView = function (how) {
     shown = cards().indexOf(this);
-    scrolledTo(shown);
+    scrolledTo(shown, how);
   };
   vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(
     function (this: Element) {
@@ -171,6 +180,41 @@ describe("WEB-UI-11 the feed's cards", () => {
   });
 });
 
+describe("WEB-UI-12 a card's next step", () => {
+  beforeEach(() => {
+    vi.mocked(joinActivity).mockResolvedValue({ ok: true, data: undefined });
+  });
+
+  it("WEB-UI-12 its title leads to the activity's page", () => {
+    open([sunsetWalk]);
+    expect(
+      card(sunsetWalk.title).getByRole("link", { name: sunsetWalk.title }),
+    ).toHaveAttribute("href", `/activities/${sunsetWalk.id}`);
+  });
+
+  it("WEB-UI-12 Join joins from the card, which counts them in", async () => {
+    open([sunsetWalk]);
+    await pressOn(sunsetWalk.title, "Join");
+    const { getByRole, getByText } = card(sunsetWalk.title);
+    expect(getByText("5 going").parentElement).toHaveTextContent(
+      "5 going, 1 space left",
+    );
+    expect(getByText("Joined")).toBeVisible();
+    expect(getByRole("link", { name: "See the meeting point" })).toBeVisible();
+  });
+
+  it("WEB-UI-12 joining while the next page loads keeps both", async () => {
+    const walks = manyWalks(3);
+    open(walks.slice(0, 2), true);
+    const arrive = holdNextPage();
+    await act(async () => nearTheEnd());
+    await pressOn("Walk 1", "Join");
+    await arrive(pageOf(walks.slice(2)));
+    expect(screen.getAllByRole("article")).toHaveLength(3);
+    expect(card("Walk 1").getByText("Joined")).toBeVisible();
+  });
+});
+
 describe("WEB-UI-11 moving between cards", () => {
   it("WEB-UI-11 Next and Previous move one card and take the focus to it", async () => {
     open(manyWalks(3));
@@ -226,6 +270,37 @@ describe("WEB-UI-11 moving between cards", () => {
       fireEvent.click(within(end).getByRole("button", { name: "Previous" })),
     );
     expect(screen.getByRole("article", { name: "Walk 1" })).toHaveFocus();
+  });
+});
+
+describe("WEB-UI-11 coming back to the feed", () => {
+  const PORTO = { name: "Porto", centre: { lat: 41.1579, lng: -8.6291 } };
+  const walks = manyWalks(3);
+
+  it("WEB-UI-11 is at the card that was on screen, without scrolling there", () => {
+    const { unmount } = open(walks);
+    shown = 2;
+    unmount();
+    open(walks);
+    expect(scrolledTo).toHaveBeenCalledExactlyOnceWith(2, {
+      behavior: "instant",
+    });
+  });
+
+  it("WEB-UI-11 another search starts from its first card", () => {
+    const { unmount } = open(walks);
+    shown = 2;
+    unmount();
+    open(walks, false, PORTO);
+    expect(scrolledTo).not.toHaveBeenCalled();
+  });
+
+  it("WEB-UI-11 so does the next person to sign in on the same page", () => {
+    const { unmount } = open(walks);
+    shown = 2;
+    unmount();
+    open(walks, false, LISBON, "bea");
+    expect(scrolledTo).not.toHaveBeenCalled();
   });
 });
 

@@ -3,7 +3,7 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LISBON, manyWalks, sunsetWalk } from "../../../test/activities";
-import { stubScreen } from "../../../test/fake-browser";
+import { stubDialogs, stubScreen } from "../../../test/fake-browser";
 import {
   failMap,
   loadMap,
@@ -14,11 +14,17 @@ import {
 } from "../../../test/fake-map";
 import { NOW } from "../../../test/fake-supabase";
 import { agree } from "@/shared/map/agreement";
+import { joinActivity } from "./actions";
 import { ActivityMap } from "./ActivityMap";
 
 vi.mock("@vis.gl/react-mapbox", async () =>
   (await import("../../../test/fake-map")).fakeMapbox(),
 );
+vi.mock("next/navigation", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("next/navigation")>()),
+  ...(await import("../../../test/fake-browser")),
+}));
+vi.mock("./actions", () => ({ joinActivity: vi.fn() }));
 /** Whether the map's own code can be fetched. */
 let online: boolean;
 vi.mock("./PinMap", async (importOriginal) => {
@@ -32,6 +38,7 @@ vi.mock("./PinMap", async (importOriginal) => {
 });
 
 const loadMore = vi.fn();
+const onChange = vi.fn();
 const quizNight = {
   ...sunsetWalk,
   id: "quiz",
@@ -60,7 +67,9 @@ const open = async (props: Partial<Parameters<typeof ActivityMap>[0]> = {}) => {
     failure: null,
     loadMore,
     viewerId: "me",
+    standing: "verified" as const,
     now: NOW.getTime(),
+    onChange,
     place: LISBON,
     guessed: false,
     ...props,
@@ -291,6 +300,30 @@ describe("WEB-UI-23 pressing a pin on a phone", () => {
     expect(sheet()).toHaveAccessibleName("1 activity here");
     rerender({ activities: [dayTrip] });
     expect(cards()).toEqual([]);
+  });
+});
+
+describe("WEB-UI-12 joining from the map's sheet", () => {
+  it("WEB-UI-12 joins the activity shown, and says what changed about it", async () => {
+    vi.mocked(joinActivity).mockResolvedValue({ ok: true, data: undefined });
+    await openWithMap();
+    await press(/^Sat 16 Jan/);
+    await press("Join");
+    expect(joinActivity).toHaveBeenCalledExactlyOnceWith({ id: "trip" });
+    expect(onChange).toHaveBeenCalledExactlyOnceWith(
+      "trip",
+      expect.objectContaining({ has_joined: true, joined_count: 5 }),
+    );
+  });
+
+  it("WEB-UI-12 Escape closes only what's on top of the sheet", async () => {
+    stubDialogs();
+    await openWithMap({ standing: "unverified" });
+    await press(/^Sat 16 Jan/);
+    await press("Verify to join");
+    const notNow = await screen.findByRole("button", { name: "Not now" });
+    fireEvent.keyDown(notNow, { key: "Escape" });
+    expect(screen.getByRole("region", { name: /here$/ })).toBeVisible();
   });
 });
 

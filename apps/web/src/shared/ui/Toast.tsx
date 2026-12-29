@@ -30,7 +30,8 @@ export function useToast() {
 /**
  * The one place toasts appear. Its live region is always on the page, so screen readers announce
  * each toast as it arrives (WEB-UI-09). A toast leaves after TOAST_MS, but waits while the pointer
- * or focus is on it, so its action stays usable for anyone who needs longer (WCAG 2.2.1).
+ * or focus is on it, so its action stays usable for anyone who needs longer (WCAG 2.2.1). Escape
+ * closes it, since it can cover what has the focus (WCAG 2.4.11).
  */
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [toast, setToast] = useState<(Toast & { id: number }) | null>(null);
@@ -47,6 +48,14 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     const timer = setTimeout(() => setToast(null), TOAST_MS);
     return () => clearTimeout(timer);
   }, [toast, held]);
+
+  useEffect(() => {
+    if (!toast) return;
+    const closeOnEscape = ({ key }: KeyboardEvent) =>
+      key === "Escape" && setToast(null);
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [toast]);
 
   return (
     <ShowToast.Provider value={show}>

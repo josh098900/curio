@@ -28,7 +28,12 @@ export function StatusChip({ children }: { children: ReactNode }) {
   return <p className={styles.chip}>{children}</p>;
 }
 
+/** One with numbers in it, in the text's own type: in the label type a 5 looks like an S. */
+export function NumberChip({ children }: { children: ReactNode }) {
+  return <p className={styles.numbers}>{children}</p>;
+}
+
 /** An age band in place of an age. */
 export function AgeBandChip({ band }: { band: string }) {
-  return <StatusChip>Age {ageRange(band)}</StatusChip>;
+  return <NumberChip>Age {ageRange(band)}</NumberChip>;
 }

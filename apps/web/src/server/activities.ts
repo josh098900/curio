@@ -1,10 +1,16 @@
 import "server-only";
-import type { NearbyActivity, Point } from "@curio/contracts";
+import {
+  isUuid,
+  type ActivityDetails,
+  type NearbyActivity,
+  type Plan,
+  type Point,
+} from "@curio/contracts";
 import timeZoneAt from "@photostructure/tz-lookup";
 import { readFilters, type Filters } from "@/shared/filters";
 import type { NearbyPage, NearbySearch } from "@/shared/nearby";
 import { dateAt, daysAfter } from "@/shared/times";
-import { oneCallBackend, type Backend } from "./backend";
+import { BackendFailure, oneCallBackend, type Backend } from "./backend";
 import { requireUser } from "./session";
 import { createSupabase } from "./supabase";
 
@@ -63,4 +69,36 @@ export async function activitiesNear(
   await requireUser("/");
   const backend = oneCallBackend(await createSupabase());
   return searchNearby(backend, { centre, filters, after: null });
+}
+
+/** Everything an activity's page shows, or null when there's none that the person can see. */
+export async function activityDetails(
+  id: string,
+): Promise<{ activity: ActivityDetails; readAt: number } | null> {
+  // The database reports text it can't read as an id as a fault.
+  if (!isUuid(id)) return null;
+  await requireUser(`/activities/${id}`);
+  const backend = oneCallBackend(await createSupabase());
+  try {
+    const [activity] = await backend.rpc("activity_details", {
+      activity_id: id,
+    });
+    return { activity: activity as ActivityDetails, readAt: Date.now() };
+  } catch (error) {
+    if (isNotFound(error)) return null;
+    throw error;
+  }
+}
+
+const isNotFound = (error: unknown) =>
+  error instanceof BackendFailure &&
+  "error" in error.outcome &&
+  error.outcome.error.code === "NOT_FOUND";
+
+/** What the person hosts or is going to, soonest first (FR-ACT-07). */
+export async function myPlans(): Promise<{ plans: Plan[]; readAt: number }> {
+  await requireUser("/plans");
+  const backend = oneCallBackend(await createSupabase());
+  const plans = (await backend.rpc("my_plans", {})) as Plan[];
+  return { plans, readAt: Date.now() };
 }

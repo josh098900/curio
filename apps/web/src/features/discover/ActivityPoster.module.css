@@ -1,0 +1,78 @@
+/* The kind's colour inside a pixel edge, bevelled light and dark, with a hard shadow. */
+.poster {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  padding: var(--space-12) var(--space-16);
+  border: var(--edge-width) solid var(--edge);
+  background: var(--kind);
+  box-shadow:
+    inset 3px 3px 0 var(--hi),
+    inset -3px -3px 0 var(--lo),
+    var(--shadow-hard);
+  color: var(--on-kind);
+  font-variant-numeric: tabular-nums;
+}
+
+.where {
+  font-weight: var(--weight-semibold);
+}
+
+.chips,
+.going,
+.host {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-6) var(--space-8);
+}
+
+/* Outlined rather than filled, so the text keeps the colour's full contrast. */
+.chip {
+  padding: 2px var(--space-6);
+  border: 2px solid currentcolor;
+  font: var(--weight-medium) var(--text-14) / 1.15 var(--font-label);
+}
+
+/* In the text's own type: the pixel type's fives look like S. */
+.numbers {
+  composes: chip;
+  font-family: var(--font-sans);
+}
+
+/* As large as the width and the height it's given allow. */
+.time {
+  margin-top: var(--space-6);
+  font: 400 clamp(54px, min(30cqi, 18cqb), 140px) / 0.75 var(--font-display);
+}
+
+.time span {
+  margin-inline-start: 0.08em;
+  font-size: 0.36em;
+}
+
+.title {
+  font-size: clamp(30px, min(11cqi, 8cqb), 56px);
+  line-height: 0.95;
+  overflow-wrap: anywhere;
+}
+
+.link {
+  composes: link from "../../shared/ui/Cover.module.css";
+}
+
+/* The theme's ring fades into the kinds' colours. */
+.link:focus-visible {
+  outline-color: currentcolor;
+}
+
+.host {
+  margin-top: auto;
+}
+
+@media (min-width: 900px) {
+  .poster {
+    padding: var(--space-24);
+  }
+}

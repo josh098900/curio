@@ -1,5 +1,7 @@
 import "server-only";
+import type { Standing } from "@/shared/ui/VerifyFirst";
 import { oneCallBackend } from "./backend";
+import type { MyProfile } from "./profile";
 import { requireUser } from "./session";
 import { createSupabase } from "./supabase";
 
@@ -53,4 +55,12 @@ export async function myVerification(
             Math.ceil((Date.parse(nextTryAt) - now.getTime()) / HOUR_MS),
           ),
   };
+}
+
+/** Whether someone can join and host yet. Only a profile that doesn't settle it needs their check. */
+export async function standingOf(profile: MyProfile): Promise<Standing> {
+  if (profile.verified) return "verified";
+  if (profile.refused) return "refused";
+  const { checking } = await myVerification();
+  return checking ? "checking" : "unverified";
 }

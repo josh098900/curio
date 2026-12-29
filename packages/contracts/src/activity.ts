@@ -46,6 +46,8 @@ export const ACTIVITY_MESSAGES = {
   published: "Your activity is published",
   published_without_changes:
     "Your activity was already published, without your latest changes.",
+  joined: "Joined",
+  left: "You've left this activity",
 } as const;
 
 export type ActivityField =

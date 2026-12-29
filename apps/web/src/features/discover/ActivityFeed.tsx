@@ -1,5 +1,11 @@
 import { IconChevronDown, IconChevronUp } from "@tabler/icons-react";
-import { useEffect, useEffectEvent, useRef, type ReactNode } from "react";
+import {
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useRef,
+  type ReactNode,
+} from "react";
 import { countFilters, type Filters } from "@/shared/filters";
 import { nameOf, type SearchPlace } from "@/shared/nearby";
 import { Banner } from "@/shared/ui/Banner";
@@ -7,6 +13,8 @@ import { Button } from "@/shared/ui/Button";
 import { LoadingSkeleton } from "@/shared/ui/LoadingSkeleton";
 import styles from "./ActivityFeed.module.css";
 import { FeedCard } from "./FeedCard";
+import { JoinButton } from "./JoinButton";
+import { cardLeftBy, rememberCard } from "./memory";
 import type { ViewProps } from "./view";
 
 const STEPS: Record<string, number> = { PageDown: 1, PageUp: -1 };
@@ -22,7 +30,9 @@ export function ActivityFeed({
   failure,
   loadMore,
   viewerId,
+  standing,
   now,
+  onChange,
   place,
   filters,
   nextSteps,
@@ -52,6 +62,20 @@ export function ActivityFeed({
       (card) => card.getBoundingClientRect().bottom > top + height / 2,
     );
   }
+
+  // Someone who comes back, as from an activity's page, finds the card they left.
+  const returnToCard = useEffectEvent(() => {
+    const id = cardLeftBy(viewerId, place, filters);
+    const position = activities.findIndex((activity) => activity.id === id);
+    if (position > 0) cards()[position].scrollIntoView({ behavior: "instant" });
+  });
+  const leaveCard = useEffectEvent(() =>
+    rememberCard(viewerId, place, filters, activities[onScreen()]?.id),
+  );
+  useLayoutEffect(() => {
+    returnToCard();
+    return () => leaveCard();
+  }, []);
 
   // Loads while there are still three cards to go.
   const loadAhead = useEffectEvent(() =>
@@ -102,6 +126,13 @@ export function ActivityFeed({
             setSize={more ? -1 : activities.length}
           >
             <div className={styles.moves}>
+              <JoinButton
+                activity={activity}
+                viewerId={viewerId}
+                standing={standing}
+                now={now}
+                onChange={(change) => onChange(activity.id, change)}
+              />
               <MoveButton
                 to="Previous"
                 onClick={position > 0 ? () => goTo(position - 1) : undefined}

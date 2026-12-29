@@ -2,12 +2,14 @@ import type { NearbyActivity } from "@curio/contracts";
 import { useSearchParams } from "next/navigation";
 import { nameIn, writeFilters, type Filters } from "@/shared/filters";
 import { useMediaQuery } from "@/shared/media-query";
+import type { Standing } from "@/shared/ui/VerifyFirst";
+import type { AttendanceChange } from "./facts";
 
 /** The ways Discover shows what a search found, by their names in the address. */
 export const VIEWS = { feed: "Feed", map: "Map", list: "List" };
 export type View = keyof typeof VIEWS;
 
-/** What every view is given: the same activities, and a way to load more. */
+/** What every view is given: the same activities, and ways to load more and to say one has changed. */
 export type ViewProps = {
   activities: NearbyActivity[];
   more: boolean;
@@ -16,7 +18,9 @@ export type ViewProps = {
   /** Once the next page is here, `isWaiting` says whether to give its first activity the focus. */
   loadMore: (isWaiting: () => boolean) => void;
   viewerId: string;
+  standing: Standing;
   now: number;
+  onChange: (id: string, change: AttendanceChange) => void;
 };
 
 /**

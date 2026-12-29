@@ -1,0 +1,12 @@
+/* A title's link that covers its card, so a press anywhere on the card but a button follows it. The
+   card is positioned, and so are its buttons. */
+.link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.link::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+}
