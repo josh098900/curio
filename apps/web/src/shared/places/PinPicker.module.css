@@ -1,6 +1,6 @@
-/* The whole screen on a phone: search, the map, then the pin and the note. */
+/* The whole screen on a phone: search, the map, then the pin. */
 .dialog {
-  composes: dialog from "../../shared/ui/Dialog.module.css";
+  composes: dialog from "../ui/Dialog.module.css";
   padding: 0;
 }
 
@@ -17,7 +17,7 @@
 }
 
 .head {
-  composes: head from "../../shared/ui/Dialog.module.css";
+  composes: head from "../ui/Dialog.module.css";
 }
 
 .map {

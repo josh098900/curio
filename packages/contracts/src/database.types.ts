@@ -369,6 +369,30 @@ isOneToOne: false
               "age_bands": Json,"has_joined": boolean,"host_avatar_path": string,"host_id": string,"host_name": string,"host_verified": boolean,"hostel_id": string,"hostel_name": string,"joined_count": number,"spaces_left": number,"status": string
             }[]
                            },
+"apply_hostel":
+{ Args: { "details": Json }; Returns: {
+              "address": string,
+"applicant_role": string,
+"applied_by": string | null,
+"city": string,
+"contact_email": string,
+"contact_phone": string | null,
+"country": string,
+"created_at": string,
+"id": string,
+"location": unknown,
+"name": string,
+"reviewed_at": string | null,
+"status": string,
+"timezone": string,
+"website": string | null
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "hostels"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "complete_onboarding":
 { Args: { "accepts_terms": boolean,"display_name": string,"over_18": boolean,"terms_version": string }; Returns: {
               "account_status": string,
@@ -427,6 +451,11 @@ isOneToOne: false
                            },
 "leave_activity":
 { Args: { "activity_id": string }; Returns: undefined
+                           },
+"my_hostel_applications":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "address": string,"applicant_role": string,"applied_by": string,"city": string,"contact_email": string,"contact_phone": string,"country": string,"created_at": string,"id": string,"location": Json,"name": string,"reviewed_at": string,"status": string,"timezone": string,"website": string
+            }[]
                            },
 "my_plans":
 { Args: Record<PropertyKey, never>; Returns: {

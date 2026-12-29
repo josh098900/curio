@@ -71,8 +71,8 @@ export const PRIVACY: LegalSection[] = [
           Where to look for activities: the city your internet connection seems
           to be in, a place you search for, or your device&apos;s location, only
           when you choose Use my location, which can also move the map when you
-          set a meeting point. Curio never stores any of these, only the meeting
-          point you place.
+          set a meeting point or a hostel&apos;s location. Curio never stores
+          any of these, only the pin you place.
         </li>
         <li>
           Reports and blocks you make, and any moderation decisions about your

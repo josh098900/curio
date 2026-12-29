@@ -189,3 +189,10 @@ export function checkText(
     return { rule: "hidden_characters" };
   return { value };
 }
+
+// The same for a value a client sent, which may not be text. Missing is empty; anything else that
+// isn't text is invalid.
+export function checkRawText(raw: unknown, rule: TextRule): TextVerdict {
+  if (raw === undefined || raw === null) return checkText("", rule);
+  return typeof raw === "string" ? checkText(raw, rule) : { rule: "invalid" };
+}

@@ -70,6 +70,13 @@ export function startsIn(startsAt: string, now: number): string {
   return `Starts in ${parts.filter(Boolean).join(" ")}`;
 }
 
+/** The date on a zone's calendar, in words, such as 13 October 2026. */
+export const longDate = (instant: string, timeZone: string) =>
+  new Intl.DateTimeFormat("en-GB", {
+    timeZone: knownZone(timeZone),
+    dateStyle: "long",
+  }).format(new Date(instant));
+
 /** The date on a zone's calendar, such as 2027-01-10, which is how Swedish writes one. */
 export const dateAt = (timeZone: string, instant: number) =>
   new Intl.DateTimeFormat("sv-SE", { timeZone: knownZone(timeZone) }).format(

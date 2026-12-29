@@ -16,9 +16,9 @@ export const SIGN_IN_MESSAGES = {
 } as const;
 
 /** The longest address mail allows (RFC 5321). */
-const EMAIL_MAX = 254;
+export const EMAIL_MAX = 254;
 /** Something@something.something with no spaces. Auth decides whether it's deliverable. */
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+export const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /** An email address, trimmed. */
 export function checkEmail(raw: unknown): TextVerdict {
