@@ -1,6 +1,7 @@
 // Helpers for what runs against the local stack, with the addresses and key `supabase status`
-// prints: the functions' tests (`pnpm test:functions:e2e`) and `pnpm simulate:check`. No function
-// imports this. They refuse any other host, so neither can reach a hosted project.
+// prints: the functions' tests (`pnpm test:functions:e2e`), `pnpm test:load:join` and
+// `pnpm simulate:check`. No function imports this. They refuse any other host, so none can reach a
+// hosted project.
 import postgres from "postgres";
 import {
   type Outcome,
@@ -74,29 +75,39 @@ export async function signIn(email: string): Promise<string> {
   return session.access_token;
 }
 
-/**
- * Runs `test` with a new account, onboarded as anyone who reaches the ID check is, with an empty
- * rate-limit bucket and no history; then deletes it, and with it its profile, sessions and buckets.
- */
-export async function withUser(
+/** A new account, onboarded and signed in, with no rate-limit bucket and no history. */
+export async function createUser(
   sql: postgres.Sql,
-  test: (user: { id: string; token: string }) => Promise<void>,
-): Promise<void> {
+): Promise<{ id: string; token: string }> {
   const email = `ef-${crypto.randomUUID()}@example.com`;
   const { id } = await auth("/admin/users", {
     method: "POST",
     body: JSON.stringify({ email, email_confirm: true }),
   });
+  await sql`
+    update public.profiles
+    set display_name = 'Test', over_18_declared_at = now(),
+      terms_version = private.current_terms_version(), terms_accepted_at = now()
+    where id = ${id}::uuid
+  `;
+  return { id, token: await signIn(email) };
+}
+
+/** Deletes an account, and with it its profile, sessions and buckets. */
+export async function deleteUser(id: string): Promise<void> {
+  await auth(`/admin/users/${id}`, { method: "DELETE" });
+}
+
+/** Runs `test` with a new account, then deletes it. */
+export async function withUser(
+  sql: postgres.Sql,
+  test: (user: { id: string; token: string }) => Promise<void>,
+): Promise<void> {
+  const user = await createUser(sql);
   try {
-    await sql`
-      update public.profiles
-      set display_name = 'Test', over_18_declared_at = now(),
-        terms_version = private.current_terms_version(), terms_accepted_at = now()
-      where id = ${id}::uuid
-    `;
-    await test({ id, token: await signIn(email) });
+    await test(user);
   } finally {
-    await auth(`/admin/users/${id}`, { method: "DELETE" });
+    await deleteUser(user.id);
   }
 }
 

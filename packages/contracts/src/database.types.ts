@@ -417,6 +417,12 @@ isOneToOne: false
 "health":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
+"join_activity":
+{ Args: { "activity_id": string }; Returns: undefined
+                           },
+"leave_activity":
+{ Args: { "activity_id": string }; Returns: undefined
+                           },
 "my_profile":
 { Args: Record<PropertyKey, never>; Returns: {
               "account_status": string,
