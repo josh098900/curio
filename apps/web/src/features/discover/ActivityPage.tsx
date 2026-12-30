@@ -8,13 +8,15 @@ import type {
 import { IconLock } from "@tabler/icons-react";
 import { useId, useState, type ReactNode } from "react";
 import { useNow } from "@/shared/now";
-import { statusAt } from "@/shared/status";
+import { isUpcoming, statusAt } from "@/shared/status";
+import { whenOf } from "@/shared/times";
 import { Avatar } from "@/shared/ui/Avatar";
 import { Banner } from "@/shared/ui/Banner";
-import { Button } from "@/shared/ui/Button";
+import { Button, ButtonLink } from "@/shared/ui/Button";
 import { VerifyFirst, type Standing } from "@/shared/ui/VerifyFirst";
 import styles from "./ActivityPage.module.css";
 import { ActivityPoster } from "./ActivityPoster";
+import { CancelButton } from "./CancelButton";
 import { JoinButton } from "./JoinButton";
 import { LeaveButton } from "./LeaveButton";
 import { MeetingPointCard, PlaceMap } from "./MeetingPointCard";
@@ -28,8 +30,9 @@ const CLOSED: Partial<Record<ActivityStatus, string>> = {
 
 /**
  * An activity's own page. Anyone who can see it gets what it is and the way to join (S10); the host
- * and the people going get exactly where to meet, who's going and the way to leave (S19). What each
- * of them may see is the database's to decide: the rest isn't in `activity`.
+ * and the people going get exactly where to meet, who's going, and the way to leave, or for the host to
+ * change or cancel it (S19). What each of them may see is the database's to decide: the rest isn't in
+ * `activity`.
  */
 export function ActivityPage({
   activity,
@@ -47,9 +50,10 @@ export function ActivityPage({
   const { id, title, description, exact_lat, exact_lng, going, has_joined } =
     activity;
   const status = statusAt(activity, now);
-  const upcoming = !CLOSED[status];
+  const upcoming = isUpcoming(status);
   const over = status === "completed" || status === "cancelled";
-  const takingPart = has_joined || activity.host_id === viewerId;
+  const hosting = activity.host_id === viewerId;
+  const takingPart = has_joined || hosting;
   // To someone taking part, an activity that has started is only that.
   const closed = !(takingPart && status === "in_progress") && CLOSED[status];
 
@@ -65,7 +69,22 @@ export function ActivityPage({
         />
       </div>
       <div className={styles.rest}>
-        {closed && <Banner tone="info">{closed}</Banner>}
+        {closed && (
+          <Banner tone="info">
+            {closed}
+            {activity.cancel_reason && (
+              <>
+                {" "}
+                Reason: “<bdi>{activity.cancel_reason}</bdi>”
+              </>
+            )}
+          </Banner>
+        )}
+        {upcoming && activity.time_changed && (
+          <Banner tone="warning" title="Time changed.">
+            It&apos;s now {whenOf(activity)}.
+          </Banner>
+        )}
         {upcoming && !takingPart && (
           <div className={styles.section}>
             <JoinButton
@@ -118,6 +137,14 @@ export function ActivityPage({
           </Section>
         )}
         {has_joined && upcoming && <LeaveButton id={id} title={title} />}
+        {hosting && upcoming && (
+          <ButtonLink variant="secondary" href={`/activities/${id}/edit`}>
+            Edit
+          </ButtonLink>
+        )}
+        {hosting && !over && (
+          <CancelButton id={id} title={title} going={activity.joined_count} />
+        )}
       </div>
     </article>
   );

@@ -303,9 +303,7 @@ describe("WEB-UI-03 whose time zone the times are in", () => {
     vi.mocked(useDeviceTimeZone).mockReturnValue("Europe/Lisbon");
     await fillIn({ meetingPoint: valenca });
     await press("Use Lisbon time instead");
-    expect(
-      screen.getByText("Lisbon time, taken from this device"),
-    ).toBeVisible();
+    expect(screen.getByText("Lisbon time, as you chose")).toBeVisible();
     await press("Publish");
     expect(sentZone()).toBe("Europe/Lisbon");
     await press("Use Madrid time instead");
@@ -329,9 +327,7 @@ describe("WEB-UI-03 whose time zone the times are in", () => {
     await fillIn({ meetingPoint: valenca });
     await press("Use London time instead");
     await pickPoint({ ...valenca, timeZone: "Europe/Paris" });
-    expect(
-      screen.getByText("London time, taken from this device"),
-    ).toBeVisible();
+    expect(screen.getByText("London time, as you chose")).toBeVisible();
   });
 
   it("WEB-UI-03 there's no choice between zones that tell the same time, whatever they're called", async () => {

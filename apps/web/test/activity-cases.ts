@@ -10,7 +10,7 @@ export const readyDraft: ActivityDraft = {
   end: "2027-01-10T21:00",
   area: "Cais do Sodré, Lisbon",
   spaces: "8",
-  inDeviceTime: false,
+  chosenZone: null,
   meetingPoint: {
     point: { lat: 38.7056, lng: -9.1447 },
     timeZone: "Europe/Lisbon",

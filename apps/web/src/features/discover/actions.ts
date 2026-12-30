@@ -1,7 +1,13 @@
 "use server";
 
-// Discover's actions (T29, T32; S13 to S15), and joining and leaving (T34; S09, S10, S19, S22).
-import { isPoint, isUuid } from "@curio/contracts";
+// Discover's actions (T29, T32; S13 to S15), and joining, leaving (T34; S09, S10, S19, S22) and
+// cancelling (T35; S27).
+import {
+  checkCancelReason,
+  isPoint,
+  isUuid,
+  type FieldRule,
+} from "@curio/contracts";
 import { action, fieldsOf, type InputParser } from "@/server/action";
 import { searchNearby } from "@/server/activities";
 import { readFilters, writeFilters } from "@/shared/filters";
@@ -15,8 +21,8 @@ const areFilters = (given: unknown): given is string =>
   typeof given === "string" &&
   writeFilters(readFilters(new URLSearchParams(given))) === given;
 
-const refuse = (field: keyof NearbySearch) => ({
-  fields: { [field]: "invalid" as const },
+const refuse = (field: string, rule: FieldRule = "invalid") => ({
+  fields: { [field]: rule },
 });
 
 const nearbySearch: InputParser<NearbySearch> = (raw) => {
@@ -42,9 +48,7 @@ export const findActivities = action({
 
 const oneActivity: InputParser<{ activity_id: string }> = (raw) => {
   const { id } = fieldsOf(raw);
-  return isUuid(id)
-    ? { value: { activity_id: id } }
-    : { fields: { id: "invalid" } };
+  return isUuid(id) ? { value: { activity_id: id } } : refuse("id");
 };
 
 /** Takes a place in an activity (FR-ACT-05). Joining one they're already going to changes nothing. */
@@ -57,4 +61,21 @@ export const joinActivity = action({
 export const leaveActivity = action({
   input: oneActivity,
   run: ({ input, backend }) => backend.rpc("leave_activity", input),
+});
+
+const cancellation: InputParser<{ activity_id: string; reason: string }> = (
+  raw,
+) => {
+  const { id, reason } = fieldsOf(raw);
+  if (!isUuid(id)) return refuse("id");
+  const verdict = checkCancelReason(reason);
+  return "rule" in verdict
+    ? refuse("reason", verdict.rule)
+    : { value: { activity_id: id, reason: verdict.value } };
+};
+
+/** Cancels an activity for its host, for good (FR-ACT-09). One already cancelled stays as it is. */
+export const cancelActivity = action({
+  input: cancellation,
+  run: ({ input, backend }) => backend.rpc("cancel_activity", input),
 });

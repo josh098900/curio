@@ -1,7 +1,12 @@
 // @vitest-environment node
 // Publishing an activity: the server's verdicts, which match the form's (UT-VAL-18), and what
-// create_activity is sent. every-action.test.ts checks the action's session and input handling.
-import { ACTIVITY_MESSAGES } from "@curio/contracts";
+// create_activity is sent. Then what update_activity is sent of a form that's been changed (WEB-UI-33).
+// every-action.test.ts checks each action's session and input handling.
+import {
+  ACTIVITY_MESSAGES,
+  FIELD_RULE_MESSAGES,
+  type ActivityInput,
+} from "@curio/contracts";
 import { cookies } from "next/headers";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ACTIVITY_CASES, readyDraft } from "../../../test/activity-cases";
@@ -13,7 +18,7 @@ import {
   signedIn,
   useSupabaseSettings,
 } from "../../../test/fake-supabase";
-import { createActivity } from "./actions";
+import { createActivity, updateActivity } from "./actions";
 import { toActivityInput, type ActivityDraft } from "./activityDraft";
 
 vi.mock("next/headers", () => ({
@@ -104,5 +109,53 @@ describe("WEB-UI-20 createActivity()", () => {
       code: "INVALID_INPUT",
       fields: { starts_at: ACTIVITY_MESSAGES.too_soon },
     });
+  });
+});
+
+describe("WEB-UI-33 updateActivity()", () => {
+  const original = toActivityInput(readyDraft, {
+    id: ID,
+    deviceTimeZone: null,
+  });
+
+  async function save(changes: Partial<ActivityInput>) {
+    const session = await signedIn();
+    vi.mocked(cookies).mockResolvedValue(cookieJar([session.cookie]) as never);
+    const network = fakeNetwork({
+      keys: session.keys,
+      rpc: () => new Response(null, { status: 204 }),
+    });
+    const input = { ...original, ...changes };
+    const result = await updateActivity({ input, original });
+    return { result, calls: network.backendCalls() };
+  }
+
+  it.each<[string, Partial<ActivityInput>, object]>([
+    ["nothing", {}, {}],
+    ["one field", { title: "Moonrise run" }, { title: "Moonrise run" }],
+    [
+      "the pin",
+      { meeting_point: { lat: 38.7057, lng: -9.1447 } },
+      { meeting_point: { lat: 38.7057, lng: -9.1447 } },
+    ],
+  ])(
+    "WEB-UI-33 with %s changed, sends update_activity only that",
+    async (_, given, changes) => {
+      const { result, calls } = await save(given);
+      expect(result).toMatchObject({ ok: true });
+      expect(calls.map(({ path }) => path)).toEqual([
+        "/rest/v1/rpc/update_activity",
+      ]);
+      expect(JSON.parse(calls[0].body)).toEqual({ activity_id: ID, changes });
+    },
+  );
+
+  it("WEB-UI-33 refuses what the form would, before anything reaches the database", async () => {
+    const { result, calls } = await save({ title: "Go" });
+    expect(result).toMatchObject({
+      code: "INVALID_INPUT",
+      fields: { title: FIELD_RULE_MESSAGES.too_short },
+    });
+    expect(calls).toEqual([]);
   });
 });

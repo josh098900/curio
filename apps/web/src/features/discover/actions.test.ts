@@ -1,6 +1,6 @@
 // @vitest-environment node
-// Searching near a chosen place, and the next page of results. every-action.test.ts checks the
-// action's session and its refusal of input it can't read at all.
+// Searching near a chosen place, and the next page of results; joining, leaving and cancelling.
+// every-action.test.ts checks each action's session and its refusal of input it can't read at all.
 import { cookies } from "next/headers";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { sunsetWalk } from "../../../test/activities";
@@ -12,7 +12,12 @@ import {
   useSupabaseSettings,
 } from "../../../test/fake-supabase";
 import type { ServerAction } from "@/server/action";
-import { findActivities, joinActivity, leaveActivity } from "./actions";
+import {
+  cancelActivity,
+  findActivities,
+  joinActivity,
+  leaveActivity,
+} from "./actions";
 
 vi.mock("next/headers", () => ({
   cookies: vi.fn(),
@@ -138,4 +143,30 @@ describe("WEB-ACT-18 joinActivity() and leaveActivity()", () => {
       }
     },
   );
+});
+
+describe("WEB-UI-34 cancelActivity()", () => {
+  it("WEB-UI-34 sends the activity and the reason, trimmed", async () => {
+    const reason = "  Heavy rain is forecast.\n";
+    const { calls } = await call(cancelActivity, { id, reason });
+    expect(calls.map(({ path }) => path)).toEqual([
+      "/rest/v1/rpc/cancel_activity",
+    ]);
+    expect(JSON.parse(calls[0].body)).toEqual({
+      activity_id: id,
+      reason: "Heavy rain is forecast.",
+    });
+  });
+
+  it.each([
+    ["id", { id: "a1", reason: "" }],
+    ["reason", { id, reason: "a".repeat(301) }],
+  ])("WEB-UI-34 refuses a bad %s", async (field, input) => {
+    const { result, calls } = await call(cancelActivity, input);
+    expect(result).toMatchObject({
+      code: "INVALID_INPUT",
+      fields: { [field]: expect.any(String) },
+    });
+    expect(calls).toEqual([]);
+  });
 });

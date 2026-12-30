@@ -1,10 +1,10 @@
--- What the activity's page and Your plans show (T34): activity_details() and my_plans(), which run as
+-- What the activity's page and Your plans show (T34, T35): activity_details() and my_plans(), which run as
 -- the caller. Uses the seed cast, with the clock pinned to the seed's time, Sunday 10 January 2027,
 -- 12:00 UTC. A1 is hal's; sta, rex (verification revoked after joining) and sam (suspended after
 -- joining) are going.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(30);
+select plan(41);
 
 select tests.set_clock();
 
@@ -197,6 +197,55 @@ select is(pg_temp.plans(), null, 'DB-SUM-07 who gets none of them either');
 
 select tests.act_as('anon');
 select throws_ok('select * from public.my_plans()', '42501', null, 'DB-SUM-07 anon can''t ask');
+select tests.stop_acting();
+
+-- DB-SUM-08: hal moves A1, which sta is going to again since an hour before. vic joins at that moment.
+
+update public.profiles set account_status = 'active' where id = tests.id('hal');
+insert into public.activity_locations (activity_id, location) values (tests.id('A1'), 'SRID=4326;POINT(-9.13 38.7114)');
+update public.activity_participants set status = 'joined', joined_at = tests.seed_time() - interval '1 hour'
+where activity_id = tests.id('A1') and user_id = tests.id('sta');
+insert into public.activity_participants (activity_id, user_id, status, joined_at)
+values (tests.id('A1'), tests.id('vic'), 'joined', tests.seed_time());
+
+-- Whether the current fixture is told that A1's time changed, on its page and in their plans, and why
+-- it was cancelled.
+create function pg_temp.news() returns text
+  language sql
+as $$
+  select concat_ws(', ', d.time_changed, (select p.time_changed from public.my_plans() as p where p.id = d.id),
+                   d.cancel_reason)
+  from public.activity_details(tests.id('A1')) as d
+$$;
+grant execute on function pg_temp.news() to authenticated;
+
+select tests.act_as('sta');
+select is(pg_temp.news(), 'f, f', 'DB-SUM-08 with nothing changed, sta is told nothing');
+select tests.act_as('hal');
+select public.update_activity(tests.id('A1'), '{"starts_at": "2027-01-11T18:30:00+00:00"}');
+select is(pg_temp.news(), 'f, f', 'DB-SUM-08 nor is hal, who changed it');
+select tests.act_as('sta');
+select is(pg_temp.news(), 't, t', 'DB-SUM-08 sta, who joined before, is told, on the page and in her plans');
+select tests.act_as('rex');
+select is(pg_temp.news(), 't, t', 'DB-SUM-08 as is rex, whose verification was revoked');
+select tests.act_as('vic');
+select is(pg_temp.news(), 'f, f', 'DB-SUM-08 vic, who joined once it had moved, isn''t');
+select tests.act_as('uma');
+select is(pg_temp.news(), 'f', 'DB-SUM-08 nor is uma, who isn''t going');
+
+select tests.act_as('hal');
+select public.cancel_activity(tests.id('A1'), 'Heavy rain');
+select is(pg_temp.news(), 'f, f, Heavy rain', 'DB-SUM-08 hal cancels it, and sees his reason');
+select tests.act_as('rex');
+select is(pg_temp.news(), 't, t, Heavy rain', 'DB-SUM-08 so does everyone with a place, rex included');
+select tests.act_as('uma');
+select is(pg_temp.news(), 'f', 'DB-SUM-08 but not uma');
+select tests.act_as('sta');
+select is(pg_temp.news(), 't, t, Heavy rain', 'DB-SUM-08 sta sees it');
+select tests.stop_acting();
+update public.activity_participants set status = 'left' where activity_id = tests.id('A1') and user_id = tests.id('sta');
+select tests.act_as('sta');
+select is(pg_temp.news(), 'f', 'DB-SUM-08 but not once she has left');
 select tests.stop_acting();
 
 select * from finish();

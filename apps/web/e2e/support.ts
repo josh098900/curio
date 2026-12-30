@@ -1,7 +1,7 @@
 // What the journeys share: new addresses, and the local stack's inbox, where Auth's sign-in emails
 // arrive (email in log mode).
 import AxeBuilder from "@axe-core/playwright";
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 
 const INBOX = "http://127.0.0.1:54324/api/v1";
 
@@ -128,6 +128,20 @@ export async function sessionOf(page: Page) {
 /** The page's own heading. */
 export const heading = (page: Page, name: string) =>
   page.getByRole("heading", { level: 1, name });
+
+/** Tomorrow at a time of day, as a datetime-local input takes it. */
+export function tomorrowAt(time: string) {
+  const day = new Date(Date.now() + 24 * 60 * 60 * 1000);
+  return `${day.toISOString().slice(0, 10)}T${time}`;
+}
+
+/** Presses Tab until a control has the focus, as someone without a mouse would. */
+export async function tabTo(page: Page, control: Locator) {
+  await expect(async () => {
+    await page.keyboard.press("Tab");
+    await expect(control).toBeFocused({ timeout: 50 });
+  }).toPass({ intervals: [0] });
+}
 
 /** The CSP's refusals from here on, by directive. Call it before the page is opened. */
 export async function cspViolations(page: Page) {

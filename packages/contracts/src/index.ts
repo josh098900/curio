@@ -41,8 +41,11 @@ export type { PhotoType } from "./profile";
 export {
   ACTIVITY_MESSAGES,
   AREA_LABEL,
+  CANCEL_REASON,
   CATEGORIES,
   checkActivity,
+  checkActivityChanges,
+  checkCancelReason,
   DESCRIPTION,
   GROUP_SIZE,
   isTimeZone,
@@ -55,7 +58,9 @@ export {
 export type {
   ActivityField,
   ActivityInput,
+  ActivityProblem,
   CreateActivityArgs,
+  UpdateActivityArgs,
 } from "./activity";
 export { checkHostel, HOSTEL_ALREADY_PENDING, HOSTEL_MESSAGES } from "./hostel";
 export type { HostelApplication, HostelDetails, HostelField } from "./hostel";

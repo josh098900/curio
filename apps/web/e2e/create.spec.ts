@@ -1,6 +1,6 @@
 // Creating an activity on the local stack (S24, S25), its meeting point found with a stand-in for
 // Mapbox's search.
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { PLAZA_MAYOR, standInForMapbox } from "./mapbox";
 import {
   cspViolations,
@@ -9,18 +9,14 @@ import {
   sessionOf,
   storedIn,
   supabase,
+  tabTo,
+  tomorrowAt,
 } from "./support";
 import { becomeVerified, onVerify } from "./verified";
 
 // The meeting point is in Madrid, an hour ahead of here, and never on UTC as CI is, so times sent in
 // any zone but its own would show.
 test.use({ timezoneId: "Europe/London" });
-
-/** Tomorrow at a time of day, as a datetime-local input takes it. */
-function tomorrowAt(time: string) {
-  const day = new Date(Date.now() + 24 * 60 * 60 * 1000);
-  return `${day.toISOString().slice(0, 10)}T${time}`;
-}
 
 /** An instant as Madrid's clocks show it, written as a datetime-local input writes it. */
 const inMadrid = (instant: string) =>
@@ -31,14 +27,6 @@ const inMadrid = (instant: string) =>
       timeStyle: "short",
     })
     .replace(" ", "T");
-
-/** Presses Tab until a control has the focus, as someone without a mouse would. */
-async function tabTo(page: Page, control: Locator) {
-  await expect(async () => {
-    await page.keyboard.press("Tab");
-    await expect(control).toBeFocused({ timeout: 50 });
-  }).toPass({ intervals: [0] });
-}
 
 /** A point as the Data API gives it: PostGIS's binary form, in hex, longitude first. */
 function readPoint(hex: string) {

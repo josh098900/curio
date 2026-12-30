@@ -14,6 +14,7 @@ import {
 } from "../../test/fake-supabase";
 import Discover from "./(app)/page";
 import Activity from "./(app)/activities/[id]/page";
+import EditActivity from "./(app)/activities/[id]/edit/page";
 import CreateActivity from "./(app)/create/page";
 import Plans from "./(app)/plans/page";
 import RegisterHostel from "./(app)/profile/hostel/apply/page";
@@ -48,6 +49,11 @@ const PAGES: [id: string, path: string, open: () => Promise<unknown>][] = [
     "WEB-UI-25",
     "/activities/a1",
     () => Activity({ ...asking(), params: Promise.resolve({ id: "a1" }) }),
+  ],
+  [
+    "WEB-UI-33",
+    "/activities/a1/edit",
+    () => EditActivity({ ...asking(), params: Promise.resolve({ id: "a1" }) }),
   ],
   ["WEB-UI-20", "/create", CreateActivity],
   ["WEB-UI-26", "/plans", Plans],

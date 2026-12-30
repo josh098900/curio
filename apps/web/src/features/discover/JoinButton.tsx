@@ -6,6 +6,7 @@ import {
 import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
 import { answerOf } from "@/shared/answer";
+import { rememberChange } from "@/shared/changes";
 import { useOnline } from "@/shared/shell/online";
 import { statusAt } from "@/shared/status";
 import { Button, ButtonLink } from "@/shared/ui/Button";
@@ -14,7 +15,6 @@ import { useToast } from "@/shared/ui/Toast";
 import type { Standing } from "@/shared/ui/VerifyFirst";
 import { joinActivity, leaveActivity } from "./actions";
 import type { AttendanceChange, ShownActivity } from "./facts";
-import { rememberChange } from "./memory";
 
 const VerifyToJoin = onDemand(() => import("./VerifyToJoin"), {
   failure: "This couldn't open.",

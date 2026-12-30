@@ -19,6 +19,10 @@ export function statusAt(
   return activity.status;
 }
 
+/** Whether it's still to come, full or not. */
+export const isUpcoming = (status: ActivityStatus) =>
+  status === "scheduled" || status === "full";
+
 /** How many more people can join, in words. */
 export const spacesText = (left: number) =>
   `${left} ${left === 1 ? "space" : "spaces"} left`;

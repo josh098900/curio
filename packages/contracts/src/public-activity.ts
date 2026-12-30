@@ -50,6 +50,8 @@ export type ActivityDetails = Corrected<
     meeting_note: string | null;
     /** Only for the host and the people going, in the order they joined. */
     going: PersonGoing[] | null;
+    /** Only for the host and everyone with a place, where the host or an admin gave one. */
+    cancel_reason: string | null;
   }
 >;
 
