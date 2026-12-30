@@ -18,7 +18,7 @@
     "test:load:join": "eval \"$(pnpm --silent supabase status -o env | grep -E '^(API_URL|SECRET_KEY|PUBLISHABLE_KEY|DB_URL)=')\" && export API_URL SECRET_KEY PUBLISHABLE_KEY DB_URL && cd supabase/functions && deno test --frozen --allow-net=127.0.0.1 --allow-run=k6 --allow-env=API_URL,SECRET_KEY,DB_URL,PGAPPNAME,PGBACKOFF,PGCONNECT_TIMEOUT,PGDEBUG,PGFETCH_TYPES,PGIDLE_TIMEOUT,PGKEEP_ALIVE,PGMAX_LIFETIME,PGMAX_PIPELINE,PGPUBLICATIONS,PGSSL,PGSSLNEGOTIATION,PGTARGET_SESSION_ATTRS,PGTARGETSESSIONATTRS _shared/join.load.ts"
   },
   "devDependencies": {
-    "prettier": "3.10.1",
+    "prettier": "3.10.3",
     "supabase": "3.3.0"
   }
 }
